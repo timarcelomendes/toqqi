@@ -128,9 +128,10 @@ class InstalacaoBlingIn(BaseModel):
 
 
 @router.post("/bling/instalacao")
-def ligar_instalacao_bling(dados: InstalacaoBlingIn, ctx: Contexto = Depends(requer_admin)):
-    """Liga à conta a instalação feita pela loja do Bling (o código vem em /conectar/bling?instalacao=)."""
-    return servico_bling.ligar_instalacao(ctx, dados.instalacao)
+def ligar_instalacao_bling(dados: InstalacaoBlingIn, tarefas: BackgroundTasks, ctx: Contexto = Depends(requer_admin)):
+    """Liga à conta a instalação feita pela loja do Bling (o código vem em /conectar/bling?instalacao=) e começa a
+    trazer os clientes em segundo plano."""
+    return servico_bling.ligar_instalacao(ctx, dados.instalacao, tarefas.add_task)
 
 
 @router.patch("/bling")
@@ -152,9 +153,10 @@ def desconectar_bling(ctx: Contexto = Depends(requer_admin)):
 
 
 @router_publico.get("/bling/retorno")
-def retorno_bling(code: str | None = None, state: str | None = None):
-    """Volta da autorização no Bling: troca o código pelos tokens e devolve o navegador ao site."""
-    return RedirectResponse(servico_bling.retorno(code, state), status_code=303)
+def retorno_bling(tarefas: BackgroundTasks, code: str | None = None, state: str | None = None):
+    """Volta da autorização no Bling: troca o código pelos tokens, devolve o navegador ao site e, conectado, começa a
+    trazer os clientes em segundo plano."""
+    return RedirectResponse(servico_bling.retorno(code, state, tarefas.add_task), status_code=303)
 
 
 @router_publico.post("/bling/aviso")

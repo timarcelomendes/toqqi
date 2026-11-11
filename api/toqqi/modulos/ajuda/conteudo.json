@@ -3796,7 +3796,7 @@
             {
               "tipo": "lista",
               "itens": [
-                "Sincronizar agora: traz os clientes ativos do Bling em segundo plano. Cada um vira uma empresa com um contato (e-mail e telefone do cadastro). A cada vez entram até 600 clientes novos; sincronize de novo para continuar. Nunca apaga nem muda o que já existe no Toqqi.",
+                "Clientes: os clientes ativos do Bling chegam sozinhos, em segundo plano, ao conectar e depois uma vez por dia (com os cadastrados desde a última vez). Cada um vira uma empresa com um contato (e-mail e telefone do cadastro). Cada rodada traz até 600 clientes novos e continua de onde parou; Sincronizar agora roda uma na hora. Nunca apaga nem muda o que já existe no Toqqi.",
                 "Pesquisar quando uma nota for emitida: o cliente da nota recebe a pesquisa NPS, uma vez por nota, pelas regras de envio da conta.",
                 "Desconectar apaga o acesso guardado; o que já foi trazido continua no Toqqi."
               ]

@@ -1,13 +1,16 @@
 """Etapa 5j, conector do Bling (ERP). Diferente do RD e do Omie, o Bling usa OAuth do aplicativo do Toqqi:
 1. "Conectar com o Bling" leva o administrador à tela de autorização do Bling; a volta (`/publico/conectores/bling/
    retorno`) troca o código pelos tokens, guarda cifrados com o id da empresa no Bling e devolve ao site;
-2. "Sincronizar agora" roda em segundo plano (o Bling aceita 3 pedidos por segundo e o e-mail só vem no detalhe de cada
+2. a sincronização roda em segundo plano (o Bling aceita 3 pedidos por segundo e o e-mail só vem no detalhe de cada
    contato): cada cliente ativo vira empresa + contato (`bling:<id>`), até MAX_DETALHES novos por vez; quem já existe é
-   pulado sem consultar o detalhe, então cada rodada continua de onde a outra parou;
+   pulado sem consultar o detalhe, então cada rodada continua de onde a outra parou. Ela começa sozinha ao conectar,
+   roda de novo uma vez por dia pela tarefa `conectores` (`sincronizar_diaria`) e também pelo botão "Sincronizar agora";
 3. com "Pesquisar quando uma nota for emitida", o aviso do aplicativo (`invoice.created`, assinado com o client secret)
    acha a conta pelo `companyId` e manda a pesquisa NPS ao contato da nota, uma vez por evento."""
 import json
 import secrets
+import threading
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -39,6 +42,10 @@ MAX_CONTATOS = 5000
 MAX_DETALHES = 600
 VALIDADE_STATE = timedelta(minutes=15)
 VALIDADE_INSTALACAO = timedelta(hours=24)
+INTERVALO_AUTOMATICO = timedelta(hours=24)  # a sincronização sozinha, uma vez por dia
+TRAVADA = timedelta(hours=2)  # "sincronizando" mais velho que isso: o processo caiu no meio, pode começar de novo
+
+Depois = Callable[..., None]  # agenda para depois da resposta (BackgroundTasks.add_task)
 
 
 def _obter(s) -> Conector | None:
@@ -59,7 +66,7 @@ def _json(c: Conector | None) -> dict:
         return {**base, "conectado": False}
     o = c.opcoes or {}
     return {**base, "conectado": True, "pesquisar_ao_faturar": bool(o.get("pesquisar_ao_faturar")),
-            "sincronizando": bool(o.get("sincronizando")), "sincronizado_em": c.sincronizado_em, "resumo": c.resumo,
+            "sincronizando": _em_andamento(o), "sincronizado_em": c.sincronizado_em, "resumo": c.resumo,
             "erro": c.erro, "conectado_em": c.criado_em}
 
 
@@ -120,10 +127,11 @@ def _gravar_conector(conta_id: int, usuario_id: int | None, tokens: dict, empres
         registrar(s, "conector_ligado", "info", {"provedor": PROVEDOR, "origem": origem}, usuario_id=usuario_id)
 
 
-def retorno(codigo: str | None, state: str | None) -> str:
+def retorno(codigo: str | None, state: str | None, depois: Depois | None = None) -> str:
     """Endereço do site para onde o navegador volta. Começou no Toqqi (com `state`): Integrações com
     `resultado=ok|movido|erro|negado|plano` (movido: a empresa do Bling estava em outra conta e passou para esta). Começou na loja do Bling (sem `state` do Toqqi): /conectar/bling com
-    o código da instalação (`instalacao=`) ou `resultado=erro|negado`."""
+    o código da instalação (`instalacao=`) ou `resultado=erro|negado`. Conectado, a primeira sincronização é agendada
+    em `depois`."""
     try:
         dados = jwt.decode(state or "", config().JWT_SECRET, algorithms=["HS256"])
     except jwt.PyJWTError:
@@ -142,6 +150,7 @@ def retorno(codigo: str | None, state: str | None) -> str:
         return _volta("erro")
     movidas = _tirar_de_outras_contas(empresa_bling, int(dados["c"]))
     _gravar_conector(int(dados["c"]), dados.get("u"), tokens, empresa_bling, "toqqi")
+    _agendar_primeira(int(dados["c"]), dados.get("u"), depois)
     return _volta("movido" if movidas else "ok")
 
 
@@ -160,8 +169,9 @@ def _instalacao_da_loja(codigo: str | None) -> str:
     return _volta_loja(instalacao=instalacao)
 
 
-def ligar_instalacao(ctx: Contexto, instalacao: str) -> dict:
-    """Liga à conta de quem entrou a instalação feita pela loja do Bling (administrador; fora do Plano Grátis)."""
+def ligar_instalacao(ctx: Contexto, instalacao: str, depois: Depois | None = None) -> dict:
+    """Liga à conta de quem entrou a instalação feita pela loja do Bling (administrador; fora do Plano Grátis) e agenda
+    a primeira sincronização em `depois`."""
     gratis.exigir_recurso_ctx(ctx, RECURSO)
     with modo_sistema() as s:
         pendente = s.scalar(select(BlingInstalacao).where(BlingInstalacao.codigo_hash == _hash(instalacao.strip()),
@@ -176,6 +186,7 @@ def ligar_instalacao(ctx: Contexto, instalacao: str) -> dict:
     _gravar_conector(ctx.conta_id, ctx.usuario_id, tokens, empresa_bling, "loja")
     with modo_sistema() as s:
         s.execute(delete(BlingInstalacao).where(BlingInstalacao.codigo_hash == _hash(instalacao.strip())))
+    _agendar_primeira(ctx.conta_id, ctx.usuario_id, depois)
     return ver(ctx) | {"movido": bool(movidas)}
 
 
@@ -258,16 +269,81 @@ def desconectar(ctx: Contexto) -> None:
 
 # ---- sincronizar (em segundo plano) -----------------------------------------------------------
 
+def _momento(o: dict) -> datetime | None:
+    try:
+        return datetime.fromisoformat(o["sincronizacao_iniciada_em"])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def _em_andamento(o: dict) -> bool:
+    """Sincronizando de verdade: a marca sem a hora de início (anterior a ela) ou mais velha que TRAVADA não segura."""
+    inicio = _momento(o)
+    return bool(o.get("sincronizando")) and inicio is not None and relogio.agora() - inicio < TRAVADA
+
+
+def _marcar_inicio(c: Conector) -> None:
+    c.opcoes = {**(c.opcoes or {}), "sincronizando": True, "sincronizacao_iniciada_em": relogio.agora().isoformat()}
+
+
 def iniciar_sincronizacao(ctx: Contexto) -> dict:
     gratis.exigir_recurso_ctx(ctx, RECURSO)
     with em_conta(ctx.conta_id) as s:
         c = _obter(s)
         if c is None:
             raise AppError(404, "nao_encontrado", "O Bling não está conectado.")
-        if (c.opcoes or {}).get("sincronizando"):
+        if _em_andamento(c.opcoes or {}):
             raise AppError(409, "em_andamento", "A sincronização com o Bling já está em andamento.")
-        c.opcoes = {**(c.opcoes or {}), "sincronizando": True}
+        _marcar_inicio(c)
         return _json(c)
+
+
+def _iniciar_automatica(conta_id: int) -> bool:
+    """Marca o começo de uma sincronização que ninguém pediu (ao conectar, ou a diária). False: Plano Grátis, sem Bling
+    ou outra já em andamento."""
+    with em_conta(conta_id) as s:
+        if s.scalar(select(Conta.situacao)) == gratis.GRATIS:
+            return False
+        c = _obter(s)
+        if c is None or _em_andamento(c.opcoes or {}):
+            return False
+        _marcar_inicio(c)
+        return True
+
+
+def _agendar_primeira(conta_id: int, usuario_id: int | None, depois: Depois | None) -> None:
+    if depois is not None and _iniciar_automatica(conta_id):
+        depois(sincronizar, conta_id, usuario_id)
+
+
+def _em_segundo_plano(contas: list[int]) -> None:
+    """Uma linha de execução para todas, uma conta depois da outra (o Bling limita os pedidos por segundo). Não é
+    daemon: pela linha de comando, o processo espera ela acabar."""
+    def rodar() -> None:
+        for conta_id in contas:
+            try:
+                sincronizar(conta_id, None)
+            except Exception:  # noqa: BLE001 - `sincronizar` já registrou o erro no conector; segue para a próxima
+                pass
+    threading.Thread(target=rodar, name="bling-sincronizacao-diaria", daemon=False).start()
+
+
+def sincronizar_diaria() -> dict:
+    """Tarefa `conectores`: começa, em segundo plano, a sincronização das contas com o Bling cuja última começou há mais
+    de 24 h (ou nunca), fora do Plano Grátis. Traz os clientes cadastrados no Bling desde a última vez: quem já existe é
+    pulado sem consultar o detalhe. A tarefa não espera (a rodada de uma conta grande leva minutos). Devolve
+    {iniciadas}."""
+    limite = relogio.agora() - INTERVALO_AUTOMATICO
+    with modo_sistema() as s:
+        linhas = s.execute(select(Conector.conta_id, Conector.opcoes).join(Conta, Conta.id == Conector.conta_id)
+                           .where(Conector.provedor == PROVEDOR, Conta.situacao != gratis.GRATIS)
+                           .order_by(Conector.conta_id)).all()
+    devidas = [conta_id for conta_id, o in linhas if (_momento(o or {}) or datetime.min.replace(tzinfo=timezone.utc))
+               <= limite]
+    iniciadas = [conta_id for conta_id in devidas if _iniciar_automatica(conta_id)]
+    if iniciadas:
+        _em_segundo_plano(iniciadas)
+    return {"iniciadas": len(iniciadas)}
 
 
 def _fim(conta_id: int, resumo: dict | None, erro: str | None, usuario_id: int | None) -> None:

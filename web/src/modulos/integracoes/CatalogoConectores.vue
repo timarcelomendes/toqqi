@@ -76,7 +76,7 @@ onMounted(() => {
   carregar()
   const { conector, resultado, ...resto } = rota.query
   if (conector === 'bling' && resultado) {
-    if (resultado === 'ok') avisar.sucesso('Bling conectado. Traga os clientes com “Sincronizar agora”.')
+    if (resultado === 'ok') avisar.sucesso('Bling conectado. Os clientes do Bling já estão chegando, em segundo plano.')
     else if (resultado === 'movido') avisar.sucesso('Bling conectado. Ele estava ligado a outra conta do Toqqi e passou para esta.')
     else avisar.erro(MENSAGENS_BLING[String(resultado)] ?? 'Não conseguimos conectar o Bling. Tente de novo.')
     router.replace({ query: resto })

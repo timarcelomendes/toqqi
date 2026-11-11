@@ -92,8 +92,12 @@ O Bling exige um aplicativo do Toqqi no portal do desenvolvedor do Bling (develo
      `consumer_invoice` com a ação `created`.
 2. No Render (toqqi-api › Environment), ponha `BLING_CLIENT_ID` e `BLING_CLIENT_SECRET` (só no painel, nunca no
    repositório). Sem eles, o cartão do Bling aparece como "Em breve".
-3. Teste: Integrações › CRM e ERP › Bling › "Conectar com o Bling", autorize, "Sincronizar agora" e emita uma nota de
-   um cliente com o seu e-mail.
+3. Teste: Integrações › CRM e ERP › Bling › "Conectar com o Bling", autorize (os clientes começam a chegar sozinhos)
+   e emita uma nota de um cliente com o seu e-mail.
+
+Os clientes do Bling chegam sozinhos: a primeira sincronização começa ao conectar (por Integrações ou pela loja) e a
+tarefa `conectores` começa outra, em segundo plano, quando a última começou há mais de 24 h (fora do Plano Grátis).
+"Sincronizar agora" roda uma na hora.
 
 ## Monitor externo
 `GET /api/v1/saude` (sem login) responde `{"ok": true, "banco": true, "versao": "a1b2c3d"}` quando a API e o banco

@@ -1,7 +1,7 @@
 """Etapa 5j, conector do Bling (o Bling é falso: as funções de `conectores.bling` que falam com a rede são trocadas).
 Indisponível sem as credenciais do aplicativo; autorizar → volta com o código (state assinado, de 15 min) → tokens
 cifrados e o id da empresa no Bling; sincronização em segundo plano (pula quem já existe sem consultar o detalhe,
-inativo e sem contato ficam de fora); aviso assinado de nota emitida → pesquisa uma vez por evento (assinatura errada,
+inativo e sem contato ficam de fora; começa sozinha ao conectar e roda uma vez por dia, test_bling_loja.py); aviso assinado de nota emitida → pesquisa uma vez por evento (assinatura errada,
 outra empresa e outro evento não fazem nada); token vencido é renovado."""
 import hashlib
 import hmac
@@ -92,15 +92,14 @@ def test_autorizar_e_voltar(client, dono, admin, falso):
 
 def test_sincronizar_em_segundo_plano(client, dono, admin, falso):
     h = admin["h"]
-    _conectar(client, h)
-    r = client.post(f"{API}/integracoes/conectores/bling/sincronizar", headers=h)
-    assert r.status_code == 202  # o TestClient roda a tarefa ao fim da resposta
+    _conectar(client, h)  # conectado, a primeira sincronização começa sozinha (o TestClient roda ao fim da resposta)
     b = client.get(f"{API}/integracoes/conectores", headers=h).json()["bling"]
     assert b["sincronizando"] is False
     assert b["resumo"] == {"empresas_novas": 3, "empresas_existentes": 0, "contatos_novos": 2, "contatos_existentes": 0,
                            "sem_email_ou_telefone": 1, "inativos": 1, "limite_do_plano": False, "cortado": False}
     assert falso["detalhes"] == ["1", "2", "4"]
-    client.post(f"{API}/integracoes/conectores/bling/sincronizar", headers=h)
+    r = client.post(f"{API}/integracoes/conectores/bling/sincronizar", headers=h)  # "Sincronizar agora"
+    assert r.status_code == 202
     b = client.get(f"{API}/integracoes/conectores", headers=h).json()["bling"]
     assert b["resumo"]["contatos_existentes"] == 2
     assert falso["detalhes"] == ["1", "2", "4", "4"]  # quem já existe não é consultado de novo

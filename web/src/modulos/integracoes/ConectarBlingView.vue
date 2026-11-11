@@ -38,7 +38,7 @@ async function ligar() {
   try {
     const r = await conectoresApi.ligarInstalacaoBling(codigo.value)
     esquecerInstalacao()
-    avisar.sucesso(r.movido ? 'Bling conectado. Ele estava ligado a outra conta do Toqqi e passou para esta.' : 'Bling conectado. Traga os clientes com “Sincronizar agora”.')
+    avisar.sucesso(r.movido ? 'Bling conectado. Ele estava ligado a outra conta do Toqqi e passou para esta.' : 'Bling conectado. Os clientes do Bling já estão chegando, em segundo plano.')
     await router.replace({ path: '/integracoes', query: { aba: 'crm', conector: 'bling' } })
   } catch (e) {
     erro.value = mensagemDoErro(e)

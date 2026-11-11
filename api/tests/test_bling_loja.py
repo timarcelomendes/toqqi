@@ -1,6 +1,7 @@
 """Instalação do Toqqi pela loja do Bling (Central de Extensões): a volta sem o `state` do Toqqi troca o código na hora,
 guarda a instalação (24 h, só o hash) e leva a /conectar/bling; quem entra como administrador liga à conta, uma vez só.
-Também: a mesma empresa do Bling não liga em duas contas, o Plano Grátis fica de fora, a limpeza apaga as vencidas."""
+Também: a mesma empresa do Bling passa para a conta que autorizou, o Plano Grátis fica de fora, a limpeza apaga as
+vencidas e a sincronização dos clientes começa sozinha ao ligar e roda de novo uma vez por dia (tarefa `conectores`)."""
 from datetime import datetime, timedelta
 from urllib.parse import parse_qs, urlparse
 
@@ -10,7 +11,7 @@ from util import API, conta_pronta, fixar_relogio, membro, sql
 
 from toqqi import tarefas
 from toqqi.core import relogio
-from toqqi.modulos.conectores import bling
+from toqqi.modulos.conectores import bling, servico_bling
 
 
 def _da_loja(client, **params):
@@ -174,3 +175,69 @@ def test_homologacao_para_no_erro_e_so_superadmin(client, admin, falso, monkeypa
     corpo = client.post(f"{API}/plataforma/bling/homologacao", headers=admin["h"]).json()
     assert corpo["ok"] is False and [p["status"] for p in corpo["passos"]] == [200, 400]
     assert corpo["erro"] == "2. Criar o produto: o Bling respondeu 400. Fora do tempo"
+
+
+def test_ligar_pela_loja_ja_traz_os_clientes(client, dono, admin, falso):  # noqa: F811
+    _, q = _da_loja(client, code="c1")
+    r = client.post(f"{API}/integracoes/conectores/bling/instalacao", headers=admin["h"],
+                    json={"instalacao": q["instalacao"][0]})
+    assert r.status_code == 200
+    b = client.get(f"{API}/integracoes/conectores", headers=admin["h"]).json()["bling"]
+    assert b["sincronizando"] is False and b["resumo"]["contatos_novos"] == 2 and b["sincronizado_em"]
+    assert falso["detalhes"] == ["1", "2", "4"]
+
+
+def _ligar(client, admin) -> None:  # noqa: F811
+    _, q = _da_loja(client, code="c1")
+    assert client.post(f"{API}/integracoes/conectores/bling/instalacao", headers=admin["h"],
+                       json={"instalacao": q["instalacao"][0]}).status_code == 200
+
+
+def test_sincronizacao_diaria(client, dono, admin, falso, monkeypatch):  # noqa: F811
+    rodadas: list[list[int]] = []
+
+    def na_hora(contas):  # sem a linha de execução: roda já, para o teste ver o resultado
+        rodadas.append(contas)
+        for conta_id in contas:
+            servico_bling.sincronizar(conta_id, None)
+
+    monkeypatch.setattr(servico_bling, "_em_segundo_plano", na_hora)
+    _ligar(client, admin)
+    conta = admin["conta"]["id"]
+    assert tarefas.executar("conectores")["conectores"]["bling"] == {"iniciadas": 0}  # acabou de sincronizar ao ligar
+    agora = relogio.agora()
+    fixar_relogio(monkeypatch, agora + timedelta(hours=23))
+    assert servico_bling.sincronizar_diaria() == {"iniciadas": 0}
+    fixar_relogio(monkeypatch, agora + timedelta(hours=24, minutes=1))
+    lista_nova = [*falso_lista(), {"id": 9, "nome": "Cliente Novo", "situacao": "A"}]  # cadastrado no Bling ontem
+    monkeypatch.setattr(bling, "contatos", lambda tokens, maximo: iter(lista_nova))
+    assert servico_bling.sincronizar_diaria() == {"iniciadas": 1} and rodadas == [[conta]]
+    assert falso["detalhes"] == ["1", "2", "4", "4", "9"]  # só o novo (e o sem contato) vão ao detalhe
+    assert sql(dono, "select count(*) from contatos where codigo_externo = 'bling:9'")[0][0] == 1
+    assert servico_bling.sincronizar_diaria() == {"iniciadas": 0}  # uma vez por dia
+    # Plano Grátis fica de fora
+    fixar_relogio(monkeypatch, agora + timedelta(hours=49))
+    sql(dono, "update contas set situacao = 'gratis', gratis_desde = now(), gratis_motivo = 'teste' where id = :c",
+        c=conta)
+    assert servico_bling.sincronizar_diaria() == {"iniciadas": 0}
+
+
+def test_marca_de_sincronizando_presa_nao_trava(client, dono, admin, falso, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(servico_bling, "_em_segundo_plano", lambda contas: None)  # começa e "cai" no meio
+    _ligar(client, admin)
+    agora = relogio.agora()
+    fixar_relogio(monkeypatch, agora + timedelta(hours=25))
+    assert servico_bling.sincronizar_diaria() == {"iniciadas": 1}
+    h = admin["h"]
+    assert client.get(f"{API}/integracoes/conectores", headers=h).json()["bling"]["sincronizando"] is True
+    r = client.post(f"{API}/integracoes/conectores/bling/sincronizar", headers=h)
+    assert r.status_code == 409  # em andamento de verdade
+    fixar_relogio(monkeypatch, agora + timedelta(hours=27, minutes=1))  # mais de 2 h: o processo caiu
+    assert client.get(f"{API}/integracoes/conectores", headers=h).json()["bling"]["sincronizando"] is False
+    assert client.post(f"{API}/integracoes/conectores/bling/sincronizar", headers=h).status_code == 202
+
+
+def falso_lista():
+    from test_etapa5j_bling import LISTA
+
+    return LISTA

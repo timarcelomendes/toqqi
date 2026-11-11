@@ -59,7 +59,7 @@
 <h2 id="t-o-que-faz">O que a integração faz</h2>
 <ul>
 <li><strong>Pesquisa a cada nota emitida.</strong> Quando o Bling emite uma NF-e ou uma NFC-e, o Toqqi manda ao cliente da nota a pesquisa NPS (de 0 a 10, com espaço para comentar). Uma vez por nota, respeitando o intervalo mínimo entre pesquisas e quem pediu para não receber.</li>
-<li><strong>Clientes do Bling no Toqqi.</strong> “Sincronizar agora” traz os clientes ativos do Bling: cada um vira uma empresa no Toqqi, com o contato do cadastro (e-mail e telefone). Nada do que já está no Toqqi é apagado ou trocado.</li>
+<li><strong>Clientes do Bling no Toqqi.</strong> Os clientes ativos do Bling chegam sozinhos ao conectar e, depois, uma vez por dia: cada um vira uma empresa no Toqqi, com o contato do cadastro (e-mail e telefone). Nada do que já está no Toqqi é apagado ou trocado.</li>
 <li><strong>A resposta vira ação.</strong> No Toqqi, a nota baixa abre um plano de ação com prazo para o responsável; o comentário é lido por IA e separado por tema (prazo, preço, atendimento…); quem dá nota alta pode indicar outros clientes.</li>
 <li><strong>Só leitura no Bling.</strong> O Toqqi lê os dados básicos da empresa, os contatos e o aviso de nota emitida. Ele não cria, não altera e não apaga nada no Bling.</li>
 </ul>
@@ -104,10 +104,10 @@
 
 <section id="sincronizar" aria-labelledby="t-sincronizar">
 <h2 id="t-sincronizar">Trazer os clientes</h2>
-<p>Em <strong>Integrações › Bling</strong>, clique em <strong>Sincronizar agora</strong>. A sincronização roda em segundo plano:</p>
+<p>Você não precisa fazer nada: ao conectar, o Toqqi já começa a trazer os clientes, e depois repete uma vez por dia, com os cadastrados no Bling desde a última vez. Tudo roda em segundo plano:</p>
 <ul>
 <li>cada cliente ativo do Bling vira uma empresa no Toqqi, com o nome fantasia (ou o nome), o CPF ou CNPJ e um contato com o e-mail e o telefone do cadastro;</li>
-<li>cada rodada traz até 600 clientes novos (o Bling limita os pedidos por segundo). Tem mais? Clique de novo: ela continua de onde parou;</li>
+<li>cada rodada traz até 600 clientes novos (o Bling limita os pedidos por segundo) e a próxima continua de onde ela parou. Para não esperar o dia seguinte, clique em <strong>Integrações › Bling › Sincronizar agora</strong>;</li>
 <li>clientes inativos e sem e-mail nem telefone ficam de fora, e o resumo mostra quantos;</li>
 <li>a sincronização para no limite de contatos do seu plano.</li>
 </ul>
@@ -119,7 +119,7 @@
 <ul>
 <li>No Toqqi: <strong>Integrações › Bling › Desconectar</strong> apaga os tokens do Bling. As empresas, os contatos e as respostas já trazidos continuam no Toqqi.</li>
 <li>No Bling: <strong>Central de Extensões › Minhas instalações</strong>, desinstale o Toqqi. O acesso do Toqqi ao Bling acaba na hora.</li>
-<li>Uma empresa do Bling fica ligada a uma só conta do Toqqi. Para trocar de conta, desconecte na conta antiga antes.</li>
+<li>Uma empresa do Bling fica ligada a uma só conta do Toqqi. Conectar em outra conta passa a ligação para ela, e a conta antiga deixa de receber as notas.</li>
 </ul>
 </section>
 
@@ -136,7 +136,7 @@
 <section id="duvidas" aria-labelledby="t-duvidas">
 <h2 id="t-duvidas">Dúvidas frequentes</h2>
 <details><summary>A pesquisa sai para toda nota?</summary><p>Sai para cada NF-e e NFC-e emitida, uma vez por nota, se o cliente tem e-mail ou celular no Bling, não pediu para sair e não respondeu há pouco (o intervalo da sua conta).</p></details>
-<details><summary>Preciso cadastrar os clientes de novo?</summary><p>Não. “Sincronizar agora” traz os clientes do Bling, e o cliente de cada nota entra no Toqqi na hora da pesquisa.</p></details>
+<details><summary>Preciso cadastrar os clientes de novo?</summary><p>Não. Os clientes do Bling chegam sozinhos ao conectar e uma vez por dia, e o cliente de cada nota entra no Toqqi na hora da pesquisa.</p></details>
 <details><summary>O Toqqi muda alguma coisa no meu Bling?</summary><p>Não. O aplicativo só lê contatos, os dados básicos da empresa e os avisos de nota.</p></details>
 <details><summary>Quanto custa?</summary><p>A integração faz parte dos planos pagos do Toqqi e dos 14 dias iniciais de teste, sem cartão. Os preços estão em <a href="/#planos">toqqi.com</a>.</p></details>
 <details><summary>Instalei pela Central e a página pediu para entrar. E agora?</summary><p>Entre com a sua conta do Toqqi ou crie uma: o Toqqi termina a conexão sozinho. Se passaram mais de 24 horas, instale de novo pela Central de Extensões.</p></details>

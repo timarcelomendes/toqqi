@@ -61,6 +61,14 @@ def _ia() -> dict:
     return {**ia.executar(), "passos": passos.executar(inicio)}
 
 
+def _conectores() -> dict:
+    """Tarefa `conectores`: a nota de volta ao CRM (RD, Pipedrive, HubSpot) e a sincronização diária do Bling, que roda
+    em segundo plano ({bling: {iniciadas}})."""
+    from toqqi.modulos.conectores import servico_bling
+
+    return {**conectores.devolver_notas(), "bling": servico_bling.sincronizar_diaria()}
+
+
 def limpeza() -> dict:
     """Tarefa `limpeza`: apaga o que passou do prazo de guarda (e-mails enviados com mais de 90 dias, registros de
     acesso com mais de 184, erros sem ocorrência há mais de 30, imagens dos feedbacks concluídos ou encerrados há mais
@@ -83,7 +91,7 @@ def _passos() -> list[tuple[str, Callable[[], object]]]:
         ("robo", lambda: automacao.robo()),
         ("lembretes", lambda: automacao.lembretes()),
         ("webhooks", lambda: webhooks.entregar_devidas()),
-        ("conectores", lambda: conectores.devolver_notas()),  # a nota de volta ao CRM
+        ("conectores", _conectores),  # a nota de volta ao CRM e os clientes novos do Bling
         ("ia", _ia),
         ("picos", lambda: emails.picos()),
         ("resumo", lambda: emails.resumo()),
