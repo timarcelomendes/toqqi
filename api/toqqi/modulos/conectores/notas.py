@@ -13,7 +13,8 @@ pesquisa adiada ("enviar N dias depois da nota").
   aviso (`integracoes.pesquisas.disparar`, com o `id_evento` da nota). Cada nota é marcada antes do envio: a pesquisa
   sai no máximo uma vez. Conector desligado, ou com "Pesquisar quando uma nota for emitida" desligado, descarta.
 - `recalcular_diario` (tarefa `conectores`, a cada rodada): liga e recalcula as contas com notas (a janela de 12
-  meses anda; só grava o que mudou).
+  meses anda; só grava o que mudou). `atualizar_conta` também passa as indicações abertas cuja pessoa recebeu a
+  primeira nota para "Virou cliente" (`crescimento.indicacoes.reconhecer_pelas_notas`).
 """
 import math
 from collections import defaultdict
@@ -105,9 +106,12 @@ def recalcular(s: Session, empresa_ids: list[int] | None = None) -> int:
 
 
 def atualizar_conta(conta_id: int, empresa_ids: list[int] | None = None) -> int:
+    from toqqi.modulos.crescimento.indicacoes import reconhecer_pelas_notas
     with em_conta(conta_id) as s:
         ligar_empresas(s)
-        return recalcular(s, empresa_ids)
+        mudou = recalcular(s, empresa_ids)
+        reconhecer_pelas_notas(s)
+        return mudou
 
 
 def empresas_do_cliente(s: Session, cliente_externo: str) -> list[int]:

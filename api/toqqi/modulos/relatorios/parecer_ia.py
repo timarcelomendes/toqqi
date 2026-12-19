@@ -4,9 +4,9 @@ O fluxo (cota, travas, gravação) é o de `ia.pareceres`.
 Dados, com os filtros comuns dos relatórios (`relatorios.servico`, as mesmas regras e sem JIT): os totais de
 respostas do recorte (NPS e CSAT, para citar o total e avisar a amostra pequena); o resumo da aba Empresas (empresas,
 com respostas, cobertura, receita total e em risco com o percentual, faixas); a matriz NPS × valor (quadrantes e até 5
-empresas "Proteger já": nome, NPS, valor mensal, responsável); os temas citados (menções, reclamações, nota média e
-variação) e os picos; os até 5 responsáveis com mais receita em risco (nome, empresas, NPS, receita em risco, ações
-abertas e vencidas); a operação (taxa de resposta, ações concluídas no prazo, contatos sem resposta: só o total e os
+empresas "Proteger já": nome, NPS, valor mensal, responsável); os temas citados (menções, reclamações, nota média,
+variação e o custo: empresas com nota baixa que citam o tema e a soma do valor mensal delas) e os picos; os até 5
+responsáveis com mais receita em risco (nome, empresas, NPS, receita em risco, ações abertas e vencidas); a operação (taxa de resposta, ações concluídas no prazo, contatos sem resposta: só o total e os
 atrasados) e "esta semana" (os últimos 7 dias até hoje, com os mesmos filtros de empresa: detratores novos e as ações
 vencidas agora). Nenhum comentário, nenhum nome de contato. Datas em dd/mm/aaaa e valores em reais com duas casas.
 
@@ -87,13 +87,16 @@ class _Filtros:
 def _temas(s: Session, conds: list, conds_anterior: list | None) -> list[dict]:
     contagem = rel._contagem_temas(s, conds)
     anterior = rel._contagem_temas(s, conds_anterior) if conds_anterior is not None else None
+    risco = rel._risco_temas(s, conds)
     itens = []
     for t in temas_mod.CHAVES:
         mencoes, reclamacoes, _elogios, n_nps, soma = contagem.get(t, [0] * 9)[:5]
         variacao = None if anterior is None else mencoes - anterior.get(t, [0])[0]
         if mencoes or variacao:
+            empresas, _com_valor, valor = risco.get(t, (0, 0, 0))
             itens.append({"tema": temas_mod.ROTULOS[t], "mencoes": mencoes, "reclamacoes": reclamacoes,
-                          "nota_media": ind.media(soma, n_nps, 1), "variacao": variacao})
+                          "nota_media": ind.media(soma, n_nps, 1), "variacao": variacao,
+                          "empresas_nota_baixa": empresas, "receita_mensal_em_risco": reais(valor)})
     return sorted(itens, key=lambda x: -x["mencoes"])
 
 

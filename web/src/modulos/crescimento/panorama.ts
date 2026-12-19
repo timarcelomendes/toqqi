@@ -1,5 +1,5 @@
 // Regras puras do topo da tela de Crescimento (docs/api-crescimento-panorama.md): o período, a receita e a comparação
-// com o período anterior, as duas trilhas (do promotor ao cliente e as ofertas), os próximos passos e quem mais indica.
+// com o período anterior, as trilhas (do promotor ao cliente, as ofertas e os clientes recuperados), os próximos passos e quem mais indica.
 // Sem Vue, para testar.
 import type { PanoramaCrescimento, ValorDecimal } from '@/api/tipos'
 import { formatarMoeda, formatarNumero, plural } from '@/utils/formatos'
@@ -77,8 +77,11 @@ export function origemReceita(p: PanoramaCrescimento): string {
   const partes: string[] = []
   if (p.indicacoes.clientes) partes.push(`${plural(p.indicacoes.clientes, 'indicação virou', 'indicações viraram')} cliente`)
   if (p.ofertas.aceitas) partes.push(plural(p.ofertas.aceitas, 'oferta foi aceita', 'ofertas foram aceitas'))
+  const recuperados = p.recuperacao?.recuperados ?? 0
+  if (recuperados) partes.push(plural(recuperados, 'cliente em risco foi recuperado', 'clientes em risco foram recuperados'))
   if (!partes.length) return 'Nenhuma indicação virou cliente e nenhuma oferta foi aceita no período.'
-  return partes.length === 2 ? `${partes[0]} e ${partes[1]}.` : `${partes[0]}.`
+  if (partes.length === 1) return `${partes[0]}.`
+  return `${partes.slice(0, -1).join(', ')} e ${partes[partes.length - 1]}.`
 }
 
 // ── Mês a mês ───────────────────────────────────────────────────────────────
@@ -103,6 +106,8 @@ export interface BarraMes {
   valor: number
   indicacoes: number
   ofertas: number
+  /** Clientes recuperados (nota baixa, ação concluída e compra de novo). */
+  recuperada: number
   /** Altura da barra, em % do maior mês (com valor, nunca menos de 3%). */
   altura: number
   /** O mês tem dias no período escolhido (a barra em destaque). */
@@ -123,6 +128,7 @@ export function barrasMeses(p: PanoramaCrescimento, periodo: PeriodoPanorama, ho
       valor,
       indicacoes: numeroDecimal(m.indicacoes) ?? 0,
       ofertas: numeroDecimal(m.ofertas) ?? 0,
+      recuperada: numeroDecimal(m.recuperada) ?? 0,
       altura: maior > 0 && valor > 0 ? Math.max(3, Math.round((valor / maior) * 100)) : 0,
       noPeriodo: m.mes >= inicio,
       atual: m.mes === hoje.slice(0, 7),
@@ -135,7 +141,9 @@ export function detalheMes(b: BarraMes): string {
   const partes: string[] = []
   if (b.indicacoes > 0) partes.push(`${moedaInteira(b.indicacoes)} de indicações`)
   if (b.ofertas > 0) partes.push(`${moedaInteira(b.ofertas)} de ofertas`)
-  return partes.join(' e ')
+  if (b.recuperada > 0) partes.push(`${moedaInteira(b.recuperada)} de clientes recuperados`)
+  if (partes.length < 2) return partes.join('')
+  return `${partes.slice(0, -1).join(', ')} e ${partes[partes.length - 1]}`
 }
 
 // ── As trilhas ──────────────────────────────────────────────────────────────
@@ -211,6 +219,44 @@ export function trilhaOfertas(p: PanoramaCrescimento): EtapaTrilha[] {
     },
     { chave: 'aceitas', valor: o.aceitas, rotulo: o.aceitas === 1 ? 'Aceita' : 'Aceitas', detalhe: pct(o.aceitas, o.feitas, 'das feitas'), resultado: true, destino: null },
   ])
+}
+
+/** A trilha só aparece com notas fiscais de um ERP e ao menos um cliente em risco no período. */
+export function temRecuperacao(p: PanoramaCrescimento): boolean {
+  return (p.recuperacao?.em_risco ?? 0) > 0
+}
+
+/**
+ * Clientes em risco: com nota baixa (e que já compravam) → tratados (ação concluída) → voltaram a comprar. A taxa
+ * dos que voltaram conta só os casos fechados (já voltaram, ou os 60 dias acabaram).
+ */
+export function trilhaRecuperacao(p: PanoramaCrescimento): EtapaTrilha[] {
+  const r = p.recuperacao
+  if (!r) return []
+  return larguras([
+    { chave: 'em_risco', valor: r.em_risco, rotulo: 'Em risco', detalhe: 'nota baixa de quem já comprava', resultado: false, destino: null },
+    { chave: 'tratados', valor: r.tratados, rotulo: r.tratados === 1 ? 'Tratado' : 'Tratados', detalhe: 'plano de ação concluído', resultado: false, destino: null },
+    {
+      chave: 'voltaram',
+      valor: r.voltaram,
+      rotulo: 'Voltaram a comprar',
+      detalhe: pct(r.voltaram, r.tratados_fechados, 'dos tratados'),
+      resultado: true,
+      destino: null,
+    },
+  ])
+}
+
+/**
+ * A comparação que deixa a conta honesta: "Sem plano de ação, 1 de 3 voltou a comprar (33%)." Null sem caso fechado
+ * entre os não tratados.
+ */
+export function comparacaoRecuperacao(p: PanoramaCrescimento): string | null {
+  const r = p.recuperacao
+  if (!r || !r.nao_tratados_fechados) return null
+  const t = taxa(r.nao_tratados_voltaram, r.nao_tratados_fechados)
+  const voltou = r.nao_tratados_voltaram === 1 ? 'voltou' : 'voltaram'
+  return `Sem plano de ação, ${formatarNumero(r.nao_tratados_voltaram)} de ${formatarNumero(r.nao_tratados_fechados)} ${voltou} a comprar${t === null ? '' : ` (${formatarNumero(t)}%)`}.`
 }
 
 // ── Próximos passos ─────────────────────────────────────────────────────────
@@ -314,5 +360,5 @@ export function textoNota(nota: number | null, tipo: string | null): string | nu
 /** O período tem algo para as trilhas mostrarem (um promotor, uma indicação ou uma oferta). */
 export function temMovimento(p: PanoramaCrescimento): boolean {
   const i = p.indicacoes
-  return i.promotores + i.recebidas + p.ofertas.feitas > 0
+  return i.promotores + i.recebidas + p.ofertas.feitas + (p.recuperacao?.em_risco ?? 0) > 0
 }

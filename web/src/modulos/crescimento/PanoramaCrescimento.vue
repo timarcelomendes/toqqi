@@ -18,6 +18,7 @@ import {
   PERIODOS_PANORAMA,
   PERIODO_PANORAMA_PADRAO,
   barrasMeses,
+  comparacaoRecuperacao,
   detalheMes,
   enderecoDoDestino,
   intervaloPanorama,
@@ -31,9 +32,11 @@ import {
   proximosPassos,
   quemMaisIndica,
   temMovimento,
+  temRecuperacao,
   textoNota,
   trilhaIndicacoes,
   trilhaOfertas,
+  trilhaRecuperacao,
   variacaoReceita,
   type PeriodoPanorama,
 } from './panorama'
@@ -98,11 +101,15 @@ const conviteDesligado = computed(() => props.config?.indicacoes_ativas === fals
 const trilhas = computed(() => {
   const p = dados.value
   if (!p) return []
-  return [
+  const lista: { chave: string; titulo: string; etapas: ReturnType<typeof trilhaOfertas>; receita: PanoramaCrescimento['receita']['total']; nota?: string | null }[] = [
     { chave: 'indicacoes', titulo: 'Do promotor ao cliente', etapas: trilhaIndicacoes(p, periodoDosDados.value), receita: p.receita.indicacoes },
     { chave: 'ofertas', titulo: 'Ofertas para clientes felizes', etapas: trilhaOfertas(p), receita: p.receita.ofertas },
   ]
+  if (temRecuperacao(p))
+    lista.push({ chave: 'recuperacao', titulo: 'Clientes em risco recuperados', etapas: trilhaRecuperacao(p), receita: p.receita.recuperada ?? 0, nota: comparacaoRecuperacao(p) })
+  return lista
 })
+const recuperados = computed(() => dados.value?.recuperacao?.itens ?? [])
 const passos = computed(() => (dados.value ? proximosPassos(dados.value, { conviteDesligado: conviteDesligado.value, podeConfigurar: podeConfigurar.value }) : []))
 const fas = computed(() => (dados.value ? quemMaisIndica(dados.value) : []))
 const depoimentos = computed(() => dados.value?.depoimentos ?? null)
@@ -254,9 +261,9 @@ const COMO_FUNCIONA = [
                 <!-- A tabela fica numa caixa sr-only (a tabela não encolhe para 1 px e alargaria a página) -->
                 <div class="sr-only">
                   <table>
-                    <caption>Receita nova por mês, nos últimos 12 meses</caption>
+                    <caption>Receita gerada por mês, nos últimos 12 meses</caption>
                     <thead>
-                      <tr><th scope="col">Mês</th><th scope="col">Receita nova por mês</th></tr>
+                      <tr><th scope="col">Mês</th><th scope="col">Receita gerada por mês</th></tr>
                     </thead>
                     <tbody>
                       <tr v-for="b in barras" :key="b.mes">
@@ -268,7 +275,7 @@ const COMO_FUNCIONA = [
                 </div>
                 <figcaption class="mt-1.5 flex items-baseline justify-between gap-2 text-xs text-texto-fraco">
                   <span aria-hidden="true">{{ barras.length ? mesCurto(barras[0]!.mes) : '' }}</span>
-                  <span>Receita nova por mês</span>
+                  <span>Receita gerada por mês</span>
                   <span aria-hidden="true">{{ barras.length ? mesCurto(barras[barras.length - 1]!.mes) : '' }}</span>
                 </figcaption>
               </figure>
@@ -314,6 +321,15 @@ const COMO_FUNCIONA = [
                   </component>
                 </li>
               </ol>
+              <p v-if="t.nota" class="mt-1 px-2 text-xs text-texto-fraco" data-comparacao>{{ t.nota }}</p>
+              <p v-if="t.chave === 'recuperacao' && recuperados.length" class="mt-2 px-2 text-xs text-texto-suave" data-recuperados>
+                Recuperados:
+                <template v-for="(r, k) in recuperados" :key="r.empresa.id">
+                  <RouterLink v-if="podeVerEmpresas" :to="`/contatos/empresas/${r.empresa.id}`" class="font-semibold text-texto hover:underline">{{ r.empresa.nome }}</RouterLink>
+                  <span v-else class="font-semibold text-texto">{{ r.empresa.nome }}</span>
+                  <span v-if="numeroDecimal(r.valor_mensal)"> ({{ moedaCurta(numeroDecimal(r.valor_mensal) ?? 0) }}/mês)</span>{{ k < recuperados.length - 1 ? ', ' : '.' }}
+                </template>
+              </p>
             </section>
           </div>
           <div v-else class="mt-8 rounded-xl bg-superficie-2 px-5 py-4" data-sem-movimento>

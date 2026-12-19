@@ -109,6 +109,11 @@ Bling (`valorNota`, `dataEmissao`, `situacao`) são lidos de forma tolerante: **
 As notas também dão o ritmo de compra de cada empresa (`saude/regras.py`, `ritmo`): com 3 dias de compra ou mais em
 2 anos, a saúde ganha o critério Compras (em dia, comprando menos acima de 1,5× o intervalo normal, parou acima de 3× e
 de 45 dias) e o Início lista quem está comprando menos que o normal (`GET /painel/saude`, `sumindo`).
+Com as notas, a "Receita gerada pelo Toqqi" ganha os clientes recuperados (`crescimento/recuperacao.py`: nota baixa de
+quem já comprava, plano de ação concluído em até 90 dias e nova compra em até 60 dias depois dele, lado a lado com a
+volta dos não tratados), a indicação aberta vira "cliente" sozinha quando a pessoa recebe a primeira nota
+(`crescimento.indicacoes.reconhecer_pelas_notas`: e-mail, telefone ou nome da empresa) e Relatórios › Temas mostra o
+custo de cada tema (valor mensal das empresas com nota baixa que o citam).
 
 ## Monitor externo
 `GET /api/v1/saude` (sem login) responde `{"ok": true, "banco": true, "versao": "a1b2c3d"}` quando a API e o banco

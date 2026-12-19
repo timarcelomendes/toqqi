@@ -460,3 +460,54 @@ def excluir(ctx: Contexto, indicacao_id: int) -> None:
                                                        "situacao": i.situacao}, usuario_id=ctx.usuario_id)
         esquecer_entregas(s, ctx.conta_id, "indicacao.", i.id)
         s.delete(i)
+
+
+# ---- a indicação que virou cliente pela primeira nota fiscal (19/12/2026) --------------------------------------
+
+def _fone_sql(coluna: str) -> str:
+    """Só os dígitos, sem o 55 da frente (o cadastro de contatos pode ter ou não)."""
+    return f"regexp_replace(regexp_replace(coalesce({coluna}, ''), '\\D', '', 'g'), '^55(\\d{{10,11}})$', '\\1')"
+
+
+def _nome_sql(coluna: str) -> str:
+    return f"lower(btrim(translate({coluna}::text, '{SEM_ACENTO_DE}', '{SEM_ACENTO_PARA}')))"
+
+
+def reconhecer_pelas_notas(s: Session) -> list[int]:
+    """Indicações abertas (nova ou em contato) cuja pessoa virou cliente: uma empresa do Toqqi, não perdida e que não
+    é a de quem indicou, recebeu a primeira nota fiscal dela depois da indicação, e tem um contato com o mesmo e-mail
+    ou telefone da indicação ou o mesmo nome da empresa indicada (sem acento, sem diferenciar maiúsculas). A indicação
+    passa a "Virou cliente" com o valor mensal da empresa (pode ser nulo enquanto não houver valor), sem usuário, com
+    auditoria e webhook como a mudança feita na tela. Devolve os ids mudados."""
+    from sqlalchemy import text
+    linhas = s.execute(text(f"""
+        SELECT DISTINCT ON (i.id) i.id, e.id AS empresa_id, e.valor_mensal
+          FROM indicacoes i
+          JOIN empresas e ON e.conta_id = i.conta_id AND e.perdida_em IS NULL
+                         AND e.id IS DISTINCT FROM i.indicador_empresa_id
+          JOIN LATERAL (SELECT min(n.emitida_em) AS primeira FROM notas_fiscais n
+                         WHERE n.conta_id = e.conta_id AND n.empresa_id = e.id) n ON n.primeira >= i.criada_em
+         WHERE i.situacao IN ('nova', 'em_contato')
+           AND (EXISTS (SELECT 1 FROM contatos c
+                         WHERE c.conta_id = e.conta_id AND c.empresa_id = e.id
+                           AND ((i.email IS NOT NULL AND c.email = i.email)
+                                OR (i.telefone IS NOT NULL AND c.telefone IS NOT NULL
+                                    AND {_fone_sql('c.telefone')} = {_fone_sql('i.telefone')})))
+                OR (i.empresa IS NOT NULL AND {_nome_sql('e.nome')} = {_nome_sql('i.empresa')}))
+         ORDER BY i.id, n.primeira, e.id
+    """)).all()
+    mudadas = []
+    for indicacao_id, empresa_id, valor in linhas:
+        i = _indicacao(s, indicacao_id, travar_linha=True)
+        if i.situacao not in ("nova", "em_contato"):
+            continue
+        antes = i.situacao
+        i.situacao, i.valor_mensal, i.motivo = "cliente", valor, None
+        i.atualizada_em, i.atualizada_por = relogio.agora(), None
+        s.flush()
+        item = _uma(s, i.id)
+        registrar(s, "indicacao_atualizada", "info", {"indicacao_id": i.id, "de": antes, "para": "cliente",
+                                                      "pela": "nota_fiscal", "empresa_id": empresa_id})
+        enfileirar(s, "indicacao.atualizada", {**item, "situacao_anterior": antes})
+        mudadas.append(i.id)
+    return mudadas

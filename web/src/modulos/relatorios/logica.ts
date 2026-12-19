@@ -12,6 +12,7 @@ import type {
   OrdemEntregas,
   Quadrante,
   SemanaTemas,
+  TemaRelatorio,
   TempoCliente,
   ValorDecimal,
 } from '@/api/tipos'
@@ -680,4 +681,33 @@ export function mesesDoRelatorio(hoje: string): { valor: string; rotulo: string 
     }
   }
   return itens
+}
+
+// ── Custo por tema (19/12/2026) ──────────────────────────────────────────────
+
+export interface RiscoTema {
+  /** "R$ 9,2 mil" (ou "—" quando nenhuma das empresas tem valor). */
+  valor: string
+  /** "3 empresas com nota baixa", "1 empresa com nota baixa, sem valor". */
+  detalhe: string
+  /** Para a dica e para leitores de tela: "R$ 9.200,00 por mês em risco, de 3 empresas com nota baixa". */
+  descricao: string
+  /** Uma linha, para o celular: "R$ 9,2 mil/mês em risco (3 empresas com nota baixa)". */
+  linha: string
+}
+
+/** O custo do tema: o valor mensal das empresas com nota baixa que o citam; null sem nenhuma. */
+export function riscoDoTema(t: TemaRelatorio): RiscoTema | null {
+  const r = t.em_risco
+  if (!r || !r.empresas) return null
+  const n = numero(r.valor) ?? 0
+  const empresas = r.empresas === 1 ? '1 empresa com nota baixa' : `${r.empresas.toLocaleString('pt-BR')} empresas com nota baixa`
+  const semValor = r.sem_valor ? (r.sem_valor === r.empresas ? ', sem valor mensal' : `, ${r.sem_valor.toLocaleString('pt-BR')} sem valor mensal`) : ''
+  const inteiro = n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+  return {
+    valor: n > 0 ? formatarMoedaCurta(n) : '—',
+    detalhe: `${empresas}${semValor}`,
+    descricao: n > 0 ? `${inteiro} por mês em risco, de ${empresas}${semValor}` : `${empresas}${semValor}`,
+    linha: n > 0 ? `${formatarMoedaCurta(n)}/mês em risco (${empresas}${semValor})` : `${empresas}${semValor}`,
+  }
 }

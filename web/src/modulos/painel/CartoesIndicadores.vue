@@ -39,7 +39,9 @@ const temCsat = computed(() => !!props.csat && props.csat.total > 0 && props.csa
 const temTaxa = computed(() => !!props.taxa && props.taxa.percentual !== null && props.taxa.convidados > 0)
 
 const valorGerado = computed(() =>
-  props.gerada ? (Number(props.gerada.indicacoes.receita_mensal) || 0) + (Number(props.gerada.ofertas.receita) || 0) : 0,
+  props.gerada
+    ? (Number(props.gerada.indicacoes.receita_mensal) || 0) + (Number(props.gerada.ofertas.receita) || 0) + (Number(props.gerada.recuperacao?.receita) || 0)
+    : 0,
 )
 const textoGerado = computed(() => {
   const g = props.gerada
@@ -47,6 +49,7 @@ const textoGerado = computed(() => {
   const partes = []
   if (g.indicacoes.clientes) partes.push(`${plural(g.indicacoes.clientes, 'indicação virou', 'indicações viraram')} cliente`)
   if (g.ofertas.aceitas) partes.push(plural(g.ofertas.aceitas, 'oferta aceita', 'ofertas aceitas'))
+  if (g.recuperacao?.empresas) partes.push(plural(g.recuperacao.empresas, 'cliente recuperado', 'clientes recuperados'))
   return partes.join(' · ')
 })
 

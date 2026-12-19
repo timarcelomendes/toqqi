@@ -34,6 +34,7 @@ from toqqi.core.texto import telefone_canonico
 from toqqi.modelos import BlingInstalacao, Conector, Conta, Contato, Empresa
 from toqqi.modulos.conectores import bling, notas
 from toqqi.modulos.conectores.servico import _hash, _texto
+from toqqi.modulos.crescimento.indicacoes import reconhecer_pelas_notas
 from toqqi.modulos.empresas.desfecho import marcar
 from toqqi.modulos.integracoes import pesquisas
 from toqqi.modulos.integracoes.chave import ContextoIntegracao
@@ -518,6 +519,10 @@ def receber_aviso(corpo: bytes, assinatura: str | None) -> list:
     if nova and valor is not None:
         with em_conta(conta_id) as s:
             notas.recalcular(s, notas.empresas_do_cliente(s, externo))
+    if nova:
+        with em_conta(conta_id) as s:
+            notas.ligar_empresas(s)
+            reconhecer_pelas_notas(s)
     return envios
 
 

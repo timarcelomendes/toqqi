@@ -13,7 +13,11 @@ dias. Só `de`: até hoje. Só `ate`: sem começo e sem período anterior. Datas
 {
   "periodo": {"de": "2026-07-11", "ate": "2026-10-08"},
   "anterior": {"de": "2026-04-12", "ate": "2026-07-10"},
-  "receita": {"total": 23650.0, "indicacoes": 20880.0, "ofertas": 2770.0, "anterior": 8700.0},
+  "receita": {"total": 23650.0, "indicacoes": 20880.0, "ofertas": 2770.0, "recuperada": 0, "anterior": 8700.0},
+  "recuperacao": {"em_risco": 8, "tratados": 5, "voltaram": 3, "recuperados": 3, "tratados_fechados": 4,
+                  "nao_tratados": 3, "nao_tratados_voltaram": 1, "nao_tratados_fechados": 3,
+                  "itens": [{"empresa": {"id": 7, "nome": "Mercado Central"}, "valor_mensal": 2100.0, "nota": 4,
+                             "tipo_nota": "nps", "data_resposta": "…", "voltou_em": "…", "acao_id": 3}]},
   "indicacoes": {"promotores": 30, "recebidas": 20, "novas": 4, "em_contato": 6, "clientes": 7,
                  "nao_avancou": 3, "abordadas": 16, "esperando_contato": 5},
   "ofertas": {"feitas": 10, "aceitas": 4, "recusadas": 2, "sem_resposta": 1, "aguardando": 3,
@@ -23,7 +27,7 @@ dias. Só `de`: até hoje. Só `ate`: sem começo e sem período anterior. Datas
                   "destaque": {"resposta_id": 99, "comentario": "A entrega chega sempre no horário…",
                                "assinatura": "Juliana, Supermercado Ideal", "nota": 10, "tipo_nota": "nps",
                                "data_resposta": "2026-10-02T12:00:00-03:00"}},
-  "meses": [{"mes": "2025-11", "indicacoes": 0, "ofertas": 0, "total": 0}, "… 12 meses, até o mês de hoje"],
+  "meses": [{"mes": "2025-11", "indicacoes": 0, "ofertas": 0, "recuperada": 0, "total": 0}, "… 12 meses, até o mês de hoje"],
   "tem_historico": true
 }
 ```
@@ -84,3 +88,11 @@ Tudo dentro da conta (RLS); nada muda no banco (sem migração).
 - Guardar o período escolhido (volta a 90 dias ao abrir a tela).
 - Lista das ofertas feitas por período (as Oportunidades são uma lista de empresas; por isso os números das ofertas
   não levam a uma lista).
+
+## Clientes recuperados (19/12/2026)
+
+`receita.recuperada` e `recuperacao` vêm de `crescimento/recuperacao.py` (regras no docstring): a primeira nota baixa
+de uma empresa no período, de quem já tinha nota fiscal antes; tratada com uma ação concluída em até 90 dias; voltou com
+uma nota em até 60 dias depois da ação (ou da resposta, sem ação). Recuperada = tratada, voltou e não perdida hoje; o
+valor é o valor mensal de hoje. `recuperacao` é null na conta sem nenhuma nota fiscal. A tela mostra a terceira trilha
+("Clientes em risco recuperados") só com algum caso no período, com a volta dos não tratados ao lado.

@@ -66,7 +66,7 @@ def test_conta_sem_nada(client, conta):
     assert p["periodo"] == {"de": (hoje - timedelta(days=89)).isoformat(), "ate": hoje.isoformat()}
     assert p["anterior"] == {"de": (hoje - timedelta(days=179)).isoformat(),
                              "ate": (hoje - timedelta(days=90)).isoformat()}
-    assert p["receita"] == {"total": 0, "indicacoes": 0, "ofertas": 0, "anterior": 0}
+    assert p["receita"] == {"total": 0, "indicacoes": 0, "ofertas": 0, "recuperada": 0, "anterior": 0}
     assert p["indicacoes"] == {"promotores": 0, "recebidas": 0, "novas": 0, "em_contato": 0, "clientes": 0,
                                "nao_avancou": 0, "abordadas": 0, "esperando_contato": 0}
     assert p["ofertas"] == {"feitas": 0, "aceitas": 0, "recusadas": 0, "sem_resposta": 0, "aguardando": 0,
@@ -74,7 +74,7 @@ def test_conta_sem_nada(client, conta):
     assert p["fas"] == [] and p["depoimentos"] == {"aprovados": 0, "pendentes": 0, "destaque": None}
     assert p["tem_historico"] is False
     assert len(p["meses"]) == 12 and p["meses"][-1] == {"mes": hoje.strftime("%Y-%m"), "indicacoes": 0, "ofertas": 0,
-                                                        "total": 0}
+                                                        "recuperada": 0, "total": 0}
     primeiro = date(hoje.year - (1 if hoje.month < 12 else 0), (hoje.month % 12) + 1, 1)  # 11 meses antes
     assert p["meses"][0]["mes"] == primeiro.strftime("%Y-%m")
 
@@ -104,7 +104,8 @@ def test_receita_trilhas_e_comparacao(client, conta, dono):
     indicacao(30, "nao_avancou"), indicacao(100, "cliente", "500.00", empresa=sol), indicacao(150)  # nova, de 150 dias
     oferta(azul, 5, "aceitou", "300.00"), oferta(sol, 30, "recusou"), oferta(sol, 40), oferta(azul, 95, "aceitou", "999.00")
     p = _panorama(client, h)
-    assert p["receita"] == {"total": 1300.0, "indicacoes": 1000.0, "ofertas": 300.0, "anterior": 1499.0}
+    assert p["receita"] == {"total": 1300.0, "indicacoes": 1000.0, "ofertas": 300.0, "recuperada": 0,
+                          "anterior": 1499.0}
     # esperando contato: as "nova" de qualquer data (a de 20 dias e a de 150)
     assert p["indicacoes"] == {"promotores": 3, "recebidas": 4, "novas": 1, "em_contato": 1, "clientes": 1,
                                "nao_avancou": 1, "abordadas": 3, "esperando_contato": 2}
@@ -121,7 +122,7 @@ def test_receita_trilhas_e_comparacao(client, conta, dono):
         mes = (conta["hoje"] - timedelta(days=dias)).strftime("%Y-%m")
         esperado[mes] = esperado.get(mes, 0) + valor
     assert {m["mes"]: m["total"] for m in p["meses"] if m["total"]} == esperado
-    assert all(m["total"] == m["indicacoes"] + m["ofertas"] for m in p["meses"])
+    assert all(m["total"] == m["indicacoes"] + m["ofertas"] + m["recuperada"] for m in p["meses"])
     assert sum(m["ofertas"] for m in p["meses"]) == 1299
     # outro período: 120 dias (o anterior também tem 120)
     hoje = conta["hoje"]

@@ -369,6 +369,10 @@ def test_temas(client, cenario):
     assert r["ia"] == {"ativa": True, "analisadas": 4, "com_comentario": 10}
     assert r["sentimento"] == {"positivo": 2, "neutro": 0, "negativo": 1, "misto": 1, "sem_analise": 6}
     vazio = {"positivo": 0, "neutro": 0, "negativo": 0, "sem_analise": 0}
+    # custo por tema (19/12/2026): empresas não perdidas com nota baixa que citam o tema e o valor mensal delas
+    em_risco = {t["tema"]: t.pop("em_risco") for t in r["temas"]}
+    assert em_risco["prazo_entrega"] == {"valor": 4000.0, "empresas": 2, "sem_valor": 0}
+    assert em_risco["comunicacao"] == {"valor": 0, "empresas": 0, "sem_valor": 0}
     assert r["temas"] == [
         # prazo: Carla 3 (IA negativo), Cris 6 (IA negativo), CSAT 5 (satisfeito: elogio), CSAT 1 (insatisfeito)
         {"tema": "prazo_entrega", "rotulo": "Prazo e entrega", "mencoes": 4, "reclamacoes": 3, "elogios": 1,

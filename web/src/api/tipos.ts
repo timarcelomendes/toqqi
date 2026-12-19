@@ -1812,6 +1812,11 @@ export interface TemaRelatorio {
   variacao: number | null
   /** Menções de respostas analisadas pela IA, pelo sentimento sobre o tema. */
   sentimento: ContagemSentimento
+  /**
+   * Custo do tema (19/12/2026): empresas não perdidas com nota baixa no período que citam o tema e a soma do valor
+   * mensal delas (`sem_valor` = quantas não têm valor).
+   */
+  em_risco?: { valor: ValorDecimal; empresas: number; sem_valor: number }
 }
 
 export interface SemanaTemas {
@@ -2383,6 +2388,33 @@ export interface DadosResultadoOferta {
 export interface ResumoCrescimento {
   indicacoes: { recebidas: number; clientes: number; taxa: number | null; receita_mensal: ValorDecimal | null }
   ofertas: { feitas: number; aceitas: number; taxa: number | null; receita: ValorDecimal | null }
+  /** Clientes recuperados no período (nota baixa, ação concluída e compra de novo pelas notas fiscais). */
+  recuperacao?: { empresas: number; receita: ValorDecimal }
+}
+
+/**
+ * Clientes recuperados (19/12/2026): só com notas fiscais de um ERP. Caso = a primeira nota baixa da empresa no período,
+ * de quem já comprava; tratado = ação concluída em até 90 dias; voltou = nota em até 60 dias depois da ação (ou da
+ * resposta, sem ação); `*_fechados` = os que já voltaram ou cujos 60 dias acabaram (a base das taxas).
+ */
+export interface RecuperacaoCrescimento {
+  em_risco: number
+  tratados: number
+  voltaram: number
+  recuperados: number
+  tratados_fechados: number
+  nao_tratados: number
+  nao_tratados_voltaram: number
+  nao_tratados_fechados: number
+  itens: {
+    empresa: { id: Id; nome: string }
+    valor_mensal: ValorDecimal | null
+    nota: number | null
+    tipo_nota: string | null
+    data_resposta: string
+    voltou_em: string | null
+    acao_id: Id | null
+  }[]
 }
 
 /**
@@ -2392,7 +2424,9 @@ export interface ResumoCrescimento {
 export interface PanoramaCrescimento {
   periodo: { de: string | null; ate: string | null }
   anterior: { de: string; ate: string } | null
-  receita: { total: ValorDecimal; indicacoes: ValorDecimal; ofertas: ValorDecimal; anterior: ValorDecimal | null }
+  receita: { total: ValorDecimal; indicacoes: ValorDecimal; ofertas: ValorDecimal; recuperada?: ValorDecimal; anterior: ValorDecimal | null }
+  /** A trilha dos clientes em risco; null sem nenhuma nota fiscal na conta. */
+  recuperacao?: RecuperacaoCrescimento | null
   /**
    * Promotores = respostas de nota máxima (NPS 9–10 ou CSAT 5); abordadas = as que já saíram de "nova";
    * `esperando_contato` = as em "nova" agora, de qualquer data.
@@ -2417,7 +2451,7 @@ export interface PanoramaCrescimento {
     destaque: { resposta_id: Id; comentario: string; assinatura: string; nota: number | null; tipo_nota: string | null; data_resposta: string | null } | null
   }
   /** A receita nova de cada um dos 12 meses que terminam no mês de hoje ("2026-10"; o mês de hoje, até hoje). */
-  meses: { mes: string; indicacoes: ValorDecimal; ofertas: ValorDecimal; total: ValorDecimal }[]
+  meses: { mes: string; indicacoes: ValorDecimal; ofertas: ValorDecimal; recuperada?: ValorDecimal; total: ValorDecimal }[]
   /** A conta já teve um promotor, uma indicação ou uma oferta, em qualquer data (sem nada, a tela explica como funciona). */
   tem_historico: boolean
 }

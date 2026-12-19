@@ -2,8 +2,10 @@
 tela conta, num período, quanto os clientes felizes trouxeram e o que fazer a seguir (docs/api-crescimento-panorama.md).
 
 - `receita`: a mesma conta da "Receita gerada pelo Toqqi" do Início (`resumo`): o valor mensal das indicações recebidas
-  no período que viraram cliente + o valor das ofertas feitas no período que foram aceitas; e o mesmo no período
-  anterior, de mesmo tamanho, para comparar.
+  no período que viraram cliente + o valor das ofertas feitas no período que foram aceitas + o valor mensal dos
+  clientes recuperados (`recuperacao.py`: nota baixa no período, ação concluída e compra de novo); e o mesmo no
+  período anterior, de mesmo tamanho, para comparar.
+- `recuperacao`: a trilha dos clientes em risco (só com notas fiscais de um ERP; null sem nenhuma nota na conta).
 - `indicacoes`: a trilha do promotor ao cliente. `promotores` = respostas de nota máxima no período (NPS 9–10 ou
   CSAT 5, como o convite de indicação), não arquivadas; `recebidas` = indicações recebidas no período, por situação;
   `abordadas` = as que já saíram de "nova" (em contato, cliente ou não avançou); `esperando_contato` = as que estão em
@@ -13,8 +15,8 @@ tela conta, num período, quanto os clientes felizes trouxeram e o que fazer a s
   sem oferta nos últimos 90 dias.
 - `fas`: quem mais indicou no período (até 5 empresas): indicações, quantas viraram cliente e o valor mensal delas.
 - `depoimentos`: aprovados e pendentes (de sempre) e o aprovado mais recente em destaque.
-- `meses`: a receita nova de cada um dos 12 meses (de São Paulo) que terminam no mês de hoje, pela mesma conta da
-  `receita` (o mês de hoje vai até hoje); não depende do período escolhido.
+- `meses`: a receita (indicações, ofertas e recuperada) de cada um dos 12 meses (de São Paulo) que terminam no mês de
+  hoje, pela mesma conta da `receita` (o mês de hoje vai até hoje); não depende do período escolhido.
 - `tem_historico`: a conta já teve um promotor, uma indicação ou uma oferta, em qualquer data (sem nada disso, a tela
   explica como o Crescimento funciona em vez de mostrar zeros).
 """
@@ -29,7 +31,7 @@ from toqqi.core.deps import Contexto
 from toqqi.core.filtros import entre_datas
 from toqqi.core.relogio import FUSO_NOME
 from toqqi.modelos import Contato, Empresa, Indicacao, Oferta, Resposta
-from toqqi.modulos.crescimento import oportunidades
+from toqqi.modulos.crescimento import oportunidades, recuperacao
 from toqqi.modulos.crescimento.depoimentos import assinatura
 from toqqi.modulos.painel.servico import _validar_periodo
 
@@ -54,12 +56,12 @@ def _periodos(de: date | None, ate: date | None) -> tuple[date | None, date | No
     return de, ate, (de - timedelta(days=dias), de - timedelta(days=1))
 
 
-def _receita(s, conta_id: int, de: date | None, ate: date | None) -> tuple[Decimal, Decimal]:
+def _receita(s, conta_id: int, de: date | None, ate: date | None) -> tuple[Decimal, Decimal, Decimal]:
     ind = s.scalar(select(func.coalesce(func.sum(Indicacao.valor_mensal), 0)).where(
         Indicacao.conta_id == conta_id, Indicacao.situacao == "cliente", *entre_datas(Indicacao.criada_em, de, ate)))
     ofe = s.scalar(select(func.coalesce(func.sum(Oferta.valor), 0)).where(
         Oferta.conta_id == conta_id, Oferta.resultado == "aceitou", *entre_datas(Oferta.criada_em, de, ate)))
-    return Decimal(ind), Decimal(ofe)
+    return Decimal(ind), Decimal(ofe), recuperacao.receita(recuperacao.casos(s, conta_id, de, ate))
 
 
 def _mes_menos(d: date, n: int) -> date:
@@ -78,11 +80,13 @@ def _meses(s, conta_id: int, hoje: date) -> list[dict]:
 
     ind = por_mes(Indicacao.criada_em, Indicacao.valor_mensal, Indicacao.conta_id == conta_id, Indicacao.situacao == "cliente")
     ofe = por_mes(Oferta.criada_em, Oferta.valor, Oferta.conta_id == conta_id, Oferta.resultado == "aceitou")
+    rec = recuperacao.por_mes(recuperacao.casos(s, conta_id, inicio, hoje, por_mes=True))
     meses = []
     for n in range(MESES - 1, -1, -1):
         m = _mes_menos(hoje, n)
-        i, o = Decimal(ind.get(m, 0)), Decimal(ofe.get(m, 0))
-        meses.append({"mes": f"{m.year:04d}-{m.month:02d}", "indicacoes": i, "ofertas": o, "total": i + o})
+        chave = f"{m.year:04d}-{m.month:02d}"
+        i, o, r = Decimal(ind.get(m, 0)), Decimal(ofe.get(m, 0)), rec.get(chave, Decimal(0))
+        meses.append({"mes": chave, "indicacoes": i, "ofertas": o, "recuperada": r, "total": i + o + r})
     return meses
 
 
@@ -170,12 +174,15 @@ def panorama(ctx: Contexto, de: date | None, ate: date | None) -> dict:
     de, ate, anterior = _periodos(de, ate)
     with em_conta(ctx.conta_id) as s:
         sem_jit(s)
-        ind, ofe = _receita(s, ctx.conta_id, de, ate)
+        ind, ofe, rec = _receita(s, ctx.conta_id, de, ate)
         antes = sum(_receita(s, ctx.conta_id, *anterior), Decimal(0)) if anterior else None
         dados = {
             "periodo": {"de": de, "ate": ate},
             "anterior": {"de": anterior[0], "ate": anterior[1]} if anterior else None,
-            "receita": {"total": ind + ofe, "indicacoes": ind, "ofertas": ofe, "anterior": antes},
+            "receita": {"total": ind + ofe + rec, "indicacoes": ind, "ofertas": ofe, "recuperada": rec,
+                        "anterior": antes},
+            "recuperacao": (recuperacao.resumo(recuperacao.casos(s, ctx.conta_id, de, ate))
+                            if recuperacao.tem_notas(s, ctx.conta_id) else None),
             "indicacoes": _indicacoes(s, ctx.conta_id, de, ate),
             "ofertas": _ofertas(s, ctx, de, ate),
             "fas": _fas(s, ctx.conta_id, de, ate),

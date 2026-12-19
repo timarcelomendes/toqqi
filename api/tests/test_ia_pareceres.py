@@ -643,7 +643,8 @@ def test_corpo_e_dados_do_parecer(client, cenario):
     assert d["esta_semana"] == {"periodo": f"de {semana.strftime('%d/%m/%Y')} a {hoje.strftime('%d/%m/%Y')}",
                                 "detratores_novos": 3, "acoes_vencidas": 0}
     assert [t["tema"] for t in d["temas"]] and all(
-        set(t) == {"tema", "mencoes", "reclamacoes", "nota_media", "variacao"} for t in d["temas"])
+        set(t) == {"tema", "mencoes", "reclamacoes", "nota_media", "variacao", "empresas_nota_baixa",
+                   "receita_mensal_em_risco"} for t in d["temas"])
     # nada de nome de contato nem de comentário
     tudo = json.dumps(corpo, ensure_ascii=False)
     for proibido in ("Paula", "Caio", "paula@", "caio@", "988887777", "Produto veio quebrado", "Vendedor atencioso"):

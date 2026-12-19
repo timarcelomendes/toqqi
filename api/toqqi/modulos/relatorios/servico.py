@@ -375,6 +375,18 @@ def _contagem_temas(s: Session, conds: list) -> dict[str, list]:
     return {tema: [m, *resto[:-1], m - resto[-1]] for tema, m, *resto in linhas}
 
 
+def _risco_temas(s: Session, conds: list) -> dict[str, tuple[int, int, Decimal]]:
+    """Custo por tema (19/12/2026): por tema, as empresas (não perdidas) com resposta de nota baixa no período que
+    cita o tema, quantas têm valor mensal e a soma desse valor. Cada empresa conta uma vez por tema."""
+    sq = (_com_empresa(select(func.unnest(Resposta.temas).label("tema"), Empresa.id.label("empresa_id"),
+                              Empresa.valor_mensal.label("valor")).select_from(Resposta))
+          .where(*conds, COM_NOTA, Resposta.grupo.in_(("detrator", "insatisfeito")), Resposta.empresa_id.is_not(None),
+                 Empresa.perdida_em.is_(None)).distinct().subquery())
+    linhas = s.execute(select(sq.c.tema, func.count(), func.count(sq.c.valor), func.coalesce(func.sum(sq.c.valor), 0))
+                       .group_by(sq.c.tema)).all()
+    return {t: (n, com_valor, Decimal(v)) for t, n, com_valor, v in linhas}
+
+
 def _segunda(d: date) -> date:
     return d - timedelta(days=d.weekday())
 
@@ -411,6 +423,7 @@ def temas(ctx: Contexto, f) -> dict:
               for x in ("positivo", "neutro", "negativo", "misto")],
         ).select_from(Resposta)).where(*conds, COM_NOTA)).one()
         contagem = _contagem_temas(s, conds)
+        risco = _risco_temas(s, conds)
         anterior = None
         if f.de and f.ate:
             dias = (f.ate - f.de).days + 1
@@ -431,11 +444,13 @@ def temas(ctx: Contexto, f) -> dict:
     itens = []
     for t in temas_mod.CHAVES:
         m, rec, elo, n_nps, soma, pos, neu, neg, sem = contagem.get(t, [0] * 9)
+        empresas, com_valor, valor = risco.get(t, (0, 0, Decimal(0)))
         itens.append({
             "tema": t, "rotulo": temas_mod.ROTULOS[t], "mencoes": m, "reclamacoes": rec, "elogios": elo,
             "nota_media": ind.media(soma, n_nps, 1),
             "variacao": None if anterior is None else m - anterior.get(t, [0])[0],
             "sentimento": {"positivo": pos, "neutro": neu, "negativo": neg, "sem_analise": sem},
+            "em_risco": {"valor": valor, "empresas": empresas, "sem_valor": empresas - com_valor},
         })
     mapa = defaultdict(dict)
     for sem_, tema, m, rec in temas_semana:

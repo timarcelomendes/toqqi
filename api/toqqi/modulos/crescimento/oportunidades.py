@@ -35,6 +35,7 @@ from toqqi.core.filtros import entre_datas
 from toqqi.core.paginacao import Pagina
 from toqqi.modelos import Acao, Contato, Empresa, Indicacao, Oferta, Resposta, Usuario
 from toqqi.modulos.acoes.regras import aberta
+from toqqi.modulos.crescimento import recuperacao
 from toqqi.modulos.crescimento.indicacoes import telefone_legivel
 from toqqi.modulos.empresas.servico import conferir_referencias, ref
 from toqqi.modulos.envios.descadastro import descadastrado, esta_descadastrado
@@ -315,7 +316,7 @@ def alterar_oferta(ctx: Contexto, oferta_id: int, dados) -> dict:
 
 def resumo(ctx: Contexto, de: date | None, ate: date | None) -> dict:
     """Indicações recebidas no período (as que viraram cliente e a receita mensal delas) e ofertas feitas no período
-    (aceitas e a receita). Sem `de` nem `ate`: os últimos 90 dias. `taxa` em % inteiro (null sem base)."""
+    (aceitas e a receita) e clientes recuperados no período (`recuperacao.py`). Sem `de` nem `ate`: os últimos 90 dias. `taxa` em % inteiro (null sem base)."""
     _validar_periodo(de, ate)
     if de is None and ate is None:
         ate = relogio.hoje()
@@ -327,7 +328,10 @@ def resumo(ctx: Contexto, de: date | None, ate: date | None) -> dict:
         o = s.execute(select(func.count(), func.count().filter(Oferta.resultado == "aceitou"),
                              func.coalesce(func.sum(Oferta.valor), 0))
                       .where(Oferta.conta_id == ctx.conta_id, *entre_datas(Oferta.criada_em, de, ate))).one()
+        casos = recuperacao.casos(s, ctx.conta_id, de, ate)
     return {"periodo": {"de": de, "ate": ate},
             "indicacoes": {"recebidas": i[0], "clientes": i[1], "taxa": ind.percentual(i[1], i[0]),
                            "receita_mensal": i[2]},
-            "ofertas": {"feitas": o[0], "aceitas": o[1], "taxa": ind.percentual(o[1], o[0]), "receita": o[2]}}
+            "ofertas": {"feitas": o[0], "aceitas": o[1], "taxa": ind.percentual(o[1], o[0]), "receita": o[2]},
+            "recuperacao": {"empresas": sum(recuperacao.recuperado(c) for c in casos),
+                            "receita": recuperacao.receita(casos)}}

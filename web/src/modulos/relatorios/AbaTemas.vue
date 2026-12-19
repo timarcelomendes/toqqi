@@ -15,7 +15,7 @@ import FaixaPicos from '@/modulos/painel/FaixaPicos.vue'
 import { formatarMedia1, tomNotaMedia, variacaoMencoes } from '@/modulos/painel/logica'
 import BarraSentimento from './BarraSentimento.vue'
 import GraficoSemanal from './GraficoSemanal.vue'
-import { comunsParaApi, consultaRespostas, corDoTema, type FiltrosRelatorioTela, type MedidaTema } from './logica'
+import { comunsParaApi, consultaRespostas, corDoTema, riscoDoTema, type FiltrosRelatorioTela, type MedidaTema } from './logica'
 import { usarRelatorio } from './usarRelatorio'
 
 const props = defineProps<{ hoje: string; pronto: boolean }>()
@@ -49,6 +49,8 @@ const analisadas = computed(() => ia.value?.analisadas ?? 0)
 const comComentario = computed(() => ia.value?.com_comentario ?? 0)
 /** A coluna de sentimento é da IA: só com a IA ativa ou quando já há análises no período. */
 const mostrarSentimento = computed(() => !!ia.value?.ativa || analisadas.value > 0)
+/** Custo por tema: a coluna só aparece quando algum tema tem empresa com nota baixa no período. */
+const mostrarRisco = computed(() => temas.value.some((t) => (t.em_risco?.empresas ?? 0) > 0))
 </script>
 
 <template>
@@ -134,6 +136,7 @@ const mostrarSentimento = computed(() => !!ia.value?.ativa || analisadas.value >
             Respostas de NPS e CSAT. Nota média só das de NPS.
             <template v-if="mostrarSentimento">Reclamação: tema citado com sentimento negativo (ou, sem análise da IA, por um detrator ou insatisfeito).</template>
             <template v-else>Reclamação: tema citado por um detrator ou insatisfeito.</template>
+            <template v-if="mostrarRisco">Em risco: o valor mensal das empresas que deram nota baixa citando o tema (cada empresa conta uma vez por tema).</template>
           </p>
         </header>
         <p v-if="semMencoes" class="m-5 rounded-xl bg-superficie-2 p-4 text-sm text-texto-suave">Nenhum tema foi citado nos comentários deste período.</p>
@@ -147,6 +150,7 @@ const mostrarSentimento = computed(() => !!ia.value?.ativa || analisadas.value >
                 <th scope="col" class="px-4 py-3 pl-6 text-left text-xs font-semibold uppercase tracking-wide text-texto-fraco">Tema</th>
                 <th scope="col" class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-texto-fraco">Menções</th>
                 <th scope="col" class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-texto-fraco">Reclamações</th>
+                <th v-if="mostrarRisco" scope="col" class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-texto-fraco">Em risco</th>
                 <th scope="col" class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-texto-fraco">Elogios</th>
                 <th scope="col" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-texto-fraco">Nota média</th>
                 <th scope="col" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-texto-fraco" :class="mostrarSentimento ? '' : 'pr-6'">Variação</th>
@@ -173,6 +177,14 @@ const mostrarSentimento = computed(() => !!ia.value?.ativa || analisadas.value >
                     {{ formatarNumero(t.reclamacoes) }}
                   </RouterLink>
                   <span v-else class="text-texto-suave">{{ formatarNumero(t.reclamacoes) }}</span>
+                </td>
+                <td v-if="mostrarRisco" class="px-4 py-3 text-right tabular-nums" data-risco-tema>
+                  <template v-if="riscoDoTema(t)">
+                    <span class="block font-semibold text-texto" :title="riscoDoTema(t)!.descricao" aria-hidden="true">{{ riscoDoTema(t)!.valor }}</span>
+                    <span class="block text-xs text-texto-fraco" aria-hidden="true">{{ riscoDoTema(t)!.detalhe }}</span>
+                    <span class="sr-only">{{ riscoDoTema(t)!.descricao }}</span>
+                  </template>
+                  <span v-else class="text-texto-fraco">—</span>
                 </td>
                 <td class="px-4 py-3 text-right tabular-nums text-texto-suave">{{ formatarNumero(t.elogios) }}</td>
                 <td class="px-4 py-3">
@@ -230,6 +242,7 @@ const mostrarSentimento = computed(() => !!ia.value?.ativa || analisadas.value >
               </RouterLink>
               <span v-else>{{ plural(t.reclamacoes, 'reclamação', 'reclamações') }}</span>
               <span>{{ plural(t.elogios, 'elogio', 'elogios') }}</span>
+              <span v-if="riscoDoTema(t)" class="font-semibold text-texto" data-risco-tema>{{ riscoDoTema(t)!.linha }}</span>
               <span v-if="variacaoMencoes(t.variacao)" class="inline-flex items-center gap-0.5">
                 <component :is="SETAS[variacaoMencoes(t.variacao)!.direcao]" class="size-3.5" aria-hidden="true" />
                 <span aria-hidden="true">{{ variacaoMencoes(t.variacao)!.texto }}</span>

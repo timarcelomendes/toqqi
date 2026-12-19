@@ -399,7 +399,8 @@ def test_resumo(client, dono, relogio_estavel):
     vazio = client.get(f"{API}/crescimento/resumo", headers=h).json()
     assert vazio == {"periodo": {"de": (hoje - timedelta(days=89)).isoformat(), "ate": hoje.isoformat()},
                      "indicacoes": {"recebidas": 0, "clientes": 0, "taxa": None, "receita_mensal": 0},
-                     "ofertas": {"feitas": 0, "aceitas": 0, "taxa": None, "receita": 0}}
+                     "ofertas": {"feitas": 0, "aceitas": 0, "taxa": None, "receita": 0},
+                     "recuperacao": {"empresas": 0, "receita": 0}}
     empresa = criar_empresa(client, h, "Mercado Bom Preço")
 
     def indicacao(dias, situacao=None, valor=None):
