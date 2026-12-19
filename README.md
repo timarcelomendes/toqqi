@@ -106,6 +106,9 @@ valor já automático (`empresas.valor_mensal_auto`); quem muda o valor à mão 
 `empresas_valor_manual`), e o histórico da empresa mostra a origem "pelas notas fiscais". "Quando enviar a pesquisa"
 (Bling e Omie, 0 a 15 dias) guarda a pesquisa na nota e a tarefa `conectores` envia no dia. Os campos das notas do
 Bling (`valorNota`, `dataEmissao`, `situacao`) são lidos de forma tolerante: **falta conferir com uma conta real**.
+As notas também dão o ritmo de compra de cada empresa (`saude/regras.py`, `ritmo`): com 3 dias de compra ou mais em
+2 anos, a saúde ganha o critério Compras (em dia, comprando menos acima de 1,5× o intervalo normal, parou acima de 3× e
+de 45 dias) e o Início lista quem está comprando menos que o normal (`GET /painel/saude`, `sumindo`).
 
 ## Monitor externo
 `GET /api/v1/saude` (sem login) responde `{"ok": true, "banco": true, "versao": "a1b2c3d"}` quando a API e o banco

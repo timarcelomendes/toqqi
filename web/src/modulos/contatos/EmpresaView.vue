@@ -24,7 +24,7 @@ import Carregando from '@/components/ui/Carregando.vue'
 import EstadoVazio from '@/components/ui/EstadoVazio.vue'
 import Etiqueta from '@/components/ui/Etiqueta.vue'
 import SeloSaude from '@/modulos/saude/SeloSaude.vue'
-import { textoRenova } from '@/modulos/saude/logica'
+import { textoRenova, textoRitmo } from '@/modulos/saude/logica'
 import ModalDesfecho from './ModalDesfecho.vue'
 import ModalEmpresa from './ModalEmpresa.vue'
 import { seloSituacao, situacaoEmpresa, textoMarco } from './desfecho'
@@ -46,6 +46,9 @@ const desfecho = ref<{ aberto: boolean; modo: 'perda' | 'retorno' | 'corrigir' }
 const podeEditar = computed(() => sessao.pode('contatos.editar'))
 const podeNumeros = computed(() => sessao.pode('painel.ver') || sessao.pode('relatorios.ver'))
 const perdida = computed(() => !!empresa.value && situacaoEmpresa(empresa.value) === 'perdida')
+// 19/12/2026: o ritmo de compra pelas notas fiscais fica num quadro próprio (o porquê igual some da lista)
+const textoCompras = computed(() => (saude.value?.compras ? textoRitmo(saude.value.compras) : null))
+const porques = computed(() => (saude.value?.porques ?? []).filter((p) => p.texto !== textoCompras.value))
 
 async function carregar() {
   carregando.value = true
@@ -153,8 +156,21 @@ onMounted(carregar)
           <section v-if="saude" class="cartao p-5" aria-labelledby="titulo-saude-empresa" data-empresa-saude>
             <h2 id="titulo-saude-empresa" class="font-bold text-texto">Saúde da conta</h2>
             <p v-if="saude.renovacao && saude.destaque" class="mt-2 text-sm font-semibold text-erro">{{ textoRenova(saude.renovacao.dias) }}, com a saúde em risco</p>
-            <ul v-if="saude.porques.length" class="mt-3 flex flex-col gap-2 text-sm">
-              <li v-for="(p, i) in saude.porques" :key="i" class="flex gap-2">
+            <div
+              v-if="saude.compras"
+              class="mt-3 flex flex-col gap-2 rounded-xl p-3 text-sm"
+              :class="saude.compras.situacao === 'em_dia' ? 'bg-superficie-2' : saude.compras.situacao === 'parou' ? 'bg-erro-suave' : 'bg-atencao-suave'"
+              data-empresa-compras
+            >
+              <p class="font-semibold" :class="saude.compras.situacao === 'em_dia' ? 'text-texto' : saude.compras.situacao === 'parou' ? 'text-erro' : 'text-texto'">{{ textoCompras }}</p>
+              <p class="text-texto-suave">Última compra em {{ formatarData(saude.compras.ultima_compra) }}, pelas notas fiscais.</p>
+              <template v-if="saude.compras.situacao === 'parou' && podeEditar && !perdida">
+                <p class="text-texto-suave">Se o cliente saiu, marque como perdida: o Desfecho e a receita passam a contar certo.</p>
+                <Botao class="self-start" variante="perigo-suave" tamanho="sm" data-sugerir-perda @click="abrirDesfecho('perda')"><UserX class="size-4" aria-hidden="true" /> Marcar como perdida</Botao>
+              </template>
+            </div>
+            <ul v-if="porques.length" class="mt-3 flex flex-col gap-2 text-sm">
+              <li v-for="(p, i) in porques" :key="i" class="flex gap-2">
                 <span
                   class="mt-1.5 size-2 shrink-0 rounded-full"
                   :class="{ 'bg-erro': p.tom === 'negativo', 'bg-sucesso': p.tom === 'positivo', 'bg-texto-fraco': p.tom === 'neutro' }"
@@ -163,7 +179,7 @@ onMounted(carregar)
                 <span class="text-texto-suave">{{ p.texto }}</span>
               </li>
             </ul>
-            <p v-else class="mt-2 text-sm text-texto-suave">Ainda sem respostas suficientes para dizer.</p>
+            <p v-else-if="!saude.compras" class="mt-2 text-sm text-texto-suave">Ainda sem respostas suficientes para dizer.</p>
           </section>
         </div>
 

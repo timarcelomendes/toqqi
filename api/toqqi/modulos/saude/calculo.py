@@ -7,9 +7,10 @@ from sqlalchemy import String, and_, cast, func, select
 from sqlalchemy.orm import Session
 
 from toqqi.core import relogio
-from toqqi.modelos import Acao, Contato, Convite, Empresa, Envio, PerfilContato, Resposta
+from toqqi.core.relogio import FUSO_NOME
+from toqqi.modelos import Acao, Contato, Convite, Empresa, Envio, NotaFiscal, PerfilContato, Resposta
 from toqqi.modulos.acoes.regras import aberta
-from toqqi.modulos.saude.regras import JANELA, Sinais, calcular
+from toqqi.modulos.saude.regras import COMPRAS_JANELA, JANELA, Sinais, calcular
 
 
 def _inicio_do_dia(d: date) -> datetime:
@@ -101,6 +102,14 @@ def sinais(s: Session, empresa_ids: list[int], hoje: date) -> dict[int, Sinais]:
                                        (Acao.prazo.is_(None)) | (Acao.prazo >= hoje)))
             .where(Acao.empresa_id.in_(ids), aberta()).group_by(Acao.empresa_id)):
         sin[e].atrasados, sin[e].abertos_detrator = atrasados, de_detrator
+
+    # 19/12/2026: o ritmo de compra pelas notas fiscais do ERP (dias com nota, a primeira e a última)
+    dia_nota = func.date(func.timezone(FUSO_NOME, NotaFiscal.emitida_em))
+    for e, n, primeira, ultima in s.execute(
+            select(NotaFiscal.empresa_id, func.count(dia_nota.distinct()), func.min(dia_nota), func.max(dia_nota))
+            .where(NotaFiscal.empresa_id.in_(ids), NotaFiscal.emitida_em >= _inicio_do_dia(hoje - timedelta(days=COMPRAS_JANELA)))
+            .group_by(NotaFiscal.empresa_id)):
+        sin[e].compras = (n, primeira, ultima)
     return sin
 
 

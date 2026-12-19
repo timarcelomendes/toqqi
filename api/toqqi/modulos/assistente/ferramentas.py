@@ -103,7 +103,8 @@ DEFINICOES: list[dict] = [
             "retenção da receita (GRR e NRR).", {"de": _DE, "ate": _ATE}),
     _funcao("saude_empresas", "Saúde da conta das empresas ativas hoje (nota de 0 a 100: Saudável, Atenção, Risco, "
             "Sem dados) com os porquês. Com empresa_id, a saúde dessa empresa; sem, a carteira por faixa, as "
-            "empresas em Risco e as renovações dos próximos 60 dias.", {"empresa_id": _EMPRESA_ID}),
+            "empresas em Risco, as renovações dos próximos 60 dias e quem parou de comprar no ritmo de sempre "
+            "(pelas notas fiscais do ERP: sumindo ou parou).", {"empresa_id": _EMPRESA_ID}),
     _funcao("buscar_ajuda", "Procura na Ajuda do Toqqi como usar o sistema (passos, telas e atalhos).",
             {"termo": {"type": "string", "description": "o assunto, em poucas palavras"}}),
 ]
@@ -363,7 +364,7 @@ def saude_empresas(ctx: Contexto, a: dict) -> dict:
         if empresa is not None:
             sd = saude_das_empresas(s, empresa_ids=[empresa.id]).get(empresa.id)
             return {"empresa": _ref(empresa), "saude": sd and {k: sd[k] for k in ("faixa", "nota", "porques",
-                                                                                     "renovacao")},
+                                                                                     "renovacao", "compras")},
                     "observacao": None if sd else "Empresa pausada ou perdida: sem saúde."}
         todas = saude_das_empresas(s)
         nomes = dict(s.execute(select(Empresa.id, Empresa.nome).where(Empresa.id.in_(list(todas)))).all())
@@ -376,7 +377,13 @@ def saude_empresas(ctx: Contexto, a: dict) -> dict:
             "em_risco": [{"empresa": nomes.get(e), "nota": sd["nota"], "porques": [p["texto"] for p in sd["porques"]]}
                          for e, sd in risco],
             "renovacoes_60_dias": [{"empresa": nomes.get(e), "dias": sd["renovacao"]["dias"], "faixa": sd["faixa"]}
-                                   for e, sd in renovam]}
+                                   for e, sd in renovam],
+            # 19/12/2026: quem parou de comprar no ritmo de sempre (pelas notas fiscais do ERP)
+            "sumindo": [{"empresa": nomes.get(e), "situacao": sd["compras"]["situacao"],
+                         "dias_sem_compra": sd["compras"]["dias_sem_compra"], "intervalo": sd["compras"]["intervalo"]}
+                        for e, sd in sorted(((e, sd) for e, sd in todas.items()
+                                             if (sd.get("compras") or {}).get("situacao") in ("sumindo", "parou")),
+                                            key=lambda x: -x[1]["compras"]["dias_sem_compra"])[:10]]}
 
 
 FERRAMENTAS: dict[str, Callable[[Contexto, dict], dict]] = {

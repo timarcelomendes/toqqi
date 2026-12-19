@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Etapa 5i: "Carteira por saúde" no Início — quantas empresas ativas (e quanto de receita por mês) estão Saudáveis, em
 // Atenção, em Risco ou Sem dados agora, com atalho para a lista filtrada; e as renovações em Risco dos próximos 60 dias.
-// É o estado de hoje: segue o grupo do filtro, não o período.
+// É o estado de hoje: segue o grupo do filtro, não o período. 19/12/2026: "Comprando menos que o normal", os clientes que
+// pararam de comprar no ritmo de sempre (notas fiscais do ERP), com a nota baixa recente que explica o sumiço.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { mensagemDoErro, saudeApi, type CarteiraSaude, type Id } from '@/api'
@@ -35,6 +36,9 @@ watch(() => props.grupoId, carregar, { immediate: true })
 onBeforeUnmount(() => controle?.abort())
 
 const maior = computed(() => Math.max(1, ...FAIXAS_SAUDE.map((f) => dados.value?.faixas[f.valor].empresas ?? 0)))
+const podeVerAcoes = computed(() => sessao.pode('acoes.ver'))
+const sumindo = computed(() => (dados.value?.sumindo?.empresas ? dados.value.sumindo : null))
+const dias = (n: number) => `${n} ${n === 1 ? 'dia' : 'dias'}`
 const COR = { risco: 'bg-erro', atencao: 'bg-atencao', saudavel: 'bg-sucesso', sem_dados: 'bg-borda-forte' }
 </script>
 
@@ -71,6 +75,30 @@ const COR = { risco: 'bg-erro', atencao: 'bg-atencao', saudavel: 'bg-sucesso', s
           </span>
         </li>
       </ul>
+      <div v-if="sumindo" class="flex flex-col gap-2.5 border-t border-borda pt-3" data-sumindo>
+        <h3 class="text-sm font-bold text-texto">Comprando menos que o normal</h3>
+        <p class="text-sm text-texto-suave" data-sumindo-resumo>
+          {{ sumindo.empresas === 1 ? '1 cliente não compra' : `${formatarNumero(sumindo.empresas)} clientes não compram` }} no ritmo de sempre, somando
+          <strong class="text-texto">{{ formatarMoeda(sumindo.receita) }}</strong> por mês<template v-if="sumindo.parou">; {{ sumindo.parou === 1 ? '1 parou' : `${sumindo.parou} pararam` }} de vez</template>.
+        </p>
+        <ul class="flex flex-col gap-2">
+          <li v-for="i in sumindo.itens" :key="i.empresa.id" class="rounded-xl border border-borda p-3 text-sm" data-sumindo-item>
+            <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+              <RouterLink v-if="podeVerEmpresas" :to="`/contatos/empresas/${i.empresa.id}`" class="font-semibold text-texto hover:underline">{{ i.empresa.nome }}</RouterLink>
+              <span v-else class="font-semibold text-texto">{{ i.empresa.nome }}</span>
+              <span v-if="i.valor_mensal" class="tabular-nums text-texto-suave">{{ formatarMoeda(i.valor_mensal) }}/mês</span>
+            </div>
+            <p class="mt-0.5" :class="i.situacao === 'parou' ? 'font-semibold text-erro' : 'text-texto-suave'">
+              {{ i.situacao === 'parou' ? 'Parou de comprar' : 'Comprando menos' }}: {{ dias(i.dias_sem_compra) }} sem comprar (costuma a cada {{ dias(i.intervalo) }})
+            </p>
+            <p v-if="i.detrator" class="mt-1 text-texto-suave" data-sumindo-detrator>
+              Deu nota {{ i.detrator.nota }}<template v-if="i.detrator.comentario">: “{{ i.detrator.comentario }}”</template>
+            </p>
+            <RouterLink v-if="i.acao_id && podeVerAcoes" :to="`/planos-de-acao/${i.acao_id}`" class="link mt-1 inline-flex">Ver o plano de ação</RouterLink>
+          </li>
+        </ul>
+        <p v-if="sumindo.empresas > sumindo.itens.length" class="text-xs text-texto-fraco">Mais {{ sumindo.empresas - sumindo.itens.length }} na lista de empresas, pela saúde de cada uma.</p>
+      </div>
       <p v-if="dados.sem_valor" class="text-xs text-texto-fraco">{{ dados.sem_valor }} {{ dados.sem_valor === 1 ? 'empresa sem valor mensal' : 'empresas sem valor mensal' }}.</p>
     </template>
   </section>

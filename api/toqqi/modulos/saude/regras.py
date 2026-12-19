@@ -11,6 +11,12 @@ JANELA = 180  # dias: a janela atual é [D − 179, D]; a anterior, os 180 dias 
 SAUDAVEL, ATENCAO = 70, 45
 RENOVACAO_DIAS = 60
 FAIXAS = ("saudavel", "atencao", "risco", "sem_dados")
+# 19/12/2026, "cliente sumindo" (claude/toqqi-oportunidades.md, prioridade 2): o ritmo de compra pelas notas fiscais do
+# ERP. Com pelo menos COMPRAS_MIN dias de compra nos últimos COMPRAS_JANELA dias, o intervalo normal é a média entre a
+# primeira e a última compra (no mínimo INTERVALO_MIN dias: quem compra todo dia não "some" em dois dias). Sem compra há
+# mais de SUMINDO × o intervalo: sumindo; mais de PAROU × (e pelo menos PAROU_MIN dias): parou.
+COMPRAS_JANELA, COMPRAS_MIN, INTERVALO_MIN = 730, 3, 7
+SUMINDO, PAROU, PAROU_MIN = 1.5, 3, 45
 ROTULOS_FAIXA = {"saudavel": "Saudável", "atencao": "Atenção", "risco": "Risco", "sem_dados": "Sem dados"}
 MESES = ("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
 
@@ -31,6 +37,7 @@ class Sinais:
     abertos_detrator: int = 0  # abertos de detrator ou insatisfeito, não atrasados
     respondeu_alguma_vez: bool = False
     primeiro_convite: date | None = None
+    compras: tuple[int, date, date] | None = None  # (dias com compra, a primeira, a última) nos últimos COMPRAS_JANELA
 
 
 def _pts(v: Decimal | float | int) -> int:
@@ -56,6 +63,31 @@ def _meses_desde(d: date, hoje: date) -> int:
     return m - 1 if hoje.day < d.day else m
 
 
+def ritmo(s: Sinais, hoje: date) -> dict | None:
+    """{situacao (em_dia | sumindo | parou), dias_sem_compra, intervalo, ultima_compra, compras} ou None (sem notas
+    bastantes para saber o ritmo)."""
+    if not s.compras or s.compras[0] < COMPRAS_MIN:
+        return None
+    n, primeira, ultima = s.compras
+    intervalo = max(INTERVALO_MIN, round((ultima - primeira).days / (n - 1)))
+    dias = (hoje - ultima).days
+    situacao = ("parou" if dias > PAROU * intervalo and dias >= PAROU_MIN
+                else "sumindo" if dias > SUMINDO * intervalo else "em_dia")
+    return {"situacao": situacao, "dias_sem_compra": dias, "intervalo": intervalo, "ultima_compra": ultima,
+            "compras": n}
+
+
+def texto_ritmo(r: dict) -> str:
+    d, i = r["dias_sem_compra"], r["intervalo"]
+    sem = f"{d} {'dia' if d == 1 else 'dias'} sem comprar" if d else "comprou hoje"
+    if r["situacao"] == "parou":
+        return f"Parou de comprar: {sem} (costuma comprar a cada {i} dias)"
+    if r["situacao"] == "sumindo":
+        return f"Comprando menos: {sem} (costuma comprar a cada {i} dias)"
+    return f"Compra em dia: a cada {i} dias, a última há {d} {'dia' if d == 1 else 'dias'}" if d else \
+        f"Compra em dia: a cada {i} dias, a última hoje"
+
+
 def faixa(nota: int | None) -> str:
     if nota is None:
         return "sem_dados"
@@ -63,14 +95,16 @@ def faixa(nota: int | None) -> str:
 
 
 def calcular(s: Sinais, hoje: date, renovacao_em: date | None = None) -> dict:
-    """{faixa, nota, criterios, porques, renovacao, destaque}."""
+    """{faixa, nota, criterios, porques, renovacao, destaque, compras}. `compras` = o ritmo de compra pelas notas
+    (`ritmo`), também sem dados de pesquisa; com ele, a nota ganha o critério Compras (15) e é reescalada para 0–100."""
     renovacao = None
     if renovacao_em and 0 <= (renovacao_em - hoje).days <= RENOVACAO_DIAS:
         renovacao = {"em": renovacao_em, "dias": (renovacao_em - hoje).days}
+    compras = ritmo(s, hoje)
     sem_dados = not s.respondeu_alguma_vez and (s.primeiro_convite is None or (hoje - s.primeiro_convite).days <= 30)
     if sem_dados:
         return {"faixa": "sem_dados", "nota": None, "criterios": [], "porques": [], "renovacao": renovacao,
-                "destaque": False}
+                "destaque": False, "compras": compras}
 
     criterios = []
 
@@ -150,11 +184,19 @@ def calcular(s: Sinais, hoje: date, renovacao_em: date | None = None) -> dict:
         txt, tom = None, "neutro"
     criterio("planos", "Planos de ação", pontos, 10, txt, tom)
 
+    # Compras (15), só com o ritmo das notas fiscais
+    if compras:
+        pontos, tom = {"em_dia": (15, "positivo"), "sumindo": (5, "negativo"), "parou": (0, "negativo")}[compras["situacao"]]
+        criterio("compras", "Compras", pontos, 15, texto_ritmo(compras), tom)
+
+    maximo = sum(c["maximo"] for c in criterios)
     nota = sum(c["pontos"] for c in criterios)
+    if maximo != 100:
+        nota = _pts(Decimal(nota) * 100 / maximo)
     fx = faixa(nota)
     negativos = sorted((c for c in criterios if c["tom"] == "negativo" and c["texto"] and c["maximo"] - c["pontos"] >= 3),
                        key=lambda c: c["pontos"] - c["maximo"])[:3]
     positivos = [c for c in criterios if c["tom"] == "positivo" and c["texto"]][:2]
     porques = [{"texto": c["texto"], "tom": c["tom"]} for c in negativos + positivos]
     return {"faixa": fx, "nota": nota, "criterios": criterios, "porques": porques, "renovacao": renovacao,
-            "destaque": renovacao is not None and fx in ("atencao", "risco")}
+            "destaque": renovacao is not None and fx in ("atencao", "risco"), "compras": compras}

@@ -1027,7 +1027,8 @@
                 "Cobertura (até 15): quantos contatos convidados responderam.",
                 "Decisor (até 15): a nota mais recente de quem tem o perfil Decisor.",
                 "Silêncio (até 10): há quanto tempo um convite espera resposta.",
-                "Planos de ação (até 10): planos atrasados ou abertos para detrator tiram pontos."
+                "Planos de ação (até 10): planos atrasados ou abertos para detrator tiram pontos.",
+                "Compras (até 15, só com o Bling conectado e pelo menos 3 compras em 2 anos): se o cliente compra no ritmo de sempre, pelas notas fiscais. Comprando menos é passar de 1,5 vez o intervalo normal sem comprar; parou é passar de 3 vezes (e de 45 dias). Com Compras, a nota é recalculada para continuar de 0 a 100."
               ]
             },
             {
@@ -1036,7 +1037,7 @@
             },
             {
               "tipo": "paragrafo",
-              "texto": "No Início, o cartão Carteira por saúde mostra quantas empresas (e quanto de receita) estão em cada faixa e avisa quando uma empresa em Risco renova nos próximos 60 dias. Preencha “Renovação do contrato” em Editar empresa para receber esse aviso; a lista das renovações fica em Relatórios › Desfecho."
+              "texto": "No Início, o cartão Carteira por saúde mostra quantas empresas (e quanto de receita) estão em cada faixa e avisa quando uma empresa em Risco renova nos próximos 60 dias. Preencha “Renovação do contrato” em Editar empresa para receber esse aviso; a lista das renovações fica em Relatórios › Desfecho. Com o Bling conectado, o mesmo cartão lista quem está comprando menos que o normal, com a nota baixa que explica o sumiço primeiro; na tela da empresa que parou de comprar, o Toqqi sugere marcá-la como perdida."
             }
           ]
         },

@@ -16,3 +16,12 @@ export function textoRenova(dias: number): string {
   if (dias === 1) return 'Renova amanhã'
   return `Renova em ${dias} dias`
 }
+
+/** 19/12/2026: o ritmo de compra em uma frase (o mesmo texto do critério Compras da API). */
+export function textoRitmo(r: { situacao: 'em_dia' | 'sumindo' | 'parou'; dias_sem_compra: number; intervalo: number }): string {
+  const d = r.dias_sem_compra
+  const sem = d ? `${d} ${d === 1 ? 'dia' : 'dias'} sem comprar` : 'comprou hoje'
+  if (r.situacao === 'parou') return `Parou de comprar: ${sem} (costuma comprar a cada ${r.intervalo} dias)`
+  if (r.situacao === 'sumindo') return `Comprando menos: ${sem} (costuma comprar a cada ${r.intervalo} dias)`
+  return d ? `Compra em dia: a cada ${r.intervalo} dias, a última há ${d} ${d === 1 ? 'dia' : 'dias'}` : `Compra em dia: a cada ${r.intervalo} dias, a última hoje`
+}
