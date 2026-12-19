@@ -190,7 +190,7 @@ export interface TelaFinal {
    * principal de promotor (NPS 9–10) ou CSAT 5. Textos já com as variáveis trocadas.
    */
   indicacao?: ConviteIndicacao | null
-  /** Melhoria 5: o pedido de depoimento e o link para avaliar a empresa (só para nota alta, no convite individual). */
+  /** Melhoria 5: o pedido de depoimento e o link para avaliar a empresa (depoimento só para nota alta; o link, para qualquer nota; no convite individual). */
   depoimento?: TelaFinalDepoimento | null
   /**
    * O cliente pode mudar a resposta até `ate` (formulário com a edição ligada): a tela final mostra "Editar minha

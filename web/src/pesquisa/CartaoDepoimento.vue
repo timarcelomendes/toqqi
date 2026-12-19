@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// Melhoria 5, prova social: na tela final da pesquisa, para quem deu nota alta, "Podemos publicar seu comentário?"
-// (quando a conta ligou os depoimentos e a pessoa escreveu um comentário) e o botão para avaliar a empresa no Google
-// (ou onde a conta configurou). Como a página pública, sem Pinia, router nem ícones externos.
+// Melhoria 5, prova social: na tela final da pesquisa, "Podemos publicar seu comentário?" (para quem deu nota alta,
+// quando a conta ligou os depoimentos e a pessoa escreveu um comentário) e, para qualquer nota, o botão para avaliar a
+// empresa no Google (ou onde a conta configurou): o Google proíbe pedir avaliação só a quem está satisfeito. Como a página pública, sem Pinia, router nem ícones externos.
 import { ref, useId } from 'vue'
 import type { TelaFinalDepoimento } from './tipos'
 
@@ -48,7 +48,7 @@ async function permitir() {
         </button>
       </div>
     </template>
-    <h2 v-else :id="`${id}-t`" class="text-lg font-extrabold leading-snug text-slate-900">Que tal contar para mais gente?</h2>
+    <h2 v-else :id="`${id}-t`" class="text-lg font-extrabold leading-snug text-slate-900">Quer deixar uma avaliação pública?</h2>
 
     <div v-if="dados.avaliar_url" :class="dados.pedir ? 'mt-4 border-t border-slate-200 pt-4' : 'mt-3'">
       <p v-if="dados.pedir" class="mb-2 text-[0.95rem] text-slate-600">Uma avaliação pública também ajuda muito:</p>

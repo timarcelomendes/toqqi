@@ -219,6 +219,9 @@ class Empresa(Base):
     perdida_em: Mapped[date | None] = mapped_column(Date)
     motivo_perda: Mapped[str | None] = mapped_column(Text)  # preco | concorrente | atendimento | produto | encerrou | outro
     motivo_detalhe: Mapped[str | None] = mapped_column(Text)  # até 300
+    # 19/12/2026: o valor mensal veio das notas fiscais (`conectores/notas.py`); o gatilho `empresas_valor_manual`
+    # desliga quando alguém muda o valor por outro caminho
+    valor_mensal_auto: Mapped[bool] = mapped_column(Boolean, server_default="false")
 
 
 class EmpresaHistorico(Base):
@@ -699,6 +702,25 @@ class RelatorioMensal(Base):
     mes: Mapped[date] = mapped_column(Date)  # o dia 1 do mês relatado
     enviado_em: Mapped[datetime | None] = mapped_column(TZ)
     destinatarios: Mapped[int] = mapped_column(Integer, server_default="0")
+
+
+class NotaFiscal(Base):
+    """Nota fiscal recebida de um ERP (aviso ou histórico; `conectores/notas.py`): o valor alimenta o valor mensal
+    automático da empresa e, com "enviar N dias depois da nota", guarda a pesquisa até `pesquisar_em`."""
+    __tablename__ = "notas_fiscais"
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    conta_id: Mapped[int] = mapped_column(BigInteger, server_default=CONTA_ATUAL)
+    provedor: Mapped[str] = mapped_column(Text)  # bling | omie
+    chave: Mapped[str] = mapped_column(Text)  # id da nota no ERP (única por conta e provedor)
+    numero: Mapped[str | None] = mapped_column(Text)
+    cliente_externo: Mapped[str] = mapped_column(Text)  # ex.: bling:123
+    empresa_id: Mapped[int | None] = mapped_column(BigInteger)
+    valor: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    emitida_em: Mapped[datetime] = mapped_column(TZ)
+    pesquisa: Mapped[list | None] = mapped_column(JSONB(none_as_null=True))
+    pesquisar_em: Mapped[datetime | None] = mapped_column(TZ)
+    pesquisada_em: Mapped[datetime | None] = mapped_column(TZ)
+    criada_em: Mapped[datetime] = mapped_column(TZ, server_default=AGORA)
 
 
 # ---- etapa 5a: assinatura e cobrança (Asaas) ----------------------------------------

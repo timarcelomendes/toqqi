@@ -1,4 +1,4 @@
-"""Melhoria 5, prova social: o pedido de depoimento e o link de avaliação na tela final (só promotor, com comentário,
+"""Melhoria 5, prova social: o pedido de depoimento e o link de avaliação na tela final (depoimento só do promotor com comentário, link de avaliação para qualquer nota;
 ligado na conta liberada), a autorização pela página pública (uma vez), a lista em Crescimento › Depoimentos com o
 resumo, aprovar/ocultar (auditado) e as permissões."""
 import pytest
@@ -37,9 +37,11 @@ def test_tela_final_e_autorizacao(client, dono, alfa):
     assert r["depoimento"] == {"pedir": True, "avaliar_url": GOOGLE, "avaliar_rotulo": "Avaliar a Alfa Distribuidora"}
     _, r = _responder(client, alfa, 10)  # sem comentário: só o link de avaliação
     assert r["depoimento"]["pedir"] is False and r["depoimento"]["avaliar_url"] == GOOGLE
-    t8, r = _responder(client, alfa, 8, "Bom")  # neutro: nada
-    assert r["depoimento"] is None
+    t8, r = _responder(client, alfa, 8, "Bom")  # neutro: sem depoimento, mas com o link (o Google proíbe filtrar)
+    assert r["depoimento"] == {"pedir": False, "avaliar_url": GOOGLE, "avaliar_rotulo": "Avaliar a Alfa Distribuidora"}
     assert client.post(f"{API}/publico/convites/{t8}/depoimento").status_code == 409
+    _, r = _responder(client, alfa, 3, "Atrasou")  # detrator: o mesmo convite para avaliar
+    assert r["depoimento"]["pedir"] is False and r["depoimento"]["avaliar_url"] == GOOGLE
 
     assert client.post(f"{API}/publico/convites/{token}/depoimento").status_code == 200
     assert client.post(f"{API}/publico/convites/{token}/depoimento").json()["mensagem"].startswith("Obrigado")

@@ -8,6 +8,7 @@
 As chaves e o segredo do endereço ficam cifrados; a busca do aviso é pelo hash do segredo."""
 import json
 import secrets
+from datetime import timedelta
 from types import SimpleNamespace
 
 from sqlalchemy import false, select
@@ -22,7 +23,7 @@ from toqqi.core.errors import AppError, erro_do_banco
 from toqqi.core.segredos import cifrar, decifrar
 from toqqi.core.texto import telefone_canonico
 from toqqi.modelos import Conector, Conta, Contato, Empresa
-from toqqi.modulos.conectores import omie
+from toqqi.modulos.conectores import notas, omie
 from toqqi.modulos.conectores.servico import _existe, _hash, _texto
 from toqqi.modulos.empresas.desfecho import marcar
 from toqqi.modulos.integracoes import pesquisas
@@ -57,6 +58,7 @@ def _json(c: Conector | None) -> dict:
         return {"conectado": False}
     chaves = _chaves(c) or {}
     return {"conectado": True, "pesquisar_ao_faturar": bool((c.opcoes or {}).get("pesquisar_ao_faturar")),
+            "dias_apos_nota": int((c.opcoes or {}).get("dias_apos_nota") or 0),
             "url_aviso": _url_aviso(chaves["segredo"]) if chaves.get("segredo") else None,
             "eventos": list(omie.TOPICOS_PESQUISA), "sincronizado_em": c.sincronizado_em, "resumo": c.resumo,
             "erro": c.erro, "conectado_em": c.criado_em}
@@ -84,7 +86,8 @@ def conectar(ctx: Contexto, app_key: str, app_secret: str, pesquisar: bool) -> d
         segredo = (antigas or {}).get("segredo") or secrets.token_urlsafe(32)  # o endereço já cadastrado continua
         c = c or Conector(conta_id=ctx.conta_id, provedor=PROVEDOR)
         c.token_cifrado, c.segredo_hash = cifrar(json.dumps({**chaves, "segredo": segredo})), _hash(segredo)
-        c.opcoes, c.erro, c.atualizado_em = {"pesquisar_ao_faturar": pesquisar}, None, relogio.agora()
+        dias = int((c.opcoes or {}).get("dias_apos_nota") or 0)  # trocar as chaves não perde o atraso
+        c.opcoes, c.erro, c.atualizado_em = {"pesquisar_ao_faturar": pesquisar, "dias_apos_nota": dias}, None, relogio.agora()
         s.add(c)
         s.flush()
         registrar(s, "conector_ligado", "info", {"provedor": PROVEDOR, "pesquisar_ao_faturar": pesquisar},
@@ -92,13 +95,19 @@ def conectar(ctx: Contexto, app_key: str, app_secret: str, pesquisar: bool) -> d
         return _json(c)
 
 
-def alterar(ctx: Contexto, pesquisar: bool) -> dict:
+def alterar(ctx: Contexto, pesquisar: bool | None, dias: int | None = None) -> dict:
+    """Liga/desliga a pesquisa na nota e o atraso (dias depois da nota; 0 = na hora). None = não muda."""
     gratis.exigir_recurso_ctx(ctx, RECURSO)
     with em_conta(ctx.conta_id) as s:
         c = _obter(s)
         if c is None:
             raise AppError(404, "nao_encontrado", "O Omie não está conectado.")
-        c.opcoes = {**(c.opcoes or {}), "pesquisar_ao_faturar": pesquisar}
+        novas = {}
+        if pesquisar is not None:
+            novas["pesquisar_ao_faturar"] = pesquisar
+        if dias is not None:
+            novas["dias_apos_nota"] = dias
+        c.opcoes = {**(c.opcoes or {}), **novas}
         c.atualizado_em = relogio.agora()
         return _json(c)
 
@@ -220,13 +229,25 @@ def receber_aviso(segredo: str, corpo: dict) -> list:
             alvos = [(email, fone, _texto(cli.get("contato"), 120) or _texto(omie.nome_empresa(cli), 120))]
             empresa = EmpresaEventoIn(nome=_texto(omie.nome_empresa(cli), 120), codigo_externo=externo)
     ref = evento.get("idPedido") or evento.get("nIdPedido") or evento.get("numero_pedido") or corpo.get("messageId")
-    envios, erros = [], []
-    ci = ContextoIntegracao(conta_id=conta_id, conta_nome=conta_nome)
+    envios, erros, pedidos = [], [], []
     for i, (email, fone, nome) in enumerate(alvos):
         try:
-            dados = PesquisaIn(email=email, telefone=fone, nome=nome, empresa=empresa, tipo="nps",
-                               evento="pedido_faturado", referencia=_texto(f"Pedido {ref}" if ref else None, 120),
-                               id_evento=f"omie:{topico}:{ref}:{i}" if ref else None)
+            pedidos.append(PesquisaIn(email=email, telefone=fone, nome=nome, empresa=empresa, tipo="nps",
+                                      evento="pedido_faturado", referencia=_texto(f"Pedido {ref}" if ref else None, 120),
+                                      id_evento=f"omie:{topico}:{ref}:{i}" if ref else None))
+        except ValueError as e:
+            erros.append(str(e))
+    dias = int(opcoes.get("dias_apos_nota") or 0)
+    if pedidos and dias > 0 and ref:  # 19/12/2026: guardada na nota; a tarefa `conectores` envia no dia
+        with em_conta(conta_id) as s:
+            notas.registrar(s, provedor=PROVEDOR, chave=f"{topico}:{ref}", cliente_externo=externo,
+                            emitida_em=relogio.agora(), numero=str(ref),
+                            pesquisa=[p.model_dump(mode="json") for p in pedidos],
+                            pesquisar_em=relogio.agora() + timedelta(days=dias))
+        pedidos = []
+    ci = ContextoIntegracao(conta_id=conta_id, conta_nome=conta_nome)
+    for dados in pedidos:
+        try:
             envios += pesquisas.disparar(ci, dados)[2]
         except (AppError, ValueError) as e:
             erros.append(getattr(e, "mensagem", None) or str(e))

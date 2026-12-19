@@ -3531,7 +3531,7 @@
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "Em Configurações › Crescimento, ligue “Pedir para publicar o comentário como depoimento” e, se quiser, cole o link para avaliar a sua empresa (o do Google, do Reclame Aqui ou outro endereço seguro). Quem responde pelo convite com nota 9 ou 10, ou 5 no CSAT, vê no fim da pesquisa o botão para avaliar e, se deixou um comentário, a pergunta “Podemos publicar seu comentário?”."
+              "texto": "Em Configurações › Crescimento, ligue “Pedir para publicar o comentário como depoimento” e, se quiser, cole o link para avaliar a sua empresa (o do Google, do Reclame Aqui ou outro endereço seguro). Todos que respondem pelo convite veem no fim da pesquisa o botão para avaliar, com qualquer nota: o Google proíbe pedir avaliação só a quem está satisfeito. Quem deu 9 ou 10 (ou 5 no CSAT) e deixou um comentário também vê a pergunta “Podemos publicar seu comentário?”."
             },
             {
               "tipo": "paragrafo",
@@ -3797,7 +3797,8 @@
               "tipo": "lista",
               "itens": [
                 "Clientes: os clientes ativos do Bling chegam sozinhos, em segundo plano, ao conectar e depois uma vez por dia (com os cadastrados desde a última vez). Cada um vira uma empresa com um contato (e-mail e telefone do cadastro). Cada rodada traz até 600 clientes novos e continua de onde parou; Sincronizar agora roda uma na hora. Nunca apaga nem muda o que já existe no Toqqi.",
-                "Pesquisar quando uma nota for emitida: o cliente da nota recebe a pesquisa NPS, uma vez por nota, pelas regras de envio da conta.",
+                "Pesquisar quando uma nota for emitida: o cliente da nota recebe a pesquisa NPS, uma vez por nota, pelas regras de envio da conta. Em Quando enviar a pesquisa, escolha Na hora ou alguns dias depois: quem vende pela internet emite a nota antes de o cliente receber o produto.",
+                "Valor mensal pelas notas: cada nota conta no valor mensal da empresa (a soma dos últimos 12 meses dividida pelos meses desde a primeira compra, no mínimo 3). Ao conectar, o Toqqi traz as notas dos últimos 12 meses, então a receita em risco, a carteira e o crescimento já aparecem em reais. Se você digitar o valor de uma empresa, vale o seu e as notas deixam de mudar esse valor.",
                 "Desconectar apaga o acesso guardado; o que já foi trazido continua no Toqqi."
               ]
             }

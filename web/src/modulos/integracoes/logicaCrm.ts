@@ -67,3 +67,10 @@ export const TEXTOS_CRM: Record<ChaveCrm, TextosCrm> = {
     ],
   },
 }
+
+/** 19/12/2026: quantos dias depois da nota (Bling) ou do pedido faturado (Omie) a pesquisa sai. Os mesmos da API. */
+export const OPCOES_DIAS_APOS_NOTA: { valor: number; rotulo: string }[] = [
+  { valor: 0, rotulo: 'Na hora' },
+  { valor: 1, rotulo: '1 dia depois' },
+  ...[2, 3, 5, 7, 10, 15].map((d) => ({ valor: d, rotulo: `${d} dias depois` })),
+]

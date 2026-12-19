@@ -1,8 +1,10 @@
 """Melhoria 5, prova social.
 
 - Tela final da pesquisa (convite individual): o promotor (NPS 9–10 ou CSAT 5) que deixou comentário vê "Podemos
-  publicar seu comentário como depoimento?" quando os depoimentos estão ligados; e, com o link de avaliação
-  configurado, "Avaliar a {empresa}" (Google, Reclame Aqui...). Só na conta liberada, como a indicação.
+  publicar seu comentário como depoimento?" quando os depoimentos estão ligados. Com o link de avaliação configurado,
+  quem respondeu, com qualquer nota, vê "Avaliar a {empresa}" (Google, Reclame Aqui...): o Google proíbe pedir
+  avaliação só a quem está satisfeito ("selectively soliciting positive reviews"), então o convite para avaliar não
+  depende da nota (19/12/2026). Só na conta liberada, como a indicação.
 - `POST /publico/convites/{token}/depoimento`: o cliente autoriza (uma vez; repetir responde igual). O depoimento entra
   `pendente`; a equipe aprova (pode publicar) ou oculta em Crescimento › Depoimentos.
 - A assinatura do depoimento é o primeiro nome do contato e o nome da empresa dele ("Ana, Mercado Azul").
@@ -42,11 +44,12 @@ def _pode_pedir(r: Resposta, cfg) -> bool:
 
 
 def tela_final(s: Session, r: Resposta | None, empresa: str) -> dict | None:
-    """{pedir, avaliar_url, avaliar_rotulo} para a tela final, ou None (nota sem direito, nada ligado, conta parada)."""
-    if r is None or r.arquivada or not da_direito(r):
+    """{pedir, avaliar_url, avaliar_rotulo} para a tela final, ou None (nada a mostrar, conta parada). O depoimento
+    (`pedir`) é só do promotor; o link de avaliação vale para qualquer nota."""
+    if r is None or r.arquivada:
         return None
     cfg = obter(s, criar=False)
-    pedir = _pode_pedir(r, cfg)
+    pedir = da_direito(r) and _pode_pedir(r, cfg)
     if not (pedir or cfg.link_avaliacao):
         return None
     conta = s.scalar(select(Conta))

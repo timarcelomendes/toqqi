@@ -6,7 +6,11 @@
    pulado sem consultar o detalhe, então cada rodada continua de onde a outra parou. Ela começa sozinha ao conectar,
    roda de novo uma vez por dia pela tarefa `conectores` (`sincronizar_diaria`) e também pelo botão "Sincronizar agora";
 3. com "Pesquisar quando uma nota for emitida", o aviso do aplicativo (`invoice.created`, assinado com o client secret)
-   acha a conta pelo `companyId` e manda a pesquisa NPS ao contato da nota, uma vez por evento."""
+   acha a conta pelo `companyId` e manda a pesquisa NPS ao contato da nota, uma vez por evento; com "dias depois da
+   nota" (`dias_apos_nota`, pedido de 19/12/2026: no e-commerce a nota sai antes da entrega), a pesquisa fica guardada
+   na nota e a tarefa `conectores` envia no dia;
+4. cada nota recebida (e, na primeira sincronização, as dos últimos 12 meses) vai para `notas_fiscais` e alimenta o
+   valor mensal automático das empresas (`notas.py`)."""
 import json
 import secrets
 import threading
@@ -28,7 +32,7 @@ from toqqi.core.errors import AppError, erro_do_banco
 from toqqi.core.segredos import cifrar, decifrar
 from toqqi.core.texto import telefone_canonico
 from toqqi.modelos import BlingInstalacao, Conector, Conta, Contato, Empresa
-from toqqi.modulos.conectores import bling
+from toqqi.modulos.conectores import bling, notas
 from toqqi.modulos.conectores.servico import _hash, _texto
 from toqqi.modulos.empresas.desfecho import marcar
 from toqqi.modulos.integracoes import pesquisas
@@ -40,6 +44,7 @@ PROVEDOR = "bling"
 RECURSO = "O conector do Bling"
 MAX_CONTATOS = 5000
 MAX_DETALHES = 600
+MAX_NOTAS = 5000  # histórico: notas lidas no máximo (NF-e + NFC-e dos últimos 12 meses)
 VALIDADE_STATE = timedelta(minutes=15)
 VALIDADE_INSTALACAO = timedelta(hours=24)
 INTERVALO_AUTOMATICO = timedelta(hours=24)  # a sincronização sozinha, uma vez por dia
@@ -66,6 +71,7 @@ def _json(c: Conector | None) -> dict:
         return {**base, "conectado": False}
     o = c.opcoes or {}
     return {**base, "conectado": True, "pesquisar_ao_faturar": bool(o.get("pesquisar_ao_faturar")),
+            "dias_apos_nota": int(o.get("dias_apos_nota") or 0), "notas_importadas": o.get("notas_importadas"),
             "sincronizando": _em_andamento(o), "sincronizado_em": c.sincronizado_em, "resumo": c.resumo,
             "erro": c.erro, "conectado_em": c.criado_em}
 
@@ -120,7 +126,7 @@ def _gravar_conector(conta_id: int, usuario_id: int | None, tokens: dict, empres
         c.token_cifrado = cifrar(json.dumps(tokens))
         c.segredo_hash = c.segredo_hash or _hash(secrets.token_urlsafe(32))
         c.opcoes = {"pesquisar_ao_faturar": (c.opcoes or {}).get("pesquisar_ao_faturar", True),
-                    "empresa_bling": empresa_bling}
+                    "dias_apos_nota": int((c.opcoes or {}).get("dias_apos_nota") or 0), "empresa_bling": empresa_bling}
         c.erro, c.atualizado_em = None, relogio.agora()
         s.add(c)
         s.flush()
@@ -249,13 +255,19 @@ def homologacao(ctx: Contexto) -> dict:
     return r
 
 
-def alterar(ctx: Contexto, pesquisar: bool) -> dict:
+def alterar(ctx: Contexto, pesquisar: bool | None, dias: int | None = None) -> dict:
+    """Liga/desliga a pesquisa na nota e o atraso (dias depois da nota; 0 = na hora). None = não muda."""
     gratis.exigir_recurso_ctx(ctx, RECURSO)
     with em_conta(ctx.conta_id) as s:
         c = _obter(s)
         if c is None:
             raise AppError(404, "nao_encontrado", "O Bling não está conectado.")
-        c.opcoes = {**(c.opcoes or {}), "pesquisar_ao_faturar": pesquisar}
+        novas = {}
+        if pesquisar is not None:
+            novas["pesquisar_ao_faturar"] = pesquisar
+        if dias is not None:
+            novas["dias_apos_nota"] = dias
+        c.opcoes = {**(c.opcoes or {}), **novas}
         return _json(c)
 
 
@@ -386,6 +398,10 @@ def sincronizar(conta_id: int, usuario_id: int | None) -> None:
             det = {**item, **bling.contato(tokens, bid)}
             if not _gravar(conta_id, usuario_id, det, externo, r):
                 break
+        try:
+            importar_notas(conta_id)  # uma vez por conexão: o valor mensal pelas notas desde o primeiro dia
+        except bling.ErroBling:
+            pass  # sem as notas agora (escopo ou falha do Bling): os clientes já vieram; tenta na próxima sincronização
         _fim(conta_id, r, None, usuario_id)
     except bling.ErroBling as e:
         _fim(conta_id, None, str(e)[:300], usuario_id)
@@ -435,6 +451,8 @@ def _gravar(conta_id: int, usuario_id: int | None, det: dict, externo: str, r: d
 # ---- aviso do aplicativo (nota emitida) --------------------------------------------------------
 
 def receber_aviso(corpo: bytes, assinatura: str | None) -> list:
+    """Nota emitida (NF-e ou NFC-e): grava a nota (valor mensal automático, `notas.py`) e manda a pesquisa ao cliente,
+    na hora ou, com `dias_apos_nota`, guardada para a tarefa `conectores` enviar depois. Nunca levanta."""
     if not bling.assinatura_valida(corpo, assinatura):
         return []
     try:
@@ -444,6 +462,8 @@ def receber_aviso(corpo: bytes, assinatura: str | None) -> list:
     if not isinstance(aviso, dict) or aviso.get("event") not in bling.EVENTOS_PESQUISA:
         return []
     empresa_bling, dados = str(aviso.get("companyId") or ""), aviso.get("data") or {}
+    if not isinstance(dados, dict):
+        return []
     with modo_sistema() as s:
         achado = s.execute(select(Conector.conta_id, Conector.opcoes, Conta.nome).join(Conta, Conta.id == Conector.conta_id)
                            .where(Conector.provedor == PROVEDOR,
@@ -451,29 +471,102 @@ def receber_aviso(corpo: bytes, assinatura: str | None) -> list:
     if achado is None or not empresa_bling:
         return []
     conta_id, opcoes, conta_nome = achado
-    if not (opcoes or {}).get("pesquisar_ao_faturar"):
-        return []
-    contato_id = bling.contato_do_aviso(dados if isinstance(dados, dict) else {})
+    opcoes = opcoes or {}
+    contato_id = bling.contato_do_aviso(dados)
     if not contato_id:
         return []
+    recurso = bling.RECURSO_DO_EVENTO[aviso["event"]]
+    nota_id, numero = dados.get("id"), dados.get("numero") or dados.get("id")
+    valor, emitida = bling.valor_nota(dados), bling.data_nota(dados)
     try:
-        det = bling.contato(_tokens_validos(conta_id), contato_id)
+        tokens = _tokens_validos(conta_id)
+        if nota_id and (valor is None or emitida is None):
+            det = bling.nota(tokens, recurso, str(nota_id))
+            valor, emitida = valor if valor is not None else bling.valor_nota(det), emitida or bling.data_nota(det)
     except bling.ErroBling:
         return []
-    email, fone = bling.email(det), telefone_canonico(bling.telefone(det) or "") or None
-    if not email and not fone:
-        return []
-    nome = _texto(det.get("fantasia") or det.get("nome"), 120)
-    numero = dados.get("numero") or dados.get("id")
-    try:
-        pesquisa = PesquisaIn(email=email, telefone=fone, nome=nome, tipo="nps", evento="nota_emitida",
-                              empresa=EmpresaEventoIn(nome=nome, codigo_externo=f"bling:{contato_id}") if nome else None,
-                              referencia=_texto(f"Nota {numero}" if numero else None, 120),
-                              id_evento=_texto(f"bling:{aviso.get('eventId') or numero}", 100))
-        return pesquisas.disparar(ContextoIntegracao(conta_id=conta_id, conta_nome=conta_nome), pesquisa)[2]
-    except (AppError, ValueError) as e:
+    externo = f"bling:{contato_id}"
+    chave = f"{recurso[1:]}:{nota_id}" if nota_id else f"evento:{aviso.get('eventId') or numero}"
+    pesquisa, dias = None, int(opcoes.get("dias_apos_nota") or 0)
+    if opcoes.get("pesquisar_ao_faturar"):
+        try:
+            det = bling.contato(tokens, contato_id)
+        except bling.ErroBling:
+            det = {}
+        email, fone = bling.email(det), telefone_canonico(bling.telefone(det) or "") or None
+        nome = _texto(det.get("fantasia") or det.get("nome"), 120)
+        if email or fone:
+            try:
+                pesquisa = PesquisaIn(email=email, telefone=fone, nome=nome, tipo="nps", evento="nota_emitida",
+                                      empresa=EmpresaEventoIn(nome=nome, codigo_externo=externo) if nome else None,
+                                      referencia=_texto(f"Nota {numero}" if numero else None, 120),
+                                      id_evento=_texto(f"bling:{aviso.get('eventId') or numero}", 100))
+            except ValueError as e:
+                _anotar_erro(conta_id, str(e))
+    adiar = pesquisa is not None and dias > 0
+    with em_conta(conta_id) as s:
+        nova = notas.registrar(s, provedor=PROVEDOR, chave=chave, cliente_externo=externo, emitida_em=emitida,
+                               valor=valor, numero=numero,
+                               pesquisa=[pesquisa.model_dump(mode="json")] if adiar else None,
+                               pesquisar_em=relogio.agora() + timedelta(days=dias) if adiar else None)
+    envios = []
+    if pesquisa is not None and not adiar:
+        try:
+            envios = pesquisas.disparar(ContextoIntegracao(conta_id=conta_id, conta_nome=conta_nome), pesquisa)[2]
+        except (AppError, ValueError) as e:
+            _anotar_erro(conta_id, getattr(e, "mensagem", None) or str(e))
+    if nova and valor is not None:
         with em_conta(conta_id) as s:
-            c = _obter(s)
-            if c:
-                c.erro = f"Nota emitida sem pesquisa: {getattr(e, 'mensagem', None) or e}"[:300]
-        return []
+            notas.recalcular(s, notas.empresas_do_cliente(s, externo))
+    return envios
+
+
+def _anotar_erro(conta_id: int, mensagem: str) -> None:
+    with em_conta(conta_id) as s:
+        c = _obter(s)
+        if c:
+            c.erro = f"Nota emitida sem pesquisa: {mensagem}"[:300]
+
+
+# ---- histórico das notas (valor mensal automático desde o primeiro dia) -----------------------------
+
+def importar_notas(conta_id: int) -> int:
+    """As notas de saída dos últimos 12 meses (NF-e e NFC-e autorizadas), uma vez por conexão; depois só os avisos.
+    Liga às empresas e recalcula o valor mensal. Devolve quantas notas novas entraram."""
+    with em_conta(conta_id) as s:
+        c = _obter(s)
+        if c is None or (c.opcoes or {}).get("notas_importadas") is not None:
+            return 0
+    tokens = _tokens_validos(conta_id)
+    hoje = relogio.hoje()
+    novas = 0
+    lidas = 0
+    for recurso in ("/nfe", "/nfce"):
+        lote = []
+        for item in bling.notas(tokens, recurso, hoje - timedelta(days=365), hoje, MAX_NOTAS - lidas):
+            lidas += 1
+            cid = bling.contato_do_aviso(item)
+            if not cid or not item.get("id") or not bling.situacao_valida(item):
+                continue
+            lote.append(item | {"_cid": cid})
+            if len(lote) >= 100:
+                novas += _gravar_notas(conta_id, recurso, lote)
+                lote = []
+        novas += _gravar_notas(conta_id, recurso, lote)
+        if lidas >= MAX_NOTAS:
+            break
+    notas.atualizar_conta(conta_id)
+    with em_conta(conta_id) as s:
+        c = _obter(s)
+        if c is not None:
+            c.opcoes = {**(c.opcoes or {}), "notas_importadas": novas}
+    return novas
+
+
+def _gravar_notas(conta_id: int, recurso: str, itens: list[dict]) -> int:
+    if not itens:
+        return 0
+    with em_conta(conta_id) as s:
+        return sum(notas.registrar(s, provedor=PROVEDOR, chave=f"{recurso[1:]}:{x['id']}",
+                                   cliente_externo=f"bling:{x['_cid']}", emitida_em=bling.data_nota(x),
+                                   valor=bling.valor_nota(x), numero=x.get("numero")) for x in itens)

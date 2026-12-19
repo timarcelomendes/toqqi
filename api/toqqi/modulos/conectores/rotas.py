@@ -72,8 +72,13 @@ class ConectarOmieIn(BaseModel):
     pesquisar_ao_faturar: bool = True
 
 
+# 19/12/2026: quantos dias depois da nota a pesquisa sai (0 = na hora; e-commerce: o cliente ainda não recebeu)
+DiasAposNota = Literal[0, 1, 2, 3, 5, 7, 10, 15]
+
+
 class AlterarOmieIn(BaseModel):
-    pesquisar_ao_faturar: bool
+    pesquisar_ao_faturar: bool | None = None
+    dias_apos_nota: DiasAposNota | None = None
 
 
 @router.put("/omie")
@@ -84,7 +89,7 @@ def conectar_omie(dados: ConectarOmieIn, ctx: Contexto = Depends(requer_admin)):
 
 @router.patch("/omie")
 def alterar_omie(dados: AlterarOmieIn, ctx: Contexto = Depends(requer_admin)):
-    return servico_omie.alterar(ctx, dados.pesquisar_ao_faturar)
+    return servico_omie.alterar(ctx, dados.pesquisar_ao_faturar, dados.dias_apos_nota)
 
 
 @router.post("/omie/sincronizar")
@@ -114,7 +119,8 @@ async def aviso_omie(segredo: str, request: Request, tarefas: BackgroundTasks):
 # ---- Bling (ERP, OAuth) ------------------------------------------------------------------------
 
 class AlterarBlingIn(BaseModel):
-    pesquisar_ao_faturar: bool
+    pesquisar_ao_faturar: bool | None = None
+    dias_apos_nota: DiasAposNota | None = None
 
 
 @router.post("/bling/autorizar")
@@ -136,7 +142,7 @@ def ligar_instalacao_bling(dados: InstalacaoBlingIn, tarefas: BackgroundTasks, c
 
 @router.patch("/bling")
 def alterar_bling(dados: AlterarBlingIn, ctx: Contexto = Depends(requer_admin)):
-    return servico_bling.alterar(ctx, dados.pesquisar_ao_faturar)
+    return servico_bling.alterar(ctx, dados.pesquisar_ao_faturar, dados.dias_apos_nota)
 
 
 @router.post("/bling/sincronizar", status_code=202)

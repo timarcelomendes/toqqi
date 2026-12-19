@@ -99,6 +99,14 @@ Os clientes do Bling chegam sozinhos: a primeira sincronização começa ao cone
 tarefa `conectores` começa outra, em segundo plano, quando a última começou há mais de 24 h (fora do Plano Grátis).
 "Sincronizar agora" roda uma na hora.
 
+**Notas fiscais** (`api/toqqi/modulos/conectores/notas.py`, migração 0033): cada nota do aviso do Bling (e, na primeira
+sincronização, as NF-e e NFC-e autorizadas dos últimos 12 meses) vai para `notas_fiscais` e calcula o valor mensal da
+empresa: soma dos últimos 12 meses ÷ meses desde a primeira nota (de 3 a 12). Só escreve na empresa sem valor ou com o
+valor já automático (`empresas.valor_mensal_auto`); quem muda o valor à mão desliga o automático (gatilho
+`empresas_valor_manual`), e o histórico da empresa mostra a origem "pelas notas fiscais". "Quando enviar a pesquisa"
+(Bling e Omie, 0 a 15 dias) guarda a pesquisa na nota e a tarefa `conectores` envia no dia. Os campos das notas do
+Bling (`valorNota`, `dataEmissao`, `situacao`) são lidos de forma tolerante: **falta conferir com uma conta real**.
+
 ## Monitor externo
 `GET /api/v1/saude` (sem login) responde `{"ok": true, "banco": true, "versao": "a1b2c3d"}` quando a API e o banco
 respondem (um `SELECT 1` de até 3 s); com o banco fora, **503** com `ok` e `banco` em `false`. `versao` é o commit

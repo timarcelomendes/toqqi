@@ -142,7 +142,16 @@ onMounted(() => cadastros.garantir(['responsaveis']))
         :dica="opcoesResponsaveis.length ? undefined : 'Cadastre responsáveis na aba Responsáveis.'"
       />
       <div class="grid gap-4 sm:grid-cols-2">
-        <Campo v-model="dados.valor_mensal" rotulo="Valor mensal" opcional inputmode="decimal" placeholder="0,00" :erro="erro('valor_mensal')" @blur="aoSairValor">
+        <Campo
+          v-model="dados.valor_mensal"
+          rotulo="Valor mensal"
+          opcional
+          inputmode="decimal"
+          placeholder="0,00"
+          :erro="erro('valor_mensal')"
+          :dica="props.empresa?.valor_mensal_auto ? 'Calculado pelas notas fiscais. Se você mudar, vale o seu valor e as notas deixam de atualizar.' : undefined"
+          @blur="aoSairValor"
+        >
           <template #antes><span class="text-sm font-semibold">R$</span></template>
         </Campo>
         <Campo v-model="dados.cliente_desde" rotulo="Cliente desde" tipo="date" opcional :erro="erro('cliente_desde')" />

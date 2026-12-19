@@ -7,11 +7,13 @@ import hashlib
 import hmac
 import re
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation
 
 import httpx
 
 from toqqi.core.config import config
+from toqqi.core.relogio import FUSO
 
 TEMPO = httpx.Timeout(20.0, connect=10.0)
 POR_PAGINA = 100
@@ -151,6 +153,74 @@ def contato_do_aviso(dados: dict) -> str | None:
 
 
 EVENTOS_PESQUISA = ("invoice.created", "consumer_invoice.created")
+RECURSO_DO_EVENTO = {"invoice.created": "/nfe", "consumer_invoice.created": "/nfce"}
+
+
+# ---- notas fiscais (valor mensal automático; conectores/notas.py) ------------------------------------------------
+# Campos lidos de forma tolerante (como no RD): a API v3 traz `valorNota` e `dataEmissao` ("AAAA-MM-DD HH:MM:SS") no
+# detalhe e na lista. Situação da NF-e/NFC-e no Bling: 5 autorizada, 6 emitida (DANFE), 7 registrada; 2 cancelada,
+# 4 rejeitada, 9 denegada etc. O histórico só conta as três primeiras.
+
+SITUACOES_VALIDAS = {5, 6, 7}
+
+
+def valor_nota(d: dict) -> Decimal | None:
+    for campo in ("valorNota", "valorTotal", "total", "valor"):
+        v = d.get(campo)
+        if v in (None, ""):
+            continue
+        try:
+            n = Decimal(str(v).replace(",", ".")) if not isinstance(v, (int, float)) else Decimal(str(v))
+        except InvalidOperation:
+            continue
+        if n.is_finite() and n >= 0:
+            return n.quantize(Decimal("0.01"))
+    return None
+
+
+def data_nota(d: dict) -> datetime | None:
+    for campo in ("dataEmissao", "dataOperacao", "data"):
+        v = str(d.get(campo) or "").strip()
+        if not v or v.startswith("0000"):
+            continue
+        try:
+            dt = datetime.fromisoformat(v.replace(" ", "T"))
+        except ValueError:
+            continue
+        return dt if dt.tzinfo else dt.replace(tzinfo=FUSO)
+    return None
+
+
+def situacao_valida(d: dict) -> bool:
+    try:
+        return int(d.get("situacao")) in SITUACOES_VALIDAS
+    except (TypeError, ValueError):
+        return False
+
+
+def nota(tokens: dict, recurso: str, nota_id: str) -> dict:
+    time.sleep(PAUSA)
+    return pedir(tokens, f"{recurso}/{nota_id}").get("data") or {}
+
+
+def notas(tokens: dict, recurso: str, de: date, ate: date, maximo: int):
+    """As notas de saída emitidas entre `de` e `ate` (lista paginada; NF-e só de saída)."""
+    pagina, total = 1, 0
+    params = {"dataEmissaoInicial": f"{de.isoformat()} 00:00:00", "dataEmissaoFinal": f"{ate.isoformat()} 23:59:59",
+              "limite": POR_PAGINA}
+    if recurso == "/nfe":
+        params["tipo"] = 1
+    while total < maximo:
+        itens = pedir(tokens, recurso, {**params, "pagina": pagina}).get("data") or []
+        for item in itens:
+            yield item
+            total += 1
+            if total >= maximo:
+                return
+        if len(itens) < POR_PAGINA:
+            return
+        pagina += 1
+        time.sleep(PAUSA)
 
 
 # ---- teste de homologação (para publicar o aplicativo na loja do Bling) ----------------------------------------------

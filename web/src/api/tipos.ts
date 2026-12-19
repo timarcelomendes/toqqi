@@ -540,6 +540,8 @@ export interface Empresa {
   segmento: Referencia | null
   responsavel: Referencia | null
   valor_mensal: number | string | null
+  /** 19/12/2026: o valor mensal vem das notas fiscais do ERP (Bling); mudar o valor à mão desliga. */
+  valor_mensal_auto?: boolean
   cliente_desde: string | null
   codigo_externo: string | null
   ativa: boolean

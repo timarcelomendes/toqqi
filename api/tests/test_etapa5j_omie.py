@@ -113,3 +113,33 @@ def test_desconectar(client, dono, admin, falso):
     assert client.delete(f"{API}/integracoes/conectores/omie", headers=h).status_code == 204
     assert sql(dono, "select count(*) from conectores")[0][0] == 0
     assert client.get(f"{API}/integracoes/conectores", headers=h).json()["omie"] == {"conectado": False}
+
+
+def test_pedido_faturado_adiado(client, dono, admin, falso, monkeypatch):
+    """19/12/2026: com "enviar N dias depois", a pesquisa fica guardada e a tarefa `conectores` manda no dia."""
+    from datetime import timedelta
+
+    from util import fixar_relogio
+
+    from toqqi import tarefas
+
+    h = admin["h"]
+    form_padrao(client, h)
+    ligar_envios(client, h)
+    url = _conectar(client, h).json()["url_aviso"]
+    caminho = "/api/v1" + url.split("/api/v1", 1)[1]
+    client.post(f"{API}/integracoes/conectores/omie/sincronizar", headers=h)
+    r = client.patch(f"{API}/integracoes/conectores/omie", headers=h, json={"dias_apos_nota": 3})
+    assert r.json()["dias_apos_nota"] == 3 and r.json()["pesquisar_ao_faturar"] is True
+    aviso = {"topic": "VendaProduto.Faturada", "appKey": CHAVES["app_key"], "messageId": "m1",
+             "event": {"idPedido": 555, "idCliente": 101}}
+    antes = len(caixa_memoria)
+    client.post(caminho, json=aviso)
+    client.post(caminho, json=aviso)  # repetido
+    assert len(caixa_memoria) == antes
+    (quando,), = sql(dono, "select pesquisar_em from notas_fiscais where provedor = 'omie'")
+    fixar_relogio(monkeypatch, quando + timedelta(minutes=1))
+    assert tarefas.executar("conectores")["conectores"]["notas"]["enviadas"] == 1
+    assert [m.para for m in caixa_memoria[antes:]] == ["compras@azul.com.br"]
+    # reconectar (trocar as chaves) não perde o atraso
+    assert _conectar(client, h).json()["dias_apos_nota"] == 3

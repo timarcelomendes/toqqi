@@ -232,7 +232,7 @@ onMounted(carregar)
             tipo="url"
             placeholder="https://g.page/r/sua-empresa/review"
             :erro="erros.link_avaliacao"
-            dica="O link de avaliação do Google (Perfil da Empresa › Pedir avaliações), do Reclame Aqui ou outro. Aparece como botão para quem deu nota alta. Em branco, não aparece."
+            dica="O link de avaliação do Google (Perfil da Empresa › Pedir avaliações), do Reclame Aqui ou outro. Aparece como botão no fim da pesquisa para todos que responderam, com qualquer nota: o Google proíbe pedir avaliação só a quem está satisfeito. Em branco, não aparece."
           />
         </div>
       </section>

@@ -170,7 +170,7 @@ def voltar(ctx: Contexto, empresa_id: int, dados, origem: str = "tela") -> dict:
 
 
 ORIGENS = {"tela": "pela tela", "importacao": "pela importação", "api": "pela integração", "migracao": "no início do histórico",
-           "sistema": "pelo sistema"}
+           "sistema": "pelo sistema", "notas": "pelas notas fiscais"}
 
 
 def historico(ctx: Contexto, empresa_id: int) -> dict:

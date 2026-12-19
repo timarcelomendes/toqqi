@@ -44,6 +44,10 @@ def falso(monkeypatch):
     monkeypatch.setattr(bling, "contatos", lambda tokens, maximo: iter(LISTA))
     monkeypatch.setattr(bling, "contato", contato)
     monkeypatch.setattr(bling, "PAUSA", 0)
+    estado["notas"] = {"/nfe": [], "/nfce": []}  # histórico das notas (19/12/2026): vazio, salvo nos testes que ligam
+    estado["detalhe_nota"] = {}
+    monkeypatch.setattr(bling, "notas", lambda tokens, recurso, de, ate, maximo: iter(estado["notas"][recurso][:maximo]))
+    monkeypatch.setattr(bling, "nota", lambda tokens, recurso, nota_id: estado["detalhe_nota"].get(str(nota_id), {}))
     return estado
 
 

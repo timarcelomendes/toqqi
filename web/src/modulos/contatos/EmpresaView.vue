@@ -125,7 +125,10 @@ onMounted(carregar)
             <h2 id="titulo-dados-empresa" class="font-bold text-texto">Dados</h2>
             <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 text-sm">
               <dt class="text-texto-fraco">Valor mensal</dt>
-              <dd class="tabular-nums text-texto">{{ formatarMoeda(empresa.valor_mensal) }}</dd>
+              <dd class="tabular-nums text-texto">
+                {{ formatarMoeda(empresa.valor_mensal) }}
+                <span v-if="empresa.valor_mensal_auto" class="block text-xs text-texto-fraco" data-valor-pelas-notas>pelas notas fiscais</span>
+              </dd>
               <dt class="text-texto-fraco">Cliente desde</dt>
               <dd class="text-texto">{{ formatarData(empresa.cliente_desde) }}</dd>
               <dt class="text-texto-fraco">Renovação</dt>

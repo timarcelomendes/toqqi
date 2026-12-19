@@ -59,9 +59,10 @@
 <h2 id="t-o-que-faz">O que a integração faz</h2>
 <ul>
 <li><strong>Pesquisa a cada nota emitida.</strong> Quando o Bling emite uma NF-e ou uma NFC-e, o Toqqi manda ao cliente da nota a pesquisa NPS (de 0 a 10, com espaço para comentar). Uma vez por nota, respeitando o intervalo mínimo entre pesquisas e quem pediu para não receber.</li>
+<li><strong>Valor de cada cliente em reais.</strong> Cada nota conta no valor mensal da empresa no Toqqi, e ao conectar entram as notas dos últimos 12 meses. Assim você vê, sem digitar nada, quanto da sua receita está com clientes insatisfeitos.</li>
 <li><strong>Clientes do Bling no Toqqi.</strong> Os clientes ativos do Bling chegam sozinhos ao conectar e, depois, uma vez por dia: cada um vira uma empresa no Toqqi, com o contato do cadastro (e-mail e telefone). Nada do que já está no Toqqi é apagado ou trocado.</li>
 <li><strong>A resposta vira ação.</strong> No Toqqi, a nota baixa abre um plano de ação com prazo para o responsável; o comentário é lido por IA e separado por tema (prazo, preço, atendimento…); quem dá nota alta pode indicar outros clientes.</li>
-<li><strong>Só leitura no Bling.</strong> O Toqqi lê os dados básicos da empresa, os contatos e o aviso de nota emitida. Ele não cria, não altera e não apaga nada no Bling.</li>
+<li><strong>Só leitura no Bling.</strong> O Toqqi lê os dados básicos da empresa, os contatos e as notas emitidas. Ele não cria, não altera e não apaga nada no Bling.</li>
 </ul>
 </section>
 
@@ -96,6 +97,8 @@
 <h2 id="t-configurar">Configurações</h2>
 <ul>
 <li><strong>Pesquisar quando uma nota for emitida</strong> (em Integrações › Bling): ligado, cada NF-e e NFC-e emitida manda a pesquisa NPS ao cliente da nota. Desligue para só trazer os clientes.</li>
+<li><strong>Quando enviar a pesquisa:</strong> na hora da nota ou de 1 a 15 dias depois. Se você vende pela internet, a nota é emitida antes de o cliente receber: escolha alguns dias para ele avaliar com o produto na mão.</li>
+<li><strong>Valor mensal:</strong> calculado pelas notas dos últimos 12 meses (a soma dividida pelos meses desde a primeira compra, no mínimo 3). Se você digitar o valor de uma empresa no Toqqi, vale o seu.</li>
 <li><strong>Canal:</strong> a pesquisa sai por e-mail ou por WhatsApp, conforme as regras de envio da sua conta (Configurações › Envios). O WhatsApp automático precisa estar conectado no Toqqi.</li>
 <li><strong>Intervalo entre pesquisas:</strong> quem respondeu há pouco não recebe outra pesquisa até passar o intervalo da conta, mesmo com notas novas. Assim o cliente que compra toda semana não recebe pesquisa toda semana.</li>
 <li><strong>Quem não quer receber:</strong> todo convite tem o link para sair da lista. Quem sai não recebe mais, de nenhuma nota.</li>
@@ -126,7 +129,7 @@
 <section id="dados" aria-labelledby="t-dados">
 <h2 id="t-dados">Dados e privacidade</h2>
 <ul>
-<li><strong>O que o Toqqi lê do Bling:</strong> o identificador da sua empresa no Bling, os contatos (nome, nome fantasia, CPF ou CNPJ, e-mail, telefone e situação) e, a cada nota emitida, o número da nota e o contato dela.</li>
+<li><strong>O que o Toqqi lê do Bling:</strong> o identificador da sua empresa no Bling, os contatos (nome, nome fantasia, CPF ou CNPJ, e-mail, telefone e situação) e, de cada nota emitida (inclusive as dos últimos 12 meses, ao conectar), o número, a data, o valor e o contato.</li>
 <li><strong>Como guarda:</strong> os tokens de acesso ficam cifrados; os avisos de nota são conferidos pela assinatura do Bling.</li>
 <li><strong>Para que usa:</strong> só para cadastrar seus clientes no Toqqi e mandar a pesquisa em nome da sua empresa. O Toqqi não vende nem compartilha esses dados.</li>
 <li>O tratamento segue a <a href="/privacidade">Política de privacidade</a> e os <a href="/termos">Termos de uso</a> do Toqqi, de acordo com a LGPD.</li>

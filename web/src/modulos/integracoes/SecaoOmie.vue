@@ -13,6 +13,7 @@ import Botao from '@/components/ui/Botao.vue'
 import BotaoCopiar from '@/components/ui/BotaoCopiar.vue'
 import Campo from '@/components/ui/Campo.vue'
 import Interruptor from '@/components/ui/Interruptor.vue'
+import QuandoPesquisar from './QuandoPesquisar.vue'
 import LogoParceiro from './LogoParceiro.vue'
 
 /** Dentro do painel lateral do catálogo: sem a moldura do cartão e sem o cabeçalho (o painel já tem). */
@@ -24,6 +25,7 @@ const erroCarga = ref<string | null>(null)
 const appKey = ref('')
 const appSecret = ref('')
 const pesquisar = ref(true)
+const dias = ref(0)
 const ocupado = ref<string | null>(null)
 const erroChaves = ref<string | null>(null)
 
@@ -32,6 +34,7 @@ async function carregar() {
   try {
     estado.value = (await conectoresApi.ver()).omie
     pesquisar.value = estado.value.pesquisar_ao_faturar ?? true
+    dias.value = estado.value.dias_apos_nota ?? 0
   } catch (e) {
     erroCarga.value = mensagemDoErro(e)
   }
@@ -70,9 +73,20 @@ async function sincronizar() {
 
 async function alterar(v: boolean) {
   try {
-    estado.value = await conectoresApi.alterarOmie(v)
+    estado.value = await conectoresApi.alterarOmie({ pesquisar_ao_faturar: v })
   } catch (e) {
     pesquisar.value = !v
+    avisar.erro(mensagemDoErro(e))
+  }
+}
+
+async function alterarDias(n: number) {
+  const antes = estado.value?.dias_apos_nota ?? 0
+  try {
+    estado.value = await conectoresApi.alterarOmie({ dias_apos_nota: n })
+    avisar.sucesso(n ? `A pesquisa vai sair ${n === 1 ? '1 dia' : `${n} dias`} depois do faturamento.` : 'A pesquisa vai sair na hora do faturamento.')
+  } catch (e) {
+    dias.value = antes
     avisar.erro(mensagemDoErro(e))
   }
 }
@@ -114,7 +128,7 @@ onMounted(carregar)
       <summary class="cursor-pointer font-semibold text-texto">O que a integração faz</summary>
       <dl class="mt-3 flex flex-col gap-2.5">
         <div><dt class="font-semibold text-texto">Clientes</dt><dd class="text-texto-suave">“Sincronizar agora” traz os clientes ativos do Omie: cada um vira uma empresa (nome fantasia, CNPJ ou CPF) com um contato (e-mail e telefone do cadastro). Nunca apaga nem muda o que já existe aqui, e respeita o limite de contatos do plano.</dd></div>
-        <div><dt class="font-semibold text-texto">Pesquisa no pedido faturado</dt><dd class="text-texto-suave">Com o endereço do Toqqi cadastrado nos webhooks do aplicativo no Omie, o cliente de cada pedido faturado (ou nota autorizada) recebe a pesquisa NPS, uma vez por pedido.</dd></div>
+        <div><dt class="font-semibold text-texto">Pesquisa no pedido faturado</dt><dd class="text-texto-suave">Com o endereço do Toqqi cadastrado nos webhooks do aplicativo no Omie, o cliente de cada pedido faturado (ou nota autorizada) recebe a pesquisa NPS, uma vez por pedido: na hora ou alguns dias depois, como você escolher.</dd></div>
         <div><dt class="font-semibold text-texto">Segurança</dt><dd class="text-texto-suave">O App Key e o App Secret ficam cifrados. O endereço do aviso tem um segredo da sua conta; avisos de outro aplicativo são ignorados.</dd></div>
         <div><dt class="font-semibold text-texto">Ainda não faz</dt><dd class="text-texto-suave">Não traz o valor mensal pelo faturamento e não devolve a nota ao Omie.</dd></div>
       </dl>
@@ -162,6 +176,7 @@ onMounted(carregar)
       </p>
       <div class="rounded-xl border border-borda p-4">
         <Interruptor v-model="pesquisar" rotulo="Pesquisar quando um pedido for faturado" descricao="O cliente recebe a pesquisa NPS pelas regras de envio da conta (descadastro, descanso e canal)." @update:model-value="alterar" />
+        <QuandoPesquisar v-if="pesquisar" v-model="dias" class="mt-4" evento="nota do pedido" @escolher="alterarDias" />
       </div>
       <div v-if="pesquisar && estado.url_aviso" class="flex flex-col gap-2 rounded-xl bg-superficie-2 p-4 text-sm" data-url-aviso-omie>
         <p class="font-semibold text-texto">Cadastre este endereço nos webhooks do aplicativo no Omie</p>

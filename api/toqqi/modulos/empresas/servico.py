@@ -45,7 +45,7 @@ def _json(linha) -> dict:
         "id": e.id, "nome": e.nome, "documento": e.documento,
         "grupo": ref(e.grupo_id, grupo), "segmento": ref(e.segmento_id, segmento),
         "responsavel": ref(e.responsavel_id, responsavel),
-        "valor_mensal": e.valor_mensal, "cliente_desde": e.cliente_desde, "codigo_externo": e.codigo_externo,
+        "valor_mensal": e.valor_mensal, "valor_mensal_auto": e.valor_mensal_auto, "cliente_desde": e.cliente_desde, "codigo_externo": e.codigo_externo,
         "ativa": e.ativa, "contatos": contatos, "criada_em": e.criada_em,
         # etapa 5i: desfecho
         "renovacao_em": e.renovacao_em, "situacao": desfecho.situacao(e), "perdida_em": e.perdida_em,
