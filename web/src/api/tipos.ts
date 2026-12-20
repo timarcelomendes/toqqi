@@ -29,6 +29,7 @@ export type Permissao =
   | 'zona_risco.usar'
   | 'crescimento.ver'
   | 'crescimento.tratar'
+  | 'decisoes.aceitar'
   | (string & {})
 
 export interface Usuario {
@@ -44,6 +45,8 @@ export interface Usuario {
   /** Etapa 4b (só no próprio usuário, em /eu e no login): e-mails do Toqqi que ele recebe. */
   recebe_resumo_semanal?: boolean
   recebe_alertas?: boolean
+  /** 0036: o e-mail "Para você decidir" (quem aceita as decisões do Toqqi). */
+  recebe_decisoes?: boolean
   /** Relatório mensal em PDF por e-mail, no dia 1. */
   recebe_relatorio_mensal?: boolean
   /** Aceite dos Termos de uso e da Política de privacidade (GET /eu e login). Ver docs/api-aceite-lgpd.md §2. */
@@ -1024,7 +1027,7 @@ export interface ResultadoDisparo {
 }
 
 export type CanalEnvio = 'email' | 'whatsapp'
-export type TipoEnvio = 'convite' | 'lembrete' | 'agradecimento' | 'retorno'
+export type TipoEnvio = 'convite' | 'lembrete' | 'agradecimento' | 'retorno' | 'decisao'
 export type OrigemEnvio = 'manual' | 'automatico' | 'lembrete' | 'resposta'
 /** `entregue` e `lido` vêm do WhatsApp automático (etapa 3b), atualizados pelo aviso da Meta. */
 export type SituacaoEnvio = 'pendente' | 'enviado' | 'entregue' | 'lido' | 'erro' | 'aberto_no_whatsapp'
@@ -2133,6 +2136,7 @@ export interface CotaIa {
 /** Telas que a Ajuda e o assistente indicam (§5.4). */
 export type ChaveAtalho =
   | 'inicio'
+  | 'decisoes'
   | 'contatos'
   | 'importar_contatos'
   | 'envios'
@@ -2629,6 +2633,7 @@ export type TipoEmailEnviado =
   | 'lembrete'
   | 'agradecimento'
   | 'retorno'
+  | 'decisao'
   | 'teste'
   | 'confirmacao'
   | 'senha'

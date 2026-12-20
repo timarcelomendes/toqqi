@@ -2,7 +2,7 @@
 // Seções de Configurações (Empresa, Segurança, Envios, Planos de ação, Crescimento, IA e, só para o administrador,
 // Dados da conta), mostradas conforme o perfil.
 import { computed } from 'vue'
-import { Building2, ClipboardList, DatabaseBackup, Send, ShieldCheck, Sparkles, Sprout } from 'lucide-vue-next'
+import { Building2, ClipboardList, DatabaseBackup, Scale, Send, ShieldCheck, Sparkles, Sprout } from 'lucide-vue-next'
 import { useSessaoStore } from '@/stores/sessao'
 
 const sessao = useSessaoStore()
@@ -12,6 +12,8 @@ const secoes = computed(() =>
     { rotulo: 'Segurança', para: '/configuracoes/seguranca', icone: ShieldCheck, pode: sessao.pode('configuracoes.gerenciar') },
     { rotulo: 'Envios', para: '/configuracoes/envios', icone: Send, pode: sessao.pode('envios.ver') },
     { rotulo: 'Planos de ação', para: '/configuracoes/acoes', icone: ClipboardList, pode: sessao.pode('acoes.ver') },
+    // 0036: o Toqqi decide, o gestor dá o aceite
+    { rotulo: 'Toqqi decide', para: '/configuracoes/decisoes', icone: Scale, pode: sessao.pode('decisoes.aceitar') },
     {
       rotulo: 'Crescimento',
       para: '/configuracoes/crescimento',

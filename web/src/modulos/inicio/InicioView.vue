@@ -8,6 +8,7 @@ import Carregando from '@/components/ui/Carregando.vue'
 import BoasVindas from './BoasVindas.vue'
 import CartaoTeste from './CartaoTeste.vue'
 import FaixaExemplo from './FaixaExemplo.vue'
+import ParaVoceDecidir from './ParaVoceDecidir.vue'
 import { usarModoExemplo } from './modoExemplo'
 
 const PainelView = defineAsyncComponent({
@@ -23,7 +24,11 @@ const { ativo: modoExemplo, desligar: sairDoExemplo } = usarModoExemplo()
   <div>
     <FaixaExemplo v-if="modoExemplo && sessao.pode('painel.ver')" @voltar="sairDoExemplo" />
     <PainelView v-if="sessao.pode('painel.ver')" />
-    <BoasVindas v-else />
+    <template v-else>
+      <!-- 0036: sem o painel, quem recebeu decisões delegadas (o responsável da conta) as vê aqui -->
+      <ParaVoceDecidir class="mb-6" />
+      <BoasVindas />
+    </template>
     <!-- 20/12/2026: no fim da página e numa linha só. O selo do topo já mostra os dias; o começo do Início fica para o
          que a pessoa veio fazer. -->
     <CartaoTeste />

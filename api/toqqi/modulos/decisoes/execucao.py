@@ -1,0 +1,327 @@
+"""Execução das decisões aceitas e medição do resultado (docs/api-decisoes.md §5 e §6).
+
+Aceita (caso a caso, pela tela, ou pelo aceite permanente, pela tarefa), a decisão é executada pelo canal:
+- **E-mail:** sai pela fila de envios (tipo `decisao`, com o visual dos e-mails da conta e o link de descadastro),
+  só dentro da janela de envios da conta; fora dela, a decisão fica 'aceita' com `executar_em` = a próxima abertura da
+  janela, e a tarefa manda nessa hora. A decisão fica 'aceita' até o envio terminar: enviado → 'executada'; erro →
+  'falhou' (com o motivo).
+- **WhatsApp:** o Toqqi não manda pelo número da empresa: o responsável recebe por e-mail (e no canal do Teams, se
+  tiver) a mensagem pronta com o botão que abre a conversa no WhatsApp dele (wa.me), e a tela mostra o mesmo link para
+  quem aceitou. A decisão fica 'executada' na hora.
+- **Ligação:** o responsável recebe o roteiro e o telefone; 'executada' na hora.
+Em todos, a ação do detrator passa de "a fazer" para "em andamento" (o contato começou).
+
+Limites duros, conferidos de novo na hora de executar: contato que saiu da lista não recebe mensagem (e-mail nem
+WhatsApp); no máximo 1 mensagem do Toqqi por contato a cada 14 dias; e-mail só com o provedor configurado.
+
+Resultado (§6), na tarefa: a decisão executada fecha quando a empresa volta a comprar (uma nota fiscal até 60 dias
+depois) ou quando os 60 dias acabam. Guarda {voltou, voltou_em, nota_depois (a primeira nota do contato ou da empresa
+depois, até 90 dias), acao_concluida, perdida, sem_compras (a conta não tem notas de ERP)}. Recuperado = voltou e não
+está perdida; o valor recuperado é o valor em jogo.
+"""
+import logging
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from urllib.parse import quote
+
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
+
+from toqqi.core import email, relogio, teams
+from toqqi.core.config import config
+from toqqi.core.db import em_conta, modo_sistema
+from toqqi.core.ia import cortar
+from toqqi.modelos import Acao, Contato, Decisao, Empresa, NotaFiscal, Responsavel, Resposta
+from toqqi.modulos.decisoes import configuracao
+from toqqi.modulos.decisoes.geracao import contato_recente
+from toqqi.modulos.decisoes.regras import JANELA_NOTA_DEPOIS, JANELA_RESULTADO, celular
+from toqqi.modulos.envios.configuracao import na_janela, provedor_ok
+from toqqi.modulos.envios.configuracao import obter as obter_envios
+from toqqi.modulos.envios.descadastro import esta_descadastrado
+from toqqi.modulos.envios.processamento import novo_envio
+
+log = logging.getLogger("toqqi.decisoes")
+
+LOTE = 200
+MSG_SAIU = "O contato saiu da lista e não recebe mensagens da sua empresa."
+MSG_RECENTE = "O contato já recebeu uma mensagem do Toqqi nos últimos 14 dias."
+MSG_SEM_EMAIL = "O contato não tem e-mail."
+MSG_SEM_CELULAR = "O contato não tem celular para o WhatsApp."
+MSG_SEM_TELEFONE = "O contato não tem telefone."
+MSG_PROVEDOR = "O envio de e-mails não está configurado."
+MSG_SEM_CONTATO = "O contato foi excluído."
+
+
+@dataclass
+class Aviso:
+    """O aviso ao responsável (mensagem pronta ou roteiro), enviado depois do commit."""
+    conta_id: int
+    para: str | None
+    teams: str | None
+    assunto: str
+    paragrafos: list[str]
+    botao: tuple[str, str] | None
+
+
+@dataclass
+class Execucao:
+    envios: list[tuple[int, int]]
+    avisos: list[Aviso]
+
+    def __add__(self, outra: "Execucao") -> "Execucao":
+        return Execucao(self.envios + outra.envios, self.avisos + outra.avisos)
+
+
+NADA = Execucao([], [])
+
+
+def link_whatsapp(telefone: str | None, texto: str | None) -> str | None:
+    cel = celular(telefone)
+    if cel is None or not texto:
+        return None
+    return f"https://wa.me/{cel}?text={quote(texto, safe='')}"
+
+
+def proxima_janela(cfg, agora: datetime) -> datetime:
+    """A próxima abertura da janela de envios (o mesmo dia, se ainda não abriu; os fins de semana ficam de fora com
+    "só dias úteis")."""
+    local = agora.astimezone(relogio.FUSO)
+    for i in range(0, 8):
+        dia = local.date() + timedelta(days=i)
+        if cfg.so_dias_uteis and dia.weekday() >= 5:
+            continue
+        inicio = datetime.combine(dia, cfg.janela_inicio, tzinfo=relogio.FUSO)
+        if i == 0 and local >= inicio:
+            if local.time() < cfg.janela_fim:
+                return local
+            continue
+        return inicio
+    return local + timedelta(days=1)
+
+
+def _url(caminho: str) -> str:
+    return f"{config().FRONTEND_URL.rstrip('/')}{caminho}"
+
+
+def _falhar(d: Decisao, motivo: str) -> Execucao:
+    d.situacao, d.erro, d.executar_em = "falhou", motivo[:500], None
+    d.atualizada_em = relogio.agora()
+    return NADA
+
+
+def concluir(d: Decisao, agora: datetime) -> None:
+    d.situacao, d.erro, d.executar_em = "executada", None, None
+    d.executada_em = agora
+    d.conferir_em = agora + JANELA_RESULTADO
+    d.atualizada_em = agora
+
+
+def _andamento(s: Session, d: Decisao, agora: datetime) -> None:
+    """A ação do detrator começa: "a fazer" → "em andamento"."""
+    a = s.get(Acao, d.acao_id, with_for_update=True) if d.acao_id else None
+    if a is not None and a.situacao == "a_fazer":
+        a.situacao = "em_andamento"
+        a.iniciada_em = a.iniciada_em or agora
+        a.atualizada_em = agora
+
+
+def _telefone_br(telefone: str | None) -> str:
+    d = "".join(ch for ch in telefone or "" if ch.isdigit())
+    if d.startswith("55") and len(d) in (12, 13):
+        d = d[2:]
+    if len(d) == 11:
+        return f"({d[:2]}) {d[2:7]}-{d[7:]}"
+    if len(d) == 10:
+        return f"({d[:2]}) {d[2:6]}-{d[6:]}"
+    return telefone or ""
+
+
+def _aviso(s: Session, d: Decisao, contato: Contato, quem_aceitou_email: str | None) -> Aviso | None:
+    """Mensagem pronta (WhatsApp) ou roteiro (ligação) para o responsável, por e-mail e Teams. None sem responsável,
+    sem e-mail nem Teams, ou quando quem aceitou é o próprio responsável (a tela já mostra o link)."""
+    r = s.get(Responsavel, d.responsavel_id) if d.responsavel_id else None
+    if r is None:
+        return None
+    para = r.email if r.email and provedor_ok() else None
+    if para and quem_aceitou_email and para.lower() == quem_aceitou_email.lower():
+        para = None
+    if not para and not r.teams_webhook:
+        return None
+    empresa = s.scalar(select(Empresa.nome).where(Empresa.id == d.empresa_id)) if d.empresa_id else None
+    alvo = contato.nome + (f" ({empresa})" if empresa else "")
+    quem = d.decidida_por_nome or "O gestor"
+    paragrafos = [f"{quem} aceitou a decisão do Toqqi: {d.titulo}.", f"Por quê: {d.porque}"]
+    if d.canal == "whatsapp":
+        link = link_whatsapp(contato.telefone, d.texto)
+        paragrafos += [f"Mensagem: {d.texto}", "Toque no botão para abrir a conversa no seu WhatsApp com a mensagem "
+                       "pronta. Se quiser, ajuste antes de enviar."]
+        assunto, botao = f"Mensagem pronta para {alvo}", ("Enviar pelo WhatsApp", link) if link else None
+    else:
+        paragrafos += [f"Telefone: {_telefone_br(contato.telefone)}", *(d.texto or "").split("\n")]
+        caminho = f"/planos-de-acao/{d.acao_id}" if d.acao_id else "/decisoes"
+        assunto, botao = f"Ligar para {alvo}", ("Abrir o plano de ação", _url(caminho))
+    return Aviso(d.conta_id, para, r.teams_webhook or None, cortar(assunto, 150), [p for p in paragrafos if p], botao)
+
+
+def executar(s: Session, d: Decisao, agora: datetime, quem_aceitou_email: str | None = None) -> Execucao:
+    """Executa uma decisão que acabou de ser aceita (ou chegou a hora de executar). Na transação de quem chamou;
+    os envios e os avisos saem depois do commit (`despachar`)."""
+    contato = s.get(Contato, d.contato_id) if d.contato_id else None
+    if contato is None:
+        return _falhar(d, MSG_SEM_CONTATO)
+    if d.canal in ("whatsapp", "email"):
+        if not contato.recebe_pesquisas or esta_descadastrado(s, contato.email, contato.telefone):
+            return _falhar(d, MSG_SAIU)
+        if contato_recente(s, contato.id, agora, exceto=d.id):
+            return _falhar(d, MSG_RECENTE)
+    if d.canal == "email":
+        if not contato.email:
+            return _falhar(d, MSG_SEM_EMAIL)
+        if not provedor_ok():
+            return _falhar(d, MSG_PROVEDOR)
+        cfg = obter_envios(s, criar=False)
+        d.situacao = "aceita"
+        if not na_janela(cfg, agora):
+            d.executar_em = proxima_janela(cfg, agora)  # a tarefa manda quando a janela abrir
+            d.atualizada_em = agora
+            return NADA
+        d.executar_em = None
+        e = novo_envio(s, contato, "decisao", "automatico" if d.aceite == "permanente" else "manual",
+                       decisao_id=d.id, usuario_id=d.decidida_por)
+        _andamento(s, d, agora)
+        d.atualizada_em = agora
+        return Execucao([(e.conta_id, e.id)], [])
+    if d.canal == "whatsapp" and celular(contato.telefone) is None:
+        return _falhar(d, MSG_SEM_CELULAR)
+    if d.canal == "ligacao" and not contato.telefone:
+        return _falhar(d, MSG_SEM_TELEFONE)
+    aviso = _aviso(s, d, contato, quem_aceitou_email)
+    concluir(d, agora)
+    _andamento(s, d, agora)
+    return Execucao([], [aviso] if aviso else [])
+
+
+def envio_terminou(s: Session, decisao_id: int, erro: str | None) -> None:
+    """O e-mail da decisão saiu (ou não): chamado pela fila de envios ao gravar o resultado."""
+    d = s.get(Decisao, decisao_id, with_for_update=True)
+    if d is None or d.situacao != "aceita":
+        return
+    if erro:
+        d.situacao, d.erro = "falhou", erro[:500]
+        d.atualizada_em = relogio.agora()
+    else:
+        concluir(d, relogio.agora())
+
+
+def despachar(execucao: Execucao) -> None:
+    """Depois do commit: processa os envios e manda os avisos aos responsáveis. Não levanta exceção."""
+    from toqqi.modulos.envios.processamento import processar_lista
+
+    processar_lista(execucao.envios)
+    for a in execucao.avisos:
+        if a.para:
+            email.enviar(a.para, a.assunto, a.paragrafos, a.botao, conta_id=a.conta_id, tipo="decisao")
+        if a.teams:
+            try:
+                teams.enviar(a.teams, teams.mensagem(a.assunto, a.paragrafos, a.botao))
+            except teams.FalhaTeams as f:
+                log.warning("Decisão não entregue no Teams (conta %s): %s", a.conta_id, f)
+            except Exception:  # noqa: BLE001 - o aviso nunca derruba quem aceitou
+                log.exception("Erro inesperado no aviso da decisão pelo Teams (conta %s).", a.conta_id)
+
+
+# ---- agendadas (aceitas fora da janela) --------------------------------------------------------------
+
+def executar_agendadas() -> int:
+    """Tarefa: as decisões aceitas fora da janela de envios cuja hora chegou. Devolve quantas saíram."""
+    agora = relogio.agora()
+    with modo_sistema() as s:
+        pares = s.execute(select(Decisao.conta_id, Decisao.id).where(
+            Decisao.situacao == "aceita", Decisao.executar_em.is_not(None), Decisao.executar_em <= agora)
+            .order_by(Decisao.executar_em).limit(LOTE)).all()
+    total = 0
+    for conta_id, decisao_id in pares:
+        try:
+            with em_conta(conta_id) as s:
+                if configuracao.obter(s, criar=False).pausado:
+                    continue  # pausado: as aceitas esperam
+                d = s.get(Decisao, decisao_id, with_for_update=True)
+                if d is None or d.situacao != "aceita" or d.executar_em is None:
+                    continue
+                execucao = executar(s, d, relogio.agora())
+            despachar(execucao)
+            total += 1
+        except Exception:  # noqa: BLE001 - uma decisão não derruba as outras
+            log.exception("Decisões: falha ao executar a decisão %s da conta %s", decisao_id, conta_id)
+    return total
+
+
+# ---- expirar --------------------------------------------------------------------------------------------
+
+def expirar() -> int:
+    """Tarefa: as pendentes que passaram do prazo viram 'expiradas' (não decididas). Devolve quantas."""
+    agora = relogio.agora()
+    with modo_sistema() as s:
+        contas = list(s.scalars(select(Decisao.conta_id).where(
+            Decisao.situacao == "pendente", Decisao.expira_em <= agora).distinct()))
+    total = 0
+    for conta_id in contas:
+        with em_conta(conta_id) as s:
+            for d in s.scalars(select(Decisao).where(Decisao.situacao == "pendente", Decisao.expira_em <= agora)
+                               .with_for_update(skip_locked=True)):
+                d.situacao, d.atualizada_em = "expirada", agora
+                if d.ia_reservada_em is None and d.ia_situacao == "pendente":
+                    d.ia_situacao = None
+                total += 1
+    return total
+
+
+# ---- resultado (§6) ---------------------------------------------------------------------------------------
+
+def medir(s: Session, d: Decisao, agora: datetime, tem_notas: bool) -> dict | None:
+    """O resultado da decisão executada, ou None enquanto não fecha."""
+    base = d.executada_em
+    voltou_em = None
+    if d.empresa_id is not None and tem_notas:
+        voltou_em = s.scalar(select(func.min(NotaFiscal.emitida_em)).where(
+            NotaFiscal.empresa_id == d.empresa_id, NotaFiscal.emitida_em > base,
+            NotaFiscal.emitida_em <= base + JANELA_RESULTADO))
+    if voltou_em is None and (d.conferir_em is None or agora < d.conferir_em):
+        return None
+    alvo = []
+    if d.contato_id is not None:
+        alvo.append(Resposta.contato_id == d.contato_id)
+    if d.empresa_id is not None:
+        alvo.append(Resposta.empresa_id == d.empresa_id)
+    nota_depois = s.scalar(select(Resposta.nota).where(
+        or_(*alvo), Resposta.arquivada.is_(False), Resposta.nota.is_not(None), Resposta.id != d.resposta_id,
+        Resposta.data_resposta > base, Resposta.data_resposta <= base + JANELA_NOTA_DEPOIS)
+        .order_by(Resposta.data_resposta, Resposta.id).limit(1)) if alvo else None
+    acao = s.get(Acao, d.acao_id) if d.acao_id else None
+    empresa = s.get(Empresa, d.empresa_id) if d.empresa_id else None
+    return {"voltou": voltou_em is not None, "voltou_em": voltou_em.isoformat() if voltou_em else None,
+            "nota_depois": nota_depois, "acao_concluida": acao is not None and acao.situacao == "concluida",
+            "perdida": empresa is not None and empresa.perdida_em is not None, "sem_compras": not tem_notas}
+
+
+def medir_resultados() -> int:
+    """Tarefa: fecha o resultado das decisões executadas (compra de volta antes dos 60 dias, ou os 60 dias)."""
+    agora = relogio.agora()
+    with modo_sistema() as s:
+        contas = list(s.scalars(select(Decisao.conta_id).where(
+            Decisao.situacao == "executada", Decisao.resultado.is_(None)).distinct()))
+    total = 0
+    for conta_id in contas:
+        try:
+            with em_conta(conta_id) as s:
+                tem_notas = bool(s.scalar(select(
+                    select(NotaFiscal.id).where(NotaFiscal.conta_id == conta_id).exists())))
+                for d in s.scalars(select(Decisao).where(Decisao.situacao == "executada", Decisao.resultado.is_(None))
+                                   .order_by(Decisao.executada_em).limit(LOTE).with_for_update(skip_locked=True)):
+                    resultado = medir(s, d, agora, tem_notas)
+                    if resultado is not None:
+                        d.resultado, d.atualizada_em = resultado, agora
+                        total += 1
+        except Exception:  # noqa: BLE001 - uma conta não derruba as outras
+            log.exception("Decisões: falha ao medir os resultados da conta %s", conta_id)
+    return total

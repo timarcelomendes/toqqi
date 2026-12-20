@@ -108,6 +108,7 @@ class Usuario(Base):
     recebe_resumo_semanal: Mapped[bool] = mapped_column(Boolean, server_default="true")
     recebe_relatorio_mensal: Mapped[bool] = mapped_column(Boolean, server_default="true")
     recebe_alertas: Mapped[bool] = mapped_column(Boolean, server_default="true")
+    recebe_decisoes: Mapped[bool] = mapped_column(Boolean, server_default="true")  # 0036: "Para você decidir"
     # Entrar com o Google: o `sub` da conta do Google ligada na primeira entrada por ela (docs/api-login-google.md)
     google_sub: Mapped[str | None] = mapped_column(Text)
 
@@ -438,6 +439,7 @@ class Envio(Base):
     convite_id: Mapped[int | None] = mapped_column(BigInteger)
     resposta_id: Mapped[int | None] = mapped_column(BigInteger)
     acao_id: Mapped[int | None] = mapped_column(BigInteger)  # tipo 'retorno' (melhoria 4)
+    decisao_id: Mapped[int | None] = mapped_column(BigInteger)  # tipo 'decisao' (0036)
     usuario_id: Mapped[int | None] = mapped_column(BigInteger)
     canal: Mapped[str] = mapped_column(Text)
     tipo: Mapped[str] = mapped_column(Text)
@@ -1044,4 +1046,74 @@ class FeedbackImagem(Base):
     largura: Mapped[int | None] = mapped_column(Integer)
     altura: Mapped[int | None] = mapped_column(Integer)
     nome: Mapped[str | None] = mapped_column(Text)
+    criada_em: Mapped[datetime] = mapped_column(TZ, server_default=AGORA)
+
+
+# ---- 0036: o Toqqi decide, o gestor dá o aceite (docs/api-decisoes.md) ------------------------------------
+
+class Decisao(Base):
+    __tablename__ = "decisoes"
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    conta_id: Mapped[int] = mapped_column(BigInteger, server_default=CONTA_ATUAL)
+    camada: Mapped[str] = mapped_column(Text)  # cliente | semana | gestao
+    tipo: Mapped[str] = mapped_column(Text)  # retorno_detrator
+    acao_id: Mapped[int | None] = mapped_column(BigInteger)
+    resposta_id: Mapped[int | None] = mapped_column(BigInteger)
+    empresa_id: Mapped[int | None] = mapped_column(BigInteger)
+    contato_id: Mapped[int | None] = mapped_column(BigInteger)
+    responsavel_id: Mapped[int | None] = mapped_column(BigInteger)
+    titulo: Mapped[str] = mapped_column(Text)
+    porque: Mapped[str] = mapped_column(Text)
+    dados: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    valor_em_jogo: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    canal: Mapped[str] = mapped_column(Text)  # whatsapp | email | ligacao
+    texto: Mapped[str | None] = mapped_column(Text)
+    assunto: Mapped[str | None] = mapped_column(Text)
+    texto_original: Mapped[str | None] = mapped_column(Text)
+    texto_origem: Mapped[str] = mapped_column(Text, server_default="modelo")  # modelo | ia
+    ia_situacao: Mapped[str | None] = mapped_column(Text)  # pendente | pronta | falhou | limite
+    ia_tentativas: Mapped[int] = mapped_column(SmallInteger, server_default="0")
+    ia_reservada_em: Mapped[datetime | None] = mapped_column(TZ)
+    alternativa: Mapped[str | None] = mapped_column(Text)
+    expira_em: Mapped[datetime] = mapped_column(TZ)
+    situacao: Mapped[str] = mapped_column(Text, server_default="pendente")
+    ajustada: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    aceite: Mapped[str | None] = mapped_column(Text)  # caso_a_caso | permanente
+    decidida_por: Mapped[int | None] = mapped_column(BigInteger)
+    decidida_por_nome: Mapped[str | None] = mapped_column(Text)
+    decidida_em: Mapped[datetime | None] = mapped_column(TZ)
+    motivo_recusa: Mapped[str | None] = mapped_column(Text)
+    motivo_detalhe: Mapped[str | None] = mapped_column(Text)
+    executar_em: Mapped[datetime | None] = mapped_column(TZ)
+    executada_em: Mapped[datetime | None] = mapped_column(TZ)
+    erro: Mapped[str | None] = mapped_column(Text)
+    conferir_em: Mapped[datetime | None] = mapped_column(TZ)
+    resultado: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+    avisada_em: Mapped[datetime | None] = mapped_column(TZ)
+    criada_em: Mapped[datetime] = mapped_column(TZ, server_default=AGORA)
+    atualizada_em: Mapped[datetime] = mapped_column(TZ, server_default=AGORA)
+
+
+class DecisoesConfig(Base):
+    __tablename__ = "decisoes_config"
+    conta_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, server_default=CONTA_ATUAL)
+    pausado: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    niveis: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    delegar: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    permanente_por: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))  # {tipo: {id, nome, em}}
+    valor_caso_a_caso: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    max_por_dia: Mapped[int] = mapped_column(SmallInteger, server_default="20")
+    avisado_em: Mapped[datetime | None] = mapped_column(TZ)
+    atualizado_em: Mapped[datetime] = mapped_column(TZ, server_default=AGORA)
+
+
+class RegraCasa(Base):
+    __tablename__ = "regras_casa"
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    conta_id: Mapped[int] = mapped_column(BigInteger, server_default=CONTA_ATUAL)
+    texto: Mapped[str] = mapped_column(Text)
+    origem: Mapped[str] = mapped_column(Text)  # recusa | ajuste | gestor
+    tipo: Mapped[str | None] = mapped_column(Text)
+    decisao_id: Mapped[int | None] = mapped_column(BigInteger)
+    criada_por: Mapped[int | None] = mapped_column(BigInteger)
     criada_em: Mapped[datetime] = mapped_column(TZ, server_default=AGORA)

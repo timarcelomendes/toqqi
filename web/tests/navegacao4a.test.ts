@@ -34,7 +34,7 @@ describe('menu e rotas da etapa 4a', () => {
 
 describe('menu de 20/12/2026', () => {
   it('o dia a dia primeiro; Contatos, Envios e Formulários em "Clientes e pesquisas"', () => {
-    expect(navegacaoPrincipal.map((i) => i.rotulo)).toEqual(['Início', 'Respostas', 'Planos de ação', 'Crescimento', 'Relatórios'])
+    expect(navegacaoPrincipal.map((i) => i.rotulo)).toEqual(['Início', 'Decisões', 'Respostas', 'Planos de ação', 'Crescimento', 'Relatórios'])
     expect(navegacaoPesquisas.map((i) => i.rotulo)).toEqual(['Contatos', 'Envios', 'Formulários'])
   })
 })

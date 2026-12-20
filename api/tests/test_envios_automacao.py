@@ -325,6 +325,9 @@ def test_rota_interna_de_tarefas(client, monkeypatch):
                                        "notas_valores": {"lidas": 0, "completadas": 0, "removidas": 0}},
                         "ia": {"analisadas": 0, "falharam": 0, "limite": 0,
                                "passos": {"prontas": 0, "falharam": 0, "limite": 0}},  # etapa 5d
+                        "decisoes": {"expiradas": 0, "criadas": 0,  # 0036: o Toqqi decide, o gestor dá o aceite
+                                     "textos": {"prontas": 0, "falharam": 0, "limite": 0}, "permanentes": 0,
+                                     "agendadas": 0, "resultados": 0, "emails": 0},
                         "picos": {"picos": 0, "emails": 0},
                         "resumo": {"contas": 0, "emails": 0},
                         "mensal": {"contas": 0, "emails": 0},  # relatório mensal em PDF

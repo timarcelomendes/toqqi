@@ -1,11 +1,13 @@
 """Tarefas periódicas: `python -m toqqi.tarefas
-[assinaturas|riscos|robo|lembretes|pendentes|webhooks|conectores|ia|picos|resumo|mensal|erros|limpeza|tudo]` (padrão: tudo).
+[assinaturas|riscos|robo|lembretes|pendentes|webhooks|conectores|ia|decisoes|picos|resumo|mensal|erros|limpeza|tudo]`
+(padrão: tudo).
 
 Também disponíveis em POST /api/v1/interno/tarefas (cabeçalho X-Tarefas-Token). Em produção, o Cron Job
 `toqqi-tarefas` do Render roda este comando a cada 15 minutos; cada tarefa decide por conta se é hora de agir.
-`tudo` roda na ordem: assinaturas, riscos, pendentes, robô, lembretes, webhooks, conectores, ia, picos, resumo, mensal,
-erros, limpeza (assinaturas e riscos primeiro, para a liberação dos envios e a pausa das contas Grátis suspeitas já valerem;
-a IA antes dos picos, para eles já usarem as análises novas; a limpeza por último, depois de tudo o que manda e-mails).
+`tudo` roda na ordem: assinaturas, riscos, pendentes, robô, lembretes, webhooks, conectores, ia, decisoes, picos,
+resumo, mensal, erros, limpeza (assinaturas e riscos primeiro, para a liberação dos envios e a pausa das contas Grátis
+suspeitas já valerem; a IA antes dos picos, para eles já usarem as análises novas; a limpeza por último, depois de tudo
+o que manda e-mails).
 
 Plano Grátis (docs/api-plano-gratis.md): a tarefa `riscos` grava a nota de risco de cada conta (`plataforma.risco.
 gravar`: {contas, mudaram, pausadas}); no Grátis, 60 pontos ou mais pausam os envios até a equipe liberar.
@@ -28,6 +30,11 @@ Etapa 5h (aviso de erros):
 - A tarefa `erros` manda aos superadmins o e-mail diário dos erros abertos nas últimas 24 h, a partir das 8h, uma vez por
   dia (`plataforma.erros.aviso_diario`): {erros, emails}, ou null quando pulou.
 
+0036 (docs/api-decisoes.md): a tarefa `decisoes`, depois da `ia` (as decisões já usam os temas novos), expira as
+decisões vencidas, gera as novas, escreve as mensagens pela IA, aceita as de aceite permanente, executa as aceitas fora
+da janela de envios cuja hora chegou, mede os resultados e manda o e-mail "Para você decidir":
+{expiradas, criadas, textos: {prontas, falharam, limite}, permanentes, agendadas, resultados, emails}.
+
 Pela linha de comando, o log da aplicação sai como na API (`core.logs.configurar`: INFO, "INFO:     toqqi - ...").
 """
 import json
@@ -45,13 +52,14 @@ from toqqi.modulos.envios import automacao
 from toqqi.modulos.feedback import servico as feedback
 from toqqi.modulos.ia import servico as ia
 from toqqi.modulos.conectores import servico as conectores
+from toqqi.modulos.decisoes import servico as decisoes
 from toqqi.modulos.integracoes import webhooks
 from toqqi.modulos.plataforma import erros as aviso_erros
 from toqqi.modulos.plataforma import risco
 from toqqi.modulos.relatorios import emails, mensal
 
-TAREFAS = ("assinaturas", "riscos", "robo", "lembretes", "pendentes", "webhooks", "conectores", "ia", "picos", "resumo",
-           "mensal", "erros", "limpeza", "tudo")
+TAREFAS = ("assinaturas", "riscos", "robo", "lembretes", "pendentes", "webhooks", "conectores", "ia", "decisoes",
+           "picos", "resumo", "mensal", "erros", "limpeza", "tudo")
 
 log = logging.getLogger("toqqi.tarefas")
 
@@ -97,6 +105,7 @@ def _passos() -> list[tuple[str, Callable[[], object]]]:
         ("webhooks", lambda: webhooks.entregar_devidas()),
         ("conectores", _conectores),  # a nota de volta ao CRM e os clientes novos do Bling
         ("ia", _ia),
+        ("decisoes", lambda: decisoes.executar_tarefa()),  # 0036: o Toqqi decide, o gestor dá o aceite
         ("picos", lambda: emails.picos()),
         ("resumo", lambda: emails.resumo()),
         ("mensal", lambda: mensal.executar()),  # o relatório do mês em PDF, no dia 1

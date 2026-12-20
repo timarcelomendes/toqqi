@@ -52,6 +52,9 @@ const rotas: RouteRecordRaw[] = [
     meta: { logado: true },
     children: [
       { path: 'inicio', name: 'inicio', component: () => import('@/modulos/inicio/InicioView.vue'), meta: { titulo: 'Início' } },
+      // 0036: o Toqqi decide, o gestor dá o aceite. Sem permissão na rota: quem recebeu a decisão delegada também abre
+      // (a API mostra só o que a pessoa pode ver).
+      { path: 'decisoes', name: 'decisoes', component: () => import('@/modulos/decisoes/DecisoesView.vue'), meta: { titulo: 'Decisões do Toqqi' } },
       { path: 'contatos', name: 'contatos', component: () => import('@/modulos/contatos/ContatosView.vue'), meta: { titulo: 'Contatos', permissao: 'contatos.ver' } },
       { path: 'contatos/importar', name: 'importar', component: () => import('@/modulos/importacao/ImportacaoView.vue'), meta: { titulo: 'Importar planilha', permissao: 'importacao.usar' } },
       { path: 'contatos/empresas/:id', name: 'empresa', component: () => import('@/modulos/contatos/EmpresaView.vue'), meta: { titulo: 'Empresa', permissao: 'contatos.ver' } },
@@ -100,6 +103,7 @@ const rotas: RouteRecordRaw[] = [
         component: () => import('@/modulos/configuracoes/ConfigCrescimentoView.vue'),
         meta: { titulo: 'Configurações de crescimento', algumaPermissao: ['configuracoes.gerenciar', 'crescimento.ver'] },
       },
+      { path: 'configuracoes/decisoes', name: 'config-decisoes', component: () => import('@/modulos/configuracoes/ConfigDecisoesView.vue'), meta: { titulo: 'Toqqi decide', permissao: 'decisoes.aceitar' } },
       { path: 'configuracoes/ia', name: 'config-ia', component: () => import('@/modulos/configuracoes/IaView.vue'), meta: { titulo: 'Inteligência artificial', permissao: 'configuracoes.gerenciar' } },
       // Etapa 5f: exportar todos os dados e a Zona de risco. Só administrador; livre com o aceite pendente (ROTAS_LIVRES).
       { path: 'configuracoes/dados-da-conta', name: 'config-dados', component: () => import('@/modulos/configuracoes/DadosContaView.vue'), meta: { titulo: 'Dados da conta', admin: true } },

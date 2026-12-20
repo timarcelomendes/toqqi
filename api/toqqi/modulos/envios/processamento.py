@@ -33,7 +33,19 @@ from toqqi.core.db import em_conta
 from toqqi.core.email import FalhaEnvio, Mensagem, enviar_mensagem
 from toqqi.core.ia import sem_controle
 from toqqi.core.segredos import decifrar
-from toqqi.modelos import Acao, ConfigEnvios, Conta, Contato, Convite, Empresa, Envio, Formulario, Resposta, WhatsappConta
+from toqqi.modelos import (
+    Acao,
+    ConfigEnvios,
+    Conta,
+    Contato,
+    Convite,
+    Decisao,
+    Empresa,
+    Envio,
+    Formulario,
+    Resposta,
+    WhatsappConta,
+)
 from toqqi.modulos.assinatura import gratis
 from toqqi.modulos.envios import mensagens
 from toqqi.modulos.envios.configuracao import obter, provedor_ok, visual
@@ -144,6 +156,12 @@ def _montar(s: Session, e: Envio) -> Mensagem | MensagemWhatsapp:
         if a is None or not a.retorno_texto:
             raise NaoEnviar("O plano de ação foi excluído antes do envio.")
         return mensagens.email_retorno(texto=a.retorno_texto, v=v, visual=visual(s, cfg, e.conta_id, None), **comum)
+    if e.tipo == "decisao":  # 0036: a mensagem que o Toqqi decidiu e o gestor aceitou
+        d = s.get(Decisao, e.decisao_id) if e.decisao_id else None
+        if d is None or not d.texto:
+            raise NaoEnviar("A decisão foi excluída antes do envio.")
+        return mensagens.email_decisao(texto=d.texto, assunto=d.assunto, visual=visual(s, cfg, e.conta_id, None),
+                                       **comum)
     if e.tipo == "agradecimento":
         r = s.get(Resposta, e.resposta_id) if e.resposta_id else None
         if r is None or r.grupo is None:
@@ -211,6 +229,10 @@ def falha_whatsapp(s: Session, e: Envio, erro_da_conta: bool = False) -> Pares:
 def _gravar_resultado(s: Session, e: Envio, erro: str | None, wamid: str | None = None,
                       erro_da_conta: bool = False) -> Pares:
     """Grava o resultado; devolve envios novos a processar (e-mail de reserva de um WhatsApp que falhou)."""
+    if e.tipo == "decisao" and e.decisao_id:  # 0036: a decisão fica executada (ou falhou) junto com o e-mail
+        from toqqi.modulos.decisoes.execucao import envio_terminou
+
+        envio_terminou(s, e.decisao_id, erro)
     if erro:
         e.situacao, e.erro = "erro", erro
         if e.canal == "whatsapp":

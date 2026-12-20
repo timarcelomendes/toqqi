@@ -21,8 +21,8 @@ from toqqi.core.auditoria import GRUPO_DO_EVENTO, GRUPOS, ROTULOS, grupo_de
 def test_todo_evento_em_um_grupo_so():
     assert set(GRUPO_DO_EVENTO) == set(ROTULOS)
     assert set(GRUPO_DO_EVENTO.values()) == set(GRUPOS)
-    assert list(GRUPOS) == ["acesso", "equipe", "configuracoes", "envios", "dados", "exclusoes", "integracoes",
-                            "assinatura"]
+    assert list(GRUPOS) == ["acesso", "equipe", "configuracoes", "envios", "dados", "decisoes", "exclusoes",
+                            "integracoes", "assinatura"]
     esperado = {
         "login_ok": "acesso", "login_falhou": "acesso", "cadastro_conta": "acesso", "senha_alterada": "acesso",
         "sessao_encerrada": "acesso", "seguranca_alterada": "acesso", "termos_revogados": "acesso",
@@ -38,6 +38,8 @@ def test_todo_evento_em_um_grupo_so():
         "webhook_criado": "integracoes", "whatsapp_conectado": "integracoes", "conta_excluida": "assinatura",
         "conta_excluida_automatica": "assinatura", "exclusao_automatica": "assinatura",
         "exclusao_avisada": "assinatura", "pagamento_vencido": "assinatura", "teste_estendido": "assinatura",
+        "decisao_aceita": "decisoes", "decisao_recusada": "decisoes", "regra_casa_removida": "decisoes",
+        "config_decisoes": "configuracoes",
     }
     assert {e: grupo_de(e) for e in esperado} == esperado
 

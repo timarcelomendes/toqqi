@@ -1,6 +1,7 @@
 import type { Component } from 'vue'
 import {
   BarChart3,
+  Scale,
   CircleQuestionMark,
   ClipboardList,
   CreditCard,
@@ -32,7 +33,7 @@ export interface ItemNavegacao {
   emBreve?: boolean
   /** Número ao lado do item (ex.: pedidos de acesso esperando aprovação, em Equipe; feedbacks que pedem atenção, em
    *  Plataforma). */
-  contador?: 'pedidosAcesso' | 'feedbackPlataforma'
+  contador?: 'pedidosAcesso' | 'feedbackPlataforma' | 'decisoes'
 }
 
 /**
@@ -42,6 +43,8 @@ export interface ItemNavegacao {
  */
 export const navegacaoPrincipal: ItemNavegacao[] = [
   { rotulo: 'Início', para: '/inicio', icone: Home },
+  // 0036: as decisões do Toqqi que esperam o aceite (o número ao lado)
+  { rotulo: 'Decisões', para: '/decisoes', icone: Scale, permissao: 'decisoes.aceitar', contador: 'decisoes' },
   { rotulo: 'Respostas', para: '/respostas', icone: MessageSquareText, permissao: 'respostas.ver' },
   { rotulo: 'Planos de ação', para: '/planos-de-acao', icone: ClipboardList, permissao: 'acoes.ver' },
   // Etapa 5c: indicações dos promotores e oportunidades de oferta.

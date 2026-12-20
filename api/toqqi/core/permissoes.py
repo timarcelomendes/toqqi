@@ -21,6 +21,8 @@ CATALOGO: list[tuple[str, str, str]] = [
     ("acoes.ver", "Ver planos de ação", "Planos de ação"),
     ("acoes.tratar", "Tratar planos de ação", "Planos de ação"),
     ("acoes.excluir", "Excluir planos de ação", "Planos de ação"),
+    # 0036: o Toqqi decide, o gestor dá o aceite (docs/api-decisoes.md)
+    ("decisoes.aceitar", "Aceitar as decisões do Toqqi", "Decisões do Toqqi"),
     ("crescimento.ver", "Ver indicações e oportunidades", "Crescimento"),
     ("crescimento.tratar", "Tratar indicações e registrar ofertas", "Crescimento"),
     ("relatorios.ver", "Ver relatórios", "Relatórios"),

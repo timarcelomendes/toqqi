@@ -1,0 +1,579 @@
+"""Decisões do Toqqi pela tela (docs/api-decisoes.md §2 e §7): a lista para decidir e a das tomadas, aceitar (como o
+Toqqi decidiu ou ajustando), recusar com o motivo, a configuração (níveis, delegação, limites, pausa), as Regras da
+casa e o Boletim do decisor. Também o aceite permanente e o e-mail "Para você decidir", na tarefa `decisoes`.
+
+Quem vê e quem aceita: com `decisoes.aceitar` (o administrador tem todas; o gestor ganha por padrão), todas as
+decisões da conta. Sem ela, só as dos tipos que o gestor delegou ao responsável, quando a pessoa é o responsável da
+empresa (o e-mail do usuário é o do responsável) e pode tratar planos de ação (`acoes.tratar`).
+"""
+import logging
+import statistics
+import time as relogio_real
+from collections import Counter
+from datetime import date, datetime, timedelta
+from decimal import Decimal
+
+from sqlalchemy import and_, false, func, or_, select, update
+from sqlalchemy.orm import Session
+
+from toqqi.core import email, relogio
+from toqqi.core.auditoria import registrar
+from toqqi.core.config import config
+from toqqi.core.db import em_conta, modo_sistema
+from toqqi.core.deps import Contexto
+from toqqi.core.email import Link
+from toqqi.core.errors import AppError, nao_encontrado
+from toqqi.core.filtros import entre_datas
+from toqqi.core.paginacao import Pagina
+from toqqi.modelos import Conta, Contato, Decisao, Empresa, RegraCasa, Responsavel, Usuario
+from toqqi.modulos.assinatura.regras import liberada
+from toqqi.modulos.decisoes import configuracao, execucao, geracao
+from toqqi.modulos.decisoes.regras import (
+    AVISO_A_CADA,
+    AVISO_ATE,
+    AVISO_DAS,
+    CAMADAS,
+    CANAIS,
+    MAX_REGRAS,
+    MAX_TEXTO,
+    MIN_PARA_PERMANENTE,
+    MOTIVOS,
+    NIVEIS,
+    ROTULOS_NIVEL,
+    TIPOS,
+    delegado,
+    nivel,
+    texto_pede_caso_a_caso,
+)
+from toqqi.modulos.envios.configuracao import provedor_ok
+
+log = logging.getLogger("toqqi.decisoes")
+
+PERMISSAO = "decisoes.aceitar"
+MAX_PROXIMAS = 3
+MAX_LISTA_EMAIL = 5
+MIN_TEXTO = 10
+DIAS_BOLETIM = 90
+MSG_EXPIRADA = "Esta decisão expirou: o prazo para decidir acabou."
+MSG_DECIDIDA = "Esta decisão já foi decidida."
+MSG_SEM_PERMISSAO = "Seu perfil não pode aceitar esta decisão."
+TOMADAS = ("aceita", "recusada", "expirada", "executada", "falhou")
+
+
+# ---- quem vê, quem aceita -------------------------------------------------------------------------------------------
+
+def _decide_tudo(ctx: Contexto) -> bool:
+    return PERMISSAO in ctx.permissoes
+
+
+def _escopo(ctx: Contexto, cfg):
+    """A condição das decisões que a pessoa vê (pede a junção com Responsavel); None = todas."""
+    if _decide_tudo(ctx):
+        return None
+    tipos = [t for t in TIPOS if delegado(cfg, t)]
+    if not tipos or "acoes.tratar" not in ctx.permissoes:
+        return false()
+    return and_(Decisao.tipo.in_(tipos), Responsavel.email == ctx.email)
+
+
+def _pode_aceitar(ctx: Contexto, d: Decisao, cfg, email_responsavel: str | None) -> bool:
+    if _decide_tudo(ctx):
+        return True
+    return (delegado(cfg, d.tipo) and "acoes.tratar" in ctx.permissoes and bool(email_responsavel)
+            and email_responsavel.lower() == ctx.email.lower())
+
+
+# ---- formato --------------------------------------------------------------------------------------------------------
+
+def _consulta():
+    return (select(Decisao, Empresa.nome.label("empresa_nome"), Contato.nome.label("contato_nome"),
+                   Contato.telefone.label("contato_telefone"), Contato.email.label("contato_email"),
+                   Responsavel.nome.label("responsavel_nome"), Responsavel.email.label("responsavel_email"),
+                   Responsavel.teams_webhook.label("responsavel_teams"))
+            .select_from(Decisao)
+            .outerjoin(Empresa, Empresa.id == Decisao.empresa_id)
+            .outerjoin(Contato, Contato.id == Decisao.contato_id)
+            .outerjoin(Responsavel, Responsavel.id == Decisao.responsavel_id))
+
+
+def _ref(id_, nome):
+    return {"id": id_, "nome": nome} if id_ is not None else None
+
+
+def item_json(s: Session, x, ctx: Contexto, cfg, agora: datetime) -> dict:
+    d: Decisao = x.Decisao
+    pendente = d.situacao == "pendente" and d.expira_em > agora
+    contato = s.get(Contato, d.contato_id) if pendente and d.contato_id else None
+    canais = geracao.canais_possiveis(s, contato) if pendente else []
+    return {
+        "id": d.id, "camada": d.camada, "camada_rotulo": CAMADAS[d.camada], "tipo": d.tipo,
+        "tipo_rotulo": TIPOS[d.tipo]["rotulo"], "titulo": d.titulo, "porque": d.porque, "dados": d.dados,
+        "valor_em_jogo": d.valor_em_jogo, "canal": d.canal, "canal_rotulo": CANAIS[d.canal],
+        "canais": [{"valor": c, "rotulo": CANAIS[c]} for c in canais],
+        "texto": d.texto, "assunto": d.assunto, "texto_origem": d.texto_origem,
+        "escrevendo": d.ia_situacao == "pendente" and pendente,
+        "alternativa": d.alternativa, "expira_em": d.expira_em,
+        "situacao": "expirada" if d.situacao == "pendente" and not pendente else d.situacao,
+        "ajustada": d.ajustada, "aceite": d.aceite, "decidida_por": d.decidida_por_nome, "decidida_em": d.decidida_em,
+        "motivo_recusa": d.motivo_recusa, "motivo_rotulo": MOTIVOS.get(d.motivo_recusa) if d.motivo_recusa else None,
+        "motivo_detalhe": d.motivo_detalhe, "executar_em": d.executar_em, "executada_em": d.executada_em,
+        "erro": d.erro, "resultado": d.resultado, "criada_em": d.criada_em,
+        "acao_id": d.acao_id, "resposta_id": d.resposta_id,
+        "empresa": _ref(d.empresa_id, x.empresa_nome),
+        "contato": ({"id": d.contato_id, "nome": x.contato_nome,
+                     "telefone": x.contato_telefone if d.canal in ("whatsapp", "ligacao") else None}
+                    if d.contato_id else None),
+        "responsavel": ({"id": d.responsavel_id, "nome": x.responsavel_nome, "tem_email": bool(x.responsavel_email),
+                         "tem_teams": bool(x.responsavel_teams)} if d.responsavel_id else None),
+        "link_whatsapp": (execucao.link_whatsapp(x.contato_telefone, d.texto)
+                          if d.canal == "whatsapp" and d.situacao == "executada" else None),
+        "pede_caso_a_caso": texto_pede_caso_a_caso(d.texto, d.assunto) if pendente else False,
+        "pode_aceitar": pendente and _pode_aceitar(ctx, d, cfg, x.responsavel_email),
+    }
+
+
+def _uma(s: Session, ctx: Contexto, decisao_id: int, cfg) -> dict:
+    x = s.execute(_consulta().where(Decisao.id == decisao_id).execution_options(populate_existing=True)).one_or_none()
+    if x is None:
+        raise nao_encontrado("Decisão não encontrada.")
+    return item_json(s, x, ctx, cfg, relogio.agora())
+
+
+def _vistas(ctx: Contexto, cfg) -> list:
+    escopo = _escopo(ctx, cfg)
+    return [Decisao.conta_id == ctx.conta_id] + ([escopo] if escopo is not None else [])
+
+
+def _pendentes(agora: datetime) -> list:
+    return [Decisao.situacao == "pendente", Decisao.expira_em > agora]
+
+
+def _resumo(s: Session, ctx: Contexto, cfg, agora: datetime) -> dict:
+    conds = _vistas(ctx, cfg) + _pendentes(agora)
+    n, valor = s.execute(_consulta().with_only_columns(func.count(), func.coalesce(func.sum(Decisao.valor_em_jogo), 0))
+                         .where(*conds)).one()
+    return {"pendentes": n, "valor_em_jogo": Decimal(valor), "pausado": cfg.pausado,
+            "pode_configurar": _decide_tudo(ctx)}
+
+
+# ---- lista, resumo, uma ---------------------------------------------------------------------------------------------
+
+def listar(ctx: Contexto, aba: str, pg: Pagina) -> dict:
+    agora = relogio.agora()
+    with em_conta(ctx.conta_id) as s:
+        cfg = configuracao.obter(s, criar=False)
+        conds = _vistas(ctx, cfg)
+        if aba == "pendentes":
+            conds += _pendentes(agora)
+            ordem = [Decisao.valor_em_jogo.desc().nulls_last(), Decisao.expira_em, Decisao.id]
+        else:
+            conds.append(or_(Decisao.situacao.in_(TOMADAS), Decisao.expira_em <= agora))
+            ordem = [func.coalesce(Decisao.decidida_em, Decisao.atualizada_em).desc(), Decisao.id.desc()]
+        total = s.scalar(_consulta().with_only_columns(func.count()).where(*conds))
+        linhas = s.execute(_consulta().where(*conds).order_by(*ordem).limit(pg.por_pagina).offset(pg.offset)).all()
+        return {**pg.resultado([item_json(s, x, ctx, cfg, agora) for x in linhas], total),
+                "resumo": _resumo(s, ctx, cfg, agora)}
+
+
+def resumo(ctx: Contexto) -> dict:
+    """O cartão "Para você decidir" do Início e o número do menu: quantas, o valor em jogo e as 3 de maior valor."""
+    agora = relogio.agora()
+    with em_conta(ctx.conta_id) as s:
+        cfg = configuracao.obter(s, criar=False)
+        base = _resumo(s, ctx, cfg, agora)
+        linhas = s.execute(_consulta().where(*_vistas(ctx, cfg), *_pendentes(agora))
+                           .order_by(Decisao.valor_em_jogo.desc().nulls_last(), Decisao.expira_em, Decisao.id)
+                           .limit(MAX_PROXIMAS)).all() if base["pendentes"] else []
+        return {**base, "proximas": [item_json(s, x, ctx, cfg, agora) for x in linhas]}
+
+
+def obter(ctx: Contexto, decisao_id: int) -> dict:
+    with em_conta(ctx.conta_id) as s:
+        cfg = configuracao.obter(s, criar=False)
+        x = s.execute(_consulta().where(Decisao.id == decisao_id, *_vistas(ctx, cfg))).one_or_none()
+        if x is None:
+            raise nao_encontrado("Decisão não encontrada.")
+        return item_json(s, x, ctx, cfg, relogio.agora())
+
+
+# ---- aceitar e recusar ----------------------------------------------------------------------------------------------
+
+def _decisao_para_decidir(s: Session, ctx: Contexto, decisao_id: int, cfg) -> Decisao:
+    d = s.get(Decisao, decisao_id, with_for_update=True)
+    if d is None:
+        raise nao_encontrado("Decisão não encontrada.")
+    email_resp = (s.scalar(select(Responsavel.email).where(Responsavel.id == d.responsavel_id))
+                  if d.responsavel_id else None)
+    if not _pode_aceitar(ctx, d, cfg, email_resp):
+        if not _decide_tudo(ctx) and not (delegado(cfg, d.tipo) and email_resp
+                                          and email_resp.lower() == ctx.email.lower()):
+            raise nao_encontrado("Decisão não encontrada.")  # nem vê
+        raise AppError(403, "sem_permissao", MSG_SEM_PERMISSAO)
+    if d.situacao != "pendente":
+        raise AppError(409, "ja_decidida", MSG_DECIDIDA)
+    if d.expira_em <= relogio.agora():
+        raise AppError(409, "expirada", MSG_EXPIRADA)
+    return d
+
+
+def _regra(s: Session, ctx: Contexto, texto: str | None, origem: str, d: Decisao | None) -> None:
+    if not texto:
+        return
+    if (s.scalar(select(func.count()).select_from(RegraCasa)) or 0) >= MAX_REGRAS:
+        raise AppError(422, "dados_invalidos", "Confira os campos destacados.",
+                       {"regra": f"A conta já tem {MAX_REGRAS} regras da casa. Apague uma antes de guardar outra."})
+    s.add(RegraCasa(texto=texto, origem=origem, tipo=d.tipo if d else None, decisao_id=d.id if d else None,
+                    criada_por=ctx.usuario_id, criada_em=relogio.agora()))
+    s.flush()
+    registrar(s, "regra_casa_criada", "info", {"origem": origem, "decisao": d.id if d else None},
+              usuario_id=ctx.usuario_id)
+
+
+def _invalido(campo: str, mensagem: str) -> AppError:
+    return AppError(422, "dados_invalidos", "Confira os campos destacados.", {campo: mensagem})
+
+
+def aceitar(ctx: Contexto, decisao_id: int, dados) -> tuple[dict, execucao.Execucao]:
+    """Aceita como o Toqqi decidiu ou com os ajustes (mensagem, assunto, canal). Devolve a decisão e o que sai depois
+    do commit."""
+    with em_conta(ctx.conta_id) as s:
+        cfg = configuracao.obter(s, criar=False)
+        d = _decisao_para_decidir(s, ctx, decisao_id, cfg)
+        agora = relogio.agora()
+        contato = s.get(Contato, d.contato_id) if d.contato_id else None
+        canal = dados.canal or d.canal
+        if canal != d.canal and canal not in geracao.canais_possiveis(s, contato):
+            raise _invalido("canal", "Este canal não serve para este contato.")
+        texto = (dados.texto or "").strip()
+        conta = s.get(Conta, ctx.conta_id)
+        responsavel = s.get(Responsavel, d.responsavel_id) if d.responsavel_id else None
+        empresa = s.get(Empresa, d.empresa_id) if d.empresa_id else None
+        if not texto:
+            if canal == d.canal:
+                texto = d.texto or ""
+            else:  # trocou de canal sem escrever: o modelo do canal novo
+                modelo, _ = geracao.modelo_mensagem(canal, responsavel is not None)
+                texto = geracao.montar_texto(modelo, geracao.valores(conta.nome, contato, responsavel, empresa))
+        if canal in ("whatsapp", "email") and len(texto) < MIN_TEXTO:
+            raise _invalido("texto", "Escreva a mensagem (pelo menos uma frase).")
+        if len(texto) > MAX_TEXTO:
+            raise _invalido("texto", f"Use no máximo {MAX_TEXTO} caracteres.")
+        assunto = d.assunto
+        if canal == "email":
+            assunto = (dados.assunto or "").strip() or d.assunto or "Sobre a sua avaliação"
+        ajustada = texto != (d.texto or "") or canal != d.canal or (canal == "email" and assunto != d.assunto)
+        if canal != d.canal:
+            d.titulo = geracao._titulo(canal, responsavel, contato, empresa) if contato else d.titulo
+        d.canal, d.texto, d.assunto = canal, texto, assunto
+        d.ajustada, d.aceite = ajustada, "caso_a_caso"
+        d.decidida_por, d.decidida_por_nome, d.decidida_em = ctx.usuario_id, ctx.usuario.get("nome"), agora
+        d.ia_situacao = None if d.ia_situacao == "pendente" else d.ia_situacao
+        d.atualizada_em = agora
+        _regra(s, ctx, dados.regra, "ajuste", d)
+        execucao_ = execucao.executar(s, d, agora, ctx.email)
+        registrar(s, "decisao_aceita", "sucesso",
+                  {"decisao": d.id, "tipo": d.tipo, "canal": d.canal, "ajustada": ajustada, "aceite": "caso_a_caso",
+                   "situacao": d.situacao}, usuario_id=ctx.usuario_id)
+        s.flush()
+        return _uma(s, ctx, d.id, cfg), execucao_
+
+
+def recusar(ctx: Contexto, decisao_id: int, dados) -> dict:
+    with em_conta(ctx.conta_id) as s:
+        cfg = configuracao.obter(s, criar=False)
+        d = _decisao_para_decidir(s, ctx, decisao_id, cfg)
+        agora = relogio.agora()
+        d.situacao, d.motivo_recusa, d.motivo_detalhe = "recusada", dados.motivo, dados.detalhe
+        d.decidida_por, d.decidida_por_nome, d.decidida_em = ctx.usuario_id, ctx.usuario.get("nome"), agora
+        d.ia_situacao = None if d.ia_situacao == "pendente" else d.ia_situacao
+        d.atualizada_em = agora
+        _regra(s, ctx, dados.regra, "recusa", d)
+        registrar(s, "decisao_recusada", "info", {"decisao": d.id, "tipo": d.tipo, "motivo": dados.motivo},
+                  usuario_id=ctx.usuario_id)
+        s.flush()
+        return _uma(s, ctx, d.id, cfg)
+
+
+# ---- configuração e Regras da casa ----------------------------------------------------------------------------------
+
+def _regras_json(s: Session) -> list[dict]:
+    linhas = s.execute(select(RegraCasa, Usuario.nome).outerjoin(Usuario, Usuario.id == RegraCasa.criada_por)
+                       .order_by(RegraCasa.criada_em, RegraCasa.id)).all()
+    return [{"id": r.id, "texto": r.texto, "origem": r.origem, "tipo": r.tipo, "decisao_id": r.decisao_id,
+             "criada_em": r.criada_em, "criada_por": nome} for r, nome in linhas]
+
+
+def config_json(s: Session, cfg) -> dict:
+    sem_ajuste = dict(s.execute(select(Decisao.tipo, func.count()).where(
+        Decisao.aceite == "caso_a_caso", Decisao.ajustada.is_(False), Decisao.situacao.in_(("aceita", "executada")))
+        .group_by(Decisao.tipo)).all())
+    tipos = []
+    for tipo, info in TIPOS.items():
+        n = sem_ajuste.get(tipo, 0)
+        nv = nivel(cfg, tipo)
+        tipos.append({"tipo": tipo, "rotulo": info["rotulo"], "descricao": info["descricao"], "camada": info["camada"],
+                      "nivel": nv, "delegar": delegado(cfg, tipo),
+                      "permanente_por": (cfg.permanente_por or {}).get(tipo) if nv == "permanente" else None,
+                      "aceitas_sem_ajuste": n, "sugerir_permanente": nv == "caso_a_caso" and n >= MIN_PARA_PERMANENTE})
+    return {"pausado": cfg.pausado, "valor_caso_a_caso": cfg.valor_caso_a_caso, "max_por_dia": cfg.max_por_dia,
+            "tipos": tipos, "niveis": [{"valor": v, "rotulo": ROTULOS_NIVEL[v]} for v in NIVEIS],
+            "motivos": [{"valor": k, "rotulo": r} for k, r in MOTIVOS.items()],
+            "min_para_permanente": MIN_PARA_PERMANENTE, "regras": _regras_json(s), "max_regras": MAX_REGRAS}
+
+
+def ver_config(ctx: Contexto) -> dict:
+    with em_conta(ctx.conta_id) as s:
+        return config_json(s, configuracao.obter(s, criar=False))
+
+
+def salvar_config(ctx: Contexto, dados) -> dict:
+    campos = dados.model_fields_set
+    with em_conta(ctx.conta_id) as s:
+        cfg = configuracao.obter(s, travar=True)
+        antes = config_json(s, cfg)
+        if "pausado" in campos and dados.pausado is not None:
+            cfg.pausado = dados.pausado
+        if "valor_caso_a_caso" in campos:
+            cfg.valor_caso_a_caso = dados.valor_caso_a_caso
+        if "max_por_dia" in campos and dados.max_por_dia is not None:
+            cfg.max_por_dia = dados.max_por_dia
+        niveis, delegar, permanente = dict(cfg.niveis or {}), dict(cfg.delegar or {}), dict(cfg.permanente_por or {})
+        for tipo, t in (dados.tipos or {}).items():
+            if t.nivel is not None:
+                if t.nivel == "permanente" and nivel(cfg, tipo) != "permanente":
+                    permanente[tipo] = {"id": ctx.usuario_id, "nome": ctx.usuario.get("nome"),
+                                        "em": relogio.agora().isoformat()}
+                elif t.nivel != "permanente":
+                    permanente.pop(tipo, None)
+                niveis[tipo] = t.nivel
+            if t.delegar is not None:
+                delegar[tipo] = t.delegar
+        cfg.niveis, cfg.delegar, cfg.permanente_por = niveis, delegar, permanente
+        cfg.atualizado_em = relogio.agora()
+        s.flush()
+        depois = config_json(s, cfg)
+        mudou = sorted(c for c in ("pausado", "valor_caso_a_caso", "max_por_dia") if depois[c] != antes[c])
+        mudou += [f"{t['tipo']}.{k}" for t, a in zip(depois["tipos"], antes["tipos"], strict=True)
+                  for k in ("nivel", "delegar") if t[k] != a[k]]
+        if mudou:
+            registrar(s, "config_decisoes", "atencao" if any(m.endswith(".nivel") for m in mudou) else "info",
+                      {"campos": mudou, "niveis": {t["tipo"]: t["nivel"] for t in depois["tipos"]}},
+                      usuario_id=ctx.usuario_id)
+        return depois
+
+
+def criar_regra(ctx: Contexto, dados) -> dict:
+    with em_conta(ctx.conta_id) as s:
+        if (s.scalar(select(func.count()).select_from(RegraCasa)) or 0) >= MAX_REGRAS:
+            raise _invalido("texto", f"A conta já tem {MAX_REGRAS} regras da casa. Apague uma antes de criar outra.")
+        s.add(RegraCasa(texto=dados.texto, origem="gestor", tipo=dados.tipo, criada_por=ctx.usuario_id,
+                        criada_em=relogio.agora()))
+        s.flush()
+        registrar(s, "regra_casa_criada", "info", {"origem": "gestor"}, usuario_id=ctx.usuario_id)
+        return {"regras": _regras_json(s)}
+
+
+def remover_regra(ctx: Contexto, regra_id: int) -> dict:
+    with em_conta(ctx.conta_id) as s:
+        r = s.get(RegraCasa, regra_id)
+        if r is None:
+            raise nao_encontrado("Regra não encontrada.")
+        s.delete(r)
+        s.flush()
+        registrar(s, "regra_casa_removida", "info", {"origem": r.origem}, usuario_id=ctx.usuario_id)
+        return {"regras": _regras_json(s)}
+
+
+# ---- Boletim do decisor ---------------------------------------------------------------------------------------------
+
+def _contagens(linhas: list) -> dict:
+    situacoes = Counter(x.situacao for x in linhas)
+    decididas = [x for x in linhas if x.decidida_em is not None and x.aceite == "caso_a_caso"]
+    horas = [(x.decidida_em - x.criada_em).total_seconds() / 3600 for x in decididas]
+    aceitas = [x for x in linhas if x.aceite is not None]
+    fechados = [x for x in linhas if x.resultado]
+    recuperados = [x for x in fechados if x.resultado.get("voltou") and not x.resultado.get("perdida")]
+    return {
+        "total": len(linhas),
+        "pendentes": situacoes["pendente"],
+        "aceitas": len(aceitas),
+        "aceitas_permanente": sum(x.aceite == "permanente" for x in aceitas),
+        "ajustadas": sum(x.ajustada for x in aceitas),
+        "recusadas": situacoes["recusada"],
+        "motivos": dict(Counter(x.motivo_recusa for x in linhas if x.motivo_recusa)),
+        "expiradas": situacoes["expirada"],
+        "executadas": situacoes["executada"],
+        "falharam": situacoes["falhou"],
+        "horas_ate_decidir": round(statistics.median(horas), 1) if horas else None,
+        "resultados": {
+            "fechados": len(fechados),
+            "em_aberto": sum(x.situacao == "executada" and not x.resultado for x in linhas),
+            "voltaram": sum(bool(x.resultado.get("voltou")) for x in fechados),
+            "recuperados": len(recuperados),
+            "valor_recuperado": sum((Decimal(x.valor_em_jogo or 0) for x in recuperados), Decimal(0)),
+            "sem_compras": sum(bool(x.resultado.get("sem_compras")) for x in fechados),
+        },
+    }
+
+
+def boletim(ctx: Contexto, de: date | None, ate: date | None) -> dict:
+    hoje = relogio.hoje()
+    ate = ate or hoje
+    de = de or (ate - timedelta(days=DIAS_BOLETIM - 1))
+    with em_conta(ctx.conta_id) as s:
+        linhas = s.execute(select(Decisao.tipo, Decisao.situacao, Decisao.aceite, Decisao.ajustada,
+                                  Decisao.motivo_recusa, Decisao.criada_em, Decisao.decidida_em,
+                                  Decisao.valor_em_jogo, Decisao.resultado)
+                           .where(*entre_datas(Decisao.criada_em, de, ate))).all()
+    por_tipo = []
+    for tipo, info in TIPOS.items():
+        do_tipo = [x for x in linhas if x.tipo == tipo]
+        por_tipo.append({"tipo": tipo, "rotulo": info["rotulo"], **_contagens(do_tipo)})
+    return {"de": de, "ate": ate, **_contagens(linhas), "por_tipo": por_tipo,
+            "motivos_rotulos": MOTIVOS}
+
+
+# ---- aceite permanente (tarefa) -------------------------------------------------------------------------------------
+
+def aceitar_permanentes() -> int:
+    """Tarefa: as pendentes dos tipos com aceite permanente, com a mensagem pronta (a IA não está escrevendo), dentro do
+    valor do aceite caso a caso e sem promessa no texto (desconto, prazo, reembolso…: essas esperam o gestor)."""
+    agora = relogio.agora()
+    with modo_sistema() as s:
+        contas = list(s.scalars(select(Decisao.conta_id).where(
+            Decisao.situacao == "pendente", Decisao.expira_em > agora).distinct()))
+    total = 0
+    for conta_id in contas:
+        try:
+            execucoes = []
+            with em_conta(conta_id) as s:
+                cfg = configuracao.obter(s, criar=False)
+                tipos = [t for t in TIPOS if nivel(cfg, t) == "permanente"]
+                if cfg.pausado or not tipos:
+                    continue
+                for d in s.scalars(select(Decisao).where(
+                        Decisao.situacao == "pendente", Decisao.expira_em > agora, Decisao.tipo.in_(tipos),
+                        or_(Decisao.ia_situacao.is_(None), Decisao.ia_situacao != "pendente"))
+                        .order_by(Decisao.criada_em, Decisao.id).with_for_update(skip_locked=True)):
+                    if cfg.valor_caso_a_caso is not None and (d.valor_em_jogo or 0) > cfg.valor_caso_a_caso:
+                        continue
+                    if texto_pede_caso_a_caso(d.texto, d.assunto):
+                        continue
+                    por = (cfg.permanente_por or {}).get(d.tipo) or {}
+                    d.aceite, d.ajustada = "permanente", False
+                    d.decidida_por, d.decidida_em = por.get("id"), agora
+                    d.decidida_por_nome = f"{por.get('nome') or 'O gestor'} (aceite permanente)"
+                    d.atualizada_em = agora
+                    execucoes.append(execucao.executar(s, d, agora))
+                    registrar(s, "decisao_aceita", "sucesso",
+                              {"decisao": d.id, "tipo": d.tipo, "canal": d.canal, "ajustada": False,
+                               "aceite": "permanente", "situacao": d.situacao})
+                    total += 1
+            for e in execucoes:
+                execucao.despachar(e)
+        except Exception:  # noqa: BLE001 - uma conta não derruba as outras
+            log.exception("Decisões: falha no aceite permanente da conta %s", conta_id)
+    return total
+
+
+# ---- e-mail "Para você decidir" (tarefa) ----------------------------------------------------------------------------
+
+def _url(caminho: str) -> str:
+    return f"{config().FRONTEND_URL.rstrip('/')}{caminho}"
+
+
+def _reais(v) -> str:
+    return "R$ " + f"{Decimal(v or 0):,.0f}".replace(",", ".")
+
+
+def _linha_email(x) -> str:
+    valor = f"{_reais(x.valor_em_jogo)}/mês" if x.valor_em_jogo else None
+    prazo = f"vale até {x.expira_em.astimezone(relogio.FUSO):%d/%m às %H:%M}"
+    return " · ".join(p for p in (x.titulo, valor, prazo) if p)
+
+
+def avisar_conta(conta_id: int, agora: datetime) -> int:
+    """O e-mail "Para você decidir" de uma conta, se há decisões novas e o último saiu há 3 h ou mais. Devolve quantos
+    e-mails saíram."""
+    from toqqi.modulos.relatorios.emails import destinatarios
+
+    with em_conta(conta_id) as s:
+        conta = s.get(Conta, conta_id)
+        if conta is None or not liberada(conta, agora):
+            return 0
+        cfg = configuracao.obter(s, travar=True)
+        if cfg.pausado or (cfg.avisado_em is not None and agora - cfg.avisado_em < AVISO_A_CADA):
+            return 0
+        novas = list(s.scalars(select(Decisao.id).where(*_pendentes(agora), Decisao.avisada_em.is_(None))))
+        if not novas:
+            return 0
+        n, valor = s.execute(select(func.count(), func.coalesce(func.sum(Decisao.valor_em_jogo), 0))
+                             .where(*_pendentes(agora))).one()
+        lista = s.execute(select(Decisao.id, Decisao.titulo, Decisao.valor_em_jogo, Decisao.expira_em)
+                          .where(*_pendentes(agora))
+                          .order_by(Decisao.valor_em_jogo.desc().nulls_last(), Decisao.expira_em, Decisao.id)
+                          .limit(MAX_LISTA_EMAIL)).all()
+        para = destinatarios(s, "recebe_decisoes", PERMISSAO)
+        s.execute(update(Decisao).where(Decisao.id.in_(novas)).values(avisada_em=agora))
+        cfg.avisado_em = agora
+        conta_nome = conta.nome
+    if not para:
+        return 0
+    assunto = ("1 decisão para você" if n == 1 else f"{n} decisões para você") + (
+        f" ({_reais(valor)}/mês em jogo)" if valor else "")
+    paragrafos = [("O Toqqi tomou uma decisão e espera o seu aceite." if n == 1 else
+                   f"O Toqqi tomou {n} decisões e espera o seu aceite.") + " Nada sai sem você.",
+                  *[Link(_linha_email(x), _url(f"/decisoes?abrir={x.id}")) for x in lista]]
+    if n > len(lista):
+        paragrafos.append(f"E mais {n - len(lista)} na tela de decisões.")
+    rodape = (f"Você recebe este e-mail porque aceita as decisões do Toqqi na {conta_nome}. Para parar, desligue em "
+              "Minha conta.", "Minha conta", _url("/minha-conta"))
+    for destino in para:
+        email.enviar(destino, assunto, paragrafos, ("Decidir no Toqqi", _url("/decisoes")), rodape,
+                     conta_id=conta_id, tipo="decisao")
+    return len(para)
+
+
+def avisar_todas() -> int:
+    agora = relogio.agora()
+    hora = agora.astimezone(relogio.FUSO).hour
+    if not (AVISO_DAS <= hora < AVISO_ATE) or not provedor_ok():
+        return 0
+    with modo_sistema() as s:
+        contas = list(s.scalars(select(Decisao.conta_id).where(*_pendentes(agora), Decisao.avisada_em.is_(None))
+                                .distinct()))
+    total = 0
+    for conta_id in contas:
+        try:
+            total += avisar_conta(conta_id, agora)
+        except Exception:  # noqa: BLE001 - uma conta não derruba as outras
+            log.exception("Decisões: falha no e-mail \"Para você decidir\" da conta %s", conta_id)
+    return total
+
+
+# ---- a tarefa -------------------------------------------------------------------------------------------------------
+
+def _passo(nome: str, funcao, *args):
+    try:
+        return funcao(*args)
+    except Exception as e:  # noqa: BLE001 - um passo com erro não para os outros
+        from toqqi.core import erros
+
+        log.exception("Decisões: o passo %s falhou.", nome)
+        erros.registrar_excecao(e, "tarefa", f"decisoes.{nome}")
+        return {"erro": type(e).__name__}
+
+
+def executar_tarefa() -> dict:
+    """Tarefa `decisoes`: expira as velhas, gera as novas, escreve as mensagens pela IA, aceita as de aceite permanente,
+    executa as agendadas, mede os resultados e manda o e-mail "Para você decidir"."""
+    inicio = relogio_real.monotonic()
+    return {
+        "expiradas": _passo("expirar", execucao.expirar),
+        "criadas": _passo("gerar", geracao.gerar_todas),
+        "textos": _passo("textos", geracao.escrever_pendentes, inicio),
+        "permanentes": _passo("permanentes", aceitar_permanentes),
+        "agendadas": _passo("agendadas", execucao.executar_agendadas),
+        "resultados": _passo("resultados", execucao.medir_resultados),
+        "emails": _passo("emails", avisar_todas),
+    }

@@ -34,6 +34,7 @@ import CartaoCarteiraSaude from '@/modulos/saude/CartaoCarteiraSaude.vue'
 import CartoesIndicadores from './CartoesIndicadores.vue'
 import GraficoEvolucao from './GraficoEvolucao.vue'
 import PrimeirosPassos from './PrimeirosPassos.vue'
+import ParaVoceDecidir from '@/modulos/inicio/ParaVoceDecidir.vue'
 import ResumoIaExemplo from './ResumoIaExemplo.vue'
 import { painelExemplo } from './exemplo'
 import {
@@ -483,6 +484,8 @@ onBeforeUnmount(() => {
       Não deu para atualizar com os filtros novos: {{ erro }} <button type="button" class="link ml-1" @click="carregar">Tentar de novo</button>
     </Alerta>
 
+    <!-- 0036: as decisões do Toqqi que esperam o aceite vêm antes de tudo -->
+    <ParaVoceDecidir v-if="!modoExemplo" />
     <PrimeirosPassos v-if="verPassos" :passos="passos" @ocultar="esconderPassos" />
 
     <CartaoResumo

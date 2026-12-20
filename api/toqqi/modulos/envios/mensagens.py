@@ -346,6 +346,24 @@ def link_formulario_publico(codigo: str) -> str:
     return f"{config().FRONTEND_URL.rstrip('/')}/f/{codigo}?canal=link"
 
 
+def email_decisao(*, conta_id: int, para: str, empresa: str, texto: str, assunto: str | None,
+                  remetente_nome: str | None, responder_para: str | None, visual: Visual | None = None) -> Mensagem:
+    """0036: a mensagem ao cliente que o Toqqi decidiu e o gestor aceitou (docs/api-decisoes.md). O texto já vem com os
+    nomes trocados (o gestor viu e aceitou exatamente este texto), então não passa de novo pelas variáveis."""
+    visual = visual or Visual()
+    sair = link_descadastro(conta_id, para)
+    partes = paragrafos(texto)
+    texto_puro = "\n\n".join(partes + _extras_texto(visual) + [
+        f"Você recebeu este e-mail porque é cliente de {empresa}.",
+        f"Não quero mais receber pesquisas: {sair}",
+    ] + _mencao_texto(visual))
+    assunto = (assunto or "").strip() or (f"{empresa}: sobre a sua avaliação" if empresa else "Sobre a sua avaliação")
+    return Mensagem(para=para, assunto=assunto, texto=texto_puro,
+                    html=_layout("".join(_p(x) for x in partes), empresa, sair, visual),
+                    remetente_nome=remetente_nome or empresa, responder_para=responder_para,
+                    cabecalhos=_cabecalhos(conta_id, para))
+
+
 def email_retorno(*, conta_id: int, para: str, empresa: str, texto: str, v: dict, remetente_nome: str | None,
                   responder_para: str | None, visual: Visual | None = None) -> Mensagem:
     """Melhoria 4: o retorno ao cliente depois de um plano de ação concluído ("você falou, nós fizemos")."""

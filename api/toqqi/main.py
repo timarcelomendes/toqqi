@@ -33,6 +33,7 @@ from toqqi.modulos.contatos.rotas import router as contatos
 from toqqi.modulos.contatos.rotas import router_csv as contatos_csv
 from toqqi.modulos.crescimento.rotas import router as crescimento
 from toqqi.modulos.dados.rotas import router as dados
+from toqqi.modulos.decisoes.rotas import router as decisoes
 from toqqi.modulos.empresas.rotas import router as empresas
 from toqqi.modulos.empresas.rotas import router_csv as empresas_csv
 from toqqi.modulos.envios.rotas import router as envios
@@ -144,8 +145,8 @@ def create_app() -> FastAPI:
               contatos_csv, contatos, importacao,
               formularios, imagens, conectores_publico, publico, envios, interno, conectores, integracoes, whatsapp,
               integracao, whatsapp_publico,
-              respostas, acoes, crescimento, saude_conta, painel, relatorios, assinatura, asaas_webhook, ajuda, assistente,
-              dados, planos_publicos):
+              respostas, acoes, decisoes, crescimento, saude_conta, painel, relatorios, assinatura, asaas_webhook,
+              ajuda, assistente, dados, planos_publicos):
         app.include_router(r, prefix=PREFIXO)
 
     @app.get(f"{PREFIXO}/saude", tags=["infra"])

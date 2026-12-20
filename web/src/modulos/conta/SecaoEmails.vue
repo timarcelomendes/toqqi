@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // "E-mails do Toqqi" (etapa 4b): o resumo semanal, o alerta de pico de reclamações e o relatório mensal em PDF, para
-// quem acompanha o painel.
+// quem acompanha o painel; 0036: as decisões do Toqqi que esperam aceite, para quem aceita as decisões.
 // Liga e desliga na hora (PATCH /eu); se não der, volta como estava e avisa.
 import { reactive, ref, watch } from 'vue'
 import { euApi, mensagemDoErro } from '@/api'
@@ -9,10 +9,15 @@ import { useSessaoStore } from '@/stores/sessao'
 import Interruptor from '@/components/ui/Interruptor.vue'
 import SecaoCartao from './SecaoCartao.vue'
 
-type Preferencia = 'recebe_resumo_semanal' | 'recebe_alertas' | 'recebe_relatorio_mensal'
+type Preferencia = 'recebe_resumo_semanal' | 'recebe_alertas' | 'recebe_relatorio_mensal' | 'recebe_decisoes'
 
 const sessao = useSessaoStore()
-const valores = reactive<Record<Preferencia, boolean>>({ recebe_resumo_semanal: true, recebe_alertas: true, recebe_relatorio_mensal: true })
+const valores = reactive<Record<Preferencia, boolean>>({
+  recebe_resumo_semanal: true,
+  recebe_alertas: true,
+  recebe_relatorio_mensal: true,
+  recebe_decisoes: true,
+})
 const salvando = ref<Preferencia | null>(null)
 
 watch(
@@ -22,6 +27,7 @@ watch(
     valores.recebe_resumo_semanal = u?.recebe_resumo_semanal ?? true
     valores.recebe_alertas = u?.recebe_alertas ?? true
     valores.recebe_relatorio_mensal = u?.recebe_relatorio_mensal ?? true
+    valores.recebe_decisoes = u?.recebe_decisoes ?? true
   },
   { immediate: true },
 )
@@ -30,6 +36,7 @@ const MENSAGENS: Record<Preferencia, [ligado: string, desligado: string]> = {
   recebe_resumo_semanal: ['Você vai receber o resumo toda segunda-feira.', 'Você não vai mais receber o resumo semanal.'],
   recebe_alertas: ['Você vai receber os alertas de pico de reclamações.', 'Você não vai mais receber os alertas de pico.'],
   recebe_relatorio_mensal: ['Você vai receber o relatório todo dia 1.', 'Você não vai mais receber o relatório mensal.'],
+  recebe_decisoes: ['Você vai receber as decisões do Toqqi que esperam o seu aceite.', 'Você não vai mais receber as decisões por e-mail.'],
 }
 
 async function mudar(campo: Preferencia, valor: boolean) {
@@ -74,9 +81,19 @@ async function mudar(campo: Preferencia, valor: boolean) {
         rotulo="Relatório mensal (PDF)"
         descricao="No dia 1 de cada mês: o relatório do mês anterior em PDF, com NPS, temas, empresas e planos de ação, para encaminhar a quem precisa."
         :desabilitado="salvando !== null"
-        class="pt-4"
+        :class="sessao.pode('decisoes.aceitar') ? 'py-4' : 'pt-4'"
         data-pref-relatorio-mensal
         @update:model-value="mudar('recebe_relatorio_mensal', $event)"
+      />
+      <Interruptor
+        v-if="sessao.pode('decisoes.aceitar')"
+        :model-value="valores.recebe_decisoes"
+        rotulo="Decisões para você aceitar"
+        descricao="Quando o Toqqi toma decisões novas (por exemplo, como responder a um cliente insatisfeito), no máximo a cada 3 horas, das 8h às 20h."
+        :desabilitado="salvando !== null"
+        class="pt-4"
+        data-pref-decisoes
+        @update:model-value="mudar('recebe_decisoes', $event)"
       />
     </div>
   </SecaoCartao>

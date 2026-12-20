@@ -10,6 +10,7 @@ o filtro da tela de Auditoria e a exportação:
 - `dados` "Importações, edições e exportações": importacao*, resposta_editada, indicacao_registrada/atualizada,
   exportacao_*, acoes_detratores_criadas (5h);
 - `exclusoes` "Exclusões definitivas": todo *_excluido(a) menos os globais conta_excluida*, e zona_risco;
+- `decisoes` "Decisões do Toqqi" (0036): decisao_*, regra_casa_* (config_decisoes fica em Configurações);
 - `integracoes` "Integrações": chave_*, webhook_* (menos webhook_excluido), whatsapp_*;
 - `assinatura` "Assinatura e conta": o resto (inclusive exclusao_avisada, os do Plano Grátis e os globais da
   plataforma, como parametros_alterados, da 5g).
@@ -126,6 +127,12 @@ ROTULOS = {
     "erros_avisados": "Aviso diário de erros enviado à equipe Toqqi",
     # etapa 5g (global, sem conta)
     "parametros_alterados": "Parâmetros da plataforma alterados",
+    # 0036: o Toqqi decide, o gestor dá o aceite (docs/api-decisoes.md)
+    "decisao_aceita": "Decisão do Toqqi aceita",
+    "decisao_recusada": "Decisão do Toqqi recusada",
+    "config_decisoes": "Configurações das decisões do Toqqi alteradas",
+    "regra_casa_criada": "Regra da casa criada",
+    "regra_casa_removida": "Regra da casa removida",
 }
 
 GRUPOS = {
@@ -134,6 +141,7 @@ GRUPOS = {
     "configuracoes": "Configurações",
     "envios": "Envios e descadastros",
     "dados": "Importações, edições e exportações",
+    "decisoes": "Decisões do Toqqi",
     "exclusoes": "Exclusões definitivas",
     "integracoes": "Integrações",
     "assinatura": "Assinatura e conta",
@@ -164,6 +172,8 @@ def _grupo(evento: str) -> str:
         return "dados"
     if evento.startswith(("chave_", "webhook_", "whatsapp_", "conector_")):
         return "integracoes"
+    if evento.startswith(("decisao_", "regra_casa_")):
+        return "decisoes"
     return "assinatura"
 
 

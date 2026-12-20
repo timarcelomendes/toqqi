@@ -47,6 +47,7 @@ TIPOS = {
     "lembrete": "Lembrete",
     "agradecimento": "Agradecimento",
     "retorno": "Retorno ao cliente",
+    "decisao": "Decisão do Toqqi",  # 0036: a mensagem ao cliente e o aviso "Para você decidir"
     "teste": "E-mail de teste",
     "confirmacao": "Confirmação de e-mail",
     "senha": "Redefinição de senha",

@@ -296,4 +296,5 @@ def test_tipos_e_rotulos():
         "pico": "Pico de reclamações", "indicacao": "Nova indicação", "aviso": "Aviso aos administradores",
         "cobranca": "Cobrança", "retorno": "Retorno ao cliente",  # melhoria 4
         "feedback": "Resposta da equipe Toqqi",  # feedback: a equipe respondeu
+        "decisao": "Decisão do Toqqi",  # 0036: a mensagem ao cliente e o "Para você decidir"
     }

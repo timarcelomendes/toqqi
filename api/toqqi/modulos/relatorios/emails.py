@@ -72,13 +72,14 @@ def rodape(conta_nome: str) -> tuple[str, str, str]:
             "Minha conta.", "Minha conta", _url("/minha-conta"))
 
 
-def destinatarios(s: Session, preferencia: str) -> list[str]:
-    """E-mails de quem recebe: ativo, e-mail confirmado, `painel.ver` (admin sempre) e a preferência ligada.
+def destinatarios(s: Session, preferencia: str, permissao: str = "painel.ver") -> list[str]:
+    """E-mails de quem recebe: ativo, e-mail confirmado, a permissão (`painel.ver`; 0036: `decisoes.aceitar` no
+    e-mail "Para você decidir"; admin sempre) e a preferência ligada.
     Quem retirou o aceite dos termos (e não aceitou de novo) não recebe (docs/api-aceite-lgpd.md §5). Quem ainda não
     viu a tela de aceite continua recebendo: só aceita na próxima vez que entrar."""
     pode_ver = (select(PerfilPermissao.perfil)
                 .where(PerfilPermissao.conta_id == Usuario.conta_id, PerfilPermissao.perfil == Usuario.perfil,
-                       PerfilPermissao.permissao == "painel.ver").exists())
+                       PerfilPermissao.permissao == permissao).exists())
     em_vigor = select(AceiteTermos.id).where(AceiteTermos.usuario_id == Usuario.id,
                                              AceiteTermos.revogado_em.is_(None)).exists()
     retirou = select(AceiteTermos.id).where(AceiteTermos.usuario_id == Usuario.id,

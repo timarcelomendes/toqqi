@@ -3127,6 +3127,60 @@
           ]
         },
         {
+          "id": "decisoes-do-toqqi",
+          "titulo": "Decisões do Toqqi: ele decide, você aceita",
+          "somente_admin": false,
+          "atalho": "decisoes",
+          "palavras": [
+            "decisões",
+            "decisão",
+            "toqqi decide",
+            "aceitar",
+            "aceite",
+            "recusar",
+            "ajustar",
+            "para você decidir",
+            "aceite permanente",
+            "regras da casa",
+            "boletim",
+            "agente",
+            "piloto automático",
+            "mensagem pronta"
+          ],
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "Quando chega uma nota baixa (NPS de 0 a 6 ou CSAT 1 e 2), o Toqqi decide o que fazer: quem fala com o cliente, por onde (WhatsApp do responsável, e-mail ou ligação) e com que mensagem. Ele mostra o porquê (a nota, o comentário, os temas, outras notas baixas e se a empresa está comprando menos) e o valor em jogo, e espera o seu aceite. Nada sai sem você."
+            },
+            {
+              "tipo": "lista",
+              "itens": [
+                "As decisões aparecem em “Para você decidir”, no Início, e na tela Decisões, as de maior valor primeiro. Quem aceita as decisões também recebe um e-mail quando chegam novas (no máximo a cada 3 horas, das 8h às 20h).",
+                "Aceitar: no WhatsApp, o responsável recebe a mensagem pronta por e-mail e manda do próprio celular; no e-mail, o Toqqi manda pelo e-mail da sua empresa, no horário de envios; na ligação, o responsável recebe o roteiro e o telefone. O plano de ação do cliente passa para “Em andamento”.",
+                "Ajustar: mude a mensagem, o assunto ou o canal antes de aceitar.",
+                "Recusar: escolha o motivo em um toque. Se quiser, guarde o porquê como regra da casa.",
+                "Cada decisão vale por 2 dias. Depois disso, expira sem sair nada."
+              ]
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Regras da casa são o que o Toqqi segue ao decidir e ao escrever, por exemplo “Com indústrias, use um tom mais formal”. Elas ficam em Configurações › Toqqi decide, onde você também pode pausar o Toqqi, desligar um tipo de decisão, deixar o responsável da conta aceitar as decisões das empresas dele e definir os limites."
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Depois de umas 20 decisões aceitas sem ajuste, o Toqqi oferece o aceite permanente: ele passa a executar aquele tipo de decisão sem perguntar. Mensagens que falam em desconto, prazo, reembolso ou troca, e contas acima do valor que você definir, continuam esperando você. Sempre valem: quem saiu da lista não recebe mensagem e cada contato recebe no máximo uma mensagem do Toqqi a cada 14 dias."
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "No Boletim, na tela Decisões, você vê quantas decisões foram aceitas, ajustadas e recusadas e o resultado: depois de executada, cada decisão fica 60 dias em observação, e a empresa que volta a comprar (pelas notas fiscais do ERP) conta como recuperada."
+            },
+            {
+              "tipo": "dica",
+              "texto": "A mensagem é escrita pela IA a partir do comentário do cliente, sem nomes nem telefones (o Toqqi coloca os nomes depois). Confira antes de aceitar e ajuste ao que a sua empresa pode cumprir."
+            }
+          ]
+        },
+        {
           "id": "quadro-de-acoes",
           "titulo": "O quadro: A fazer, Em andamento e Concluído",
           "somente_admin": false,

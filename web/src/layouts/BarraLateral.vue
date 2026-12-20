@@ -5,6 +5,7 @@ import { MessageSquareHeart, PanelLeftClose, PanelLeftOpen } from 'lucide-vue-ne
 import { useSessaoStore } from '@/stores/sessao'
 import { useMenuLateral } from '@/composables/menuLateral'
 import { textoPedidos, usarPedidosAcesso } from '@/composables/pedidosAcesso'
+import { textoDecisoes, usarDecisoes } from '@/composables/decisoes'
 import { usarFeedback } from '@/composables/feedback'
 import { textoAtencao, textoNovidades } from '@/modulos/feedback/logica'
 import logo from '@/assets/logo.svg'
@@ -38,10 +39,13 @@ const pedidos = usarPedidosAcesso()
 // Feedback: as respostas novas da equipe Toqqi (botão "Feedback", para todos) e, para a equipe, os feedbacks que pedem
 // atenção (ao lado de Plataforma). Mesmo ritmo dos pedidos de acesso.
 const feedback = usarFeedback()
+// 0036: as decisões do Toqqi esperando aceite (ao lado de Decisões), no mesmo ritmo.
+const decisoes = usarDecisoes()
 watch(
   () => rota.fullPath,
   () => {
     void pedidos.atualizar(sessao.pode('equipe.gerenciar'))
+    if (sessao.pode('decisoes.aceitar')) void decisoes.atualizar()
     void feedback.atualizarNovidades()
     void feedback.atualizarAtencao(sessao.superadmin)
   },
@@ -50,10 +54,12 @@ watch(
 function contagem(i: ItemNavegacao): number {
   if (i.contador === 'pedidosAcesso') return pedidos.total.value
   if (i.contador === 'feedbackPlataforma') return feedback.atencao.value
+  if (i.contador === 'decisoes') return decisoes.resumo.value?.pendentes ?? 0
   return 0
 }
 function textoContagem(i: ItemNavegacao): string {
   const n = contagem(i)
+  if (i.contador === 'decisoes') return textoDecisoes(n)
   return i.contador === 'feedbackPlataforma' ? textoAtencao(n) : textoPedidos(n)
 }
 
@@ -103,9 +109,23 @@ const classeDica =
           <RouterLink v-slot="{ href, navigate, isActive }" :to="item.para" custom>
             <a :href="href" :class="classes(ativoNa(item, isActive))" :aria-current="ativoNa(item, isActive) ? 'page' : undefined" @click="(e) => { navigate(e); $emit('navegou') }">
               <component :is="item.icone" class="size-5 shrink-0" aria-hidden="true" />
-              <span :class="compacto ? 'sr-only' : 'flex-1'">{{ compacto ? dica(item) : item.rotulo }}</span>
+              <span :class="compacto ? 'sr-only' : 'flex-1'">
+                {{ compacto ? dica(item) : item.rotulo }}<span v-if="contagem(item) > 0" class="sr-only">, {{ textoContagem(item) }}</span>
+              </span>
               <span v-if="item.emBreve && !compacto" class="rounded-full bg-superficie-2 px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wide text-texto-fraco group-hover:bg-borda">em breve</span>
-              <span v-if="compacto" aria-hidden="true" :class="classeDica">{{ dica(item) }}</span>
+              <span
+                v-if="contagem(item) > 0 && !compacto"
+                class="min-w-5 rounded-full bg-marca-forte px-1.5 text-center text-xs font-bold text-white"
+                aria-hidden="true"
+                data-contador-menu
+              >{{ contagem(item) }}</span>
+              <span
+                v-else-if="contagem(item) > 0"
+                class="absolute right-2 top-1.5 size-2 rounded-full bg-marca-forte ring-2 ring-superficie"
+                aria-hidden="true"
+                data-contador-menu
+              />
+              <span v-if="compacto" aria-hidden="true" :class="classeDica">{{ dica(item) }}<template v-if="contagem(item) > 0"> · {{ textoContagem(item) }}</template></span>
             </a>
           </RouterLink>
         </li>

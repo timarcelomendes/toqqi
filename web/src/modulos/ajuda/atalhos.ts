@@ -23,6 +23,7 @@ export const ATALHOS: Record<ChaveAtalho, DefinicaoAtalho> = {
   formularios: { rotulo: 'Formulários', caminho: '/formularios', permissao: 'formularios.ver' },
   respostas: { rotulo: 'Respostas', caminho: '/respostas', permissao: 'respostas.ver' },
   planos_de_acao: { rotulo: 'Planos de ação', caminho: '/planos-de-acao', permissao: 'acoes.ver' },
+  decisoes: { rotulo: 'Decisões do Toqqi', caminho: '/decisoes', permissao: 'decisoes.aceitar' },
   relatorios: { rotulo: 'Relatórios', caminho: '/relatorios/empresas', permissao: 'relatorios.ver' },
   crescimento: { rotulo: 'Crescimento', caminho: '/crescimento/indicacoes', permissao: 'crescimento.ver' },
   equipe: { rotulo: 'Equipe', caminho: '/equipe', permissao: 'equipe.gerenciar' },

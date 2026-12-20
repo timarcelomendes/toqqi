@@ -1,0 +1,73 @@
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, BackgroundTasks, Depends, Query
+
+from toqqi.core.deps import Contexto, requer
+from toqqi.core.filtros import DataFiltro
+from toqqi.core.paginacao import Pagina, pagina
+from toqqi.modulos.decisoes import execucao, servico
+from toqqi.modulos.decisoes.esquemas import AceitarIn, ConfigDecisoesIn, RecusarIn, RegraIn
+
+router = APIRouter(prefix="/decisoes", tags=["decisoes"])
+LOGADO = requer()
+GESTOR = requer("decisoes.aceitar")
+
+
+@router.get("")
+def listar(aba: Annotated[Literal["pendentes", "tomadas"], Query()] = "pendentes", pg: Pagina = Depends(pagina),
+           ctx: Contexto = Depends(LOGADO)):
+    """Para decidir (pendentes, de maior valor em jogo primeiro) ou as tomadas (aceitas, recusadas, expiradas), com o
+    resumo das pendentes. Só as decisões que a pessoa vê (docs/api-decisoes.md §2)."""
+    return servico.listar(ctx, aba, pg)
+
+
+@router.get("/resumo")
+def resumo(ctx: Contexto = Depends(LOGADO)):
+    """O cartão do Início e o número do menu: pendentes, valor em jogo e as 3 de maior valor."""
+    return servico.resumo(ctx)
+
+
+@router.get("/configuracao")
+def ver_config(ctx: Contexto = Depends(GESTOR)):
+    return servico.ver_config(ctx)
+
+
+@router.put("/configuracao")
+def salvar_config(dados: ConfigDecisoesIn, ctx: Contexto = Depends(GESTOR)):
+    return servico.salvar_config(ctx, dados)
+
+
+@router.post("/regras", status_code=201)
+def criar_regra(dados: RegraIn, ctx: Contexto = Depends(GESTOR)):
+    return servico.criar_regra(ctx, dados)
+
+
+@router.delete("/regras/{regra_id}")
+def remover_regra(regra_id: int, ctx: Contexto = Depends(GESTOR)):
+    return servico.remover_regra(ctx, regra_id)
+
+
+@router.get("/boletim")
+def boletim(de: DataFiltro = None, ate: DataFiltro = None, ctx: Contexto = Depends(GESTOR)):
+    """Boletim do decisor: por tipo, quantas foram aceitas, ajustadas, recusadas e expiradas, e o resultado em reais
+    (padrão: os últimos 90 dias)."""
+    return servico.boletim(ctx, de, ate)
+
+
+@router.get("/{decisao_id}")
+def obter(decisao_id: int, ctx: Contexto = Depends(LOGADO)):
+    return servico.obter(ctx, decisao_id)
+
+
+@router.post("/{decisao_id}/aceitar")
+def aceitar(decisao_id: int, tarefas: BackgroundTasks, dados: AceitarIn | None = None,
+            ctx: Contexto = Depends(LOGADO)):
+    """Aceita como o Toqqi decidiu (corpo vazio) ou com os ajustes; a mensagem sai depois da resposta."""
+    resultado, saida = servico.aceitar(ctx, decisao_id, dados or AceitarIn())
+    tarefas.add_task(execucao.despachar, saida)
+    return resultado
+
+
+@router.post("/{decisao_id}/recusar")
+def recusar(decisao_id: int, dados: RecusarIn, ctx: Contexto = Depends(LOGADO)):
+    return servico.recusar(ctx, decisao_id, dados)

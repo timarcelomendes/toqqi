@@ -22,6 +22,7 @@ export const TIPOS_ENVIO: Record<TipoEnvio, string> = {
   lembrete: 'Lembrete',
   agradecimento: 'Agradecimento',
   retorno: 'Retorno ao cliente',
+  decisao: 'Decisão do Toqqi',
 }
 
 export const CANAIS_ENVIO: Record<CanalEnvio, string> = {
