@@ -402,6 +402,34 @@ describe('abrir e fechar', () => {
     expect(document.body.style.overflow).toBe('')
   })
 
+  it('celular com o teclado aberto: o painel ocupa só a área visível e a página de trás fica presa (20/12/2026)', async () => {
+    telas({ larga: false })
+    const ouvintes: Record<string, () => void> = {}
+    const vv = { height: 844, offsetTop: 0, addEventListener: (t: string, f: () => void) => (ouvintes[t] = f), removeEventListener: (t: string) => delete ouvintes[t] }
+    Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true })
+    try {
+      entrar()
+      apiFalsa({ 'GET /assistente': () => ESTADO() })
+      const w = await montar()
+      await abrir(w)
+      expect(document.body.style.position).toBe('fixed')
+      expect(painel(w).attributes('style')).toContain('height: 844px')
+      // o teclado abre: sobram 500 px, e o iPhone desloca a área visível 120 px para baixo
+      vv.height = 500
+      vv.offsetTop = 120
+      ouvintes.resize!()
+      await flushPromises()
+      expect(painel(w).attributes('style')).toContain('top: 120px')
+      expect(painel(w).attributes('style')).toContain('height: 500px')
+      await w.get('button[aria-label="Fechar o ToqqiAI"]').trigger('click')
+      await flushPromises()
+      expect(ouvintes.resize).toBeUndefined()
+      expect(document.body.style.position).toBe('')
+    } finally {
+      delete (window as { visualViewport?: unknown }).visualViewport
+    }
+  })
+
   it('tela baixa (celular deitado, zoom de 200%): tela cheia e modal mesmo com a largura de computador', async () => {
     telas({ larga: true, alta: false })
     entrar()

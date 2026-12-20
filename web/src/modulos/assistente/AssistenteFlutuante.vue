@@ -74,9 +74,47 @@ watch(
   },
   { immediate: true },
 )
-const estiloPainel = computed(() =>
-  folga.value && !telaCheia.value ? { bottom: `${folga.value + 24}px`, height: `min(40rem, calc(100dvh - 6rem - ${folga.value}px))` } : undefined,
+/**
+ * 20/12/2026: no celular, o painel em tela cheia acompanha a área que sobra visível (visualViewport). Com o teclado aberto,
+ * o iPhone empurra a página para cima e o painel preso em `inset-0` ficava com o cabeçalho fora da tela e a conversa
+ * passando por baixo do teclado; agora ele encolhe para o espaço acima do teclado, com a caixa de texto logo acima dele.
+ */
+const visivel = ref<{ altura: number; topo: number } | null>(null)
+function medirVisivel() {
+  const v = window.visualViewport
+  visivel.value = v ? { altura: Math.round(v.height), topo: Math.round(v.offsetTop) } : null
+}
+watch(
+  () => assistente.aberto && telaCheia.value,
+  (acompanhar, _antes, aoParar) => {
+    const v = window.visualViewport
+    if (!acompanhar || !v) {
+      visivel.value = null
+      return
+    }
+    medirVisivel()
+    v.addEventListener('resize', medirVisivel)
+    v.addEventListener('scroll', medirVisivel)
+    aoParar(() => {
+      v.removeEventListener('resize', medirVisivel)
+      v.removeEventListener('scroll', medirVisivel)
+    })
+  },
+  { immediate: true },
 )
+// Com o teclado abrindo, a conversa segue mostrando o fim (a última resposta não fica escondida atrás da caixa).
+watch(
+  () => visivel.value?.altura,
+  async () => {
+    await nextTick()
+    rolarParaFim()
+  },
+)
+
+const estiloPainel = computed(() => {
+  if (telaCheia.value) return visivel.value ? { top: `${visivel.value.topo}px`, bottom: 'auto', height: `${visivel.value.altura}px` } : undefined
+  return folga.value ? { bottom: `${folga.value + 24}px`, height: `min(40rem, calc(100dvh - 6rem - ${folga.value}px))` } : undefined
+})
 
 /** O foco vai para a caixa de texto; com ela desligada, para o próprio painel (tabindex -1). */
 function focarCaixa() {
@@ -296,7 +334,7 @@ onBeforeUnmount(() => {
       aria-labelledby="t-assistente"
       :aria-modal="telaCheia ? 'true' : undefined"
       tabindex="-1"
-      class="fixed inset-0 z-[45] flex flex-col bg-superficie animate-surgir focus:outline-none painel:inset-auto painel:bottom-6 painel:right-6 painel:z-[25] painel:h-[min(40rem,calc(100dvh-6rem))] painel:w-[25rem] painel:overflow-hidden painel:rounded-2xl painel:border painel:border-borda painel:shadow-2xl"
+      class="fixed inset-0 z-[45] flex flex-col overflow-hidden overscroll-none bg-superficie animate-surgir focus:outline-none painel:inset-auto painel:bottom-6 painel:right-6 painel:z-[25] painel:h-[min(40rem,calc(100dvh-6rem))] painel:w-[25rem] painel:overflow-hidden painel:rounded-2xl painel:border painel:border-borda painel:shadow-2xl"
       :style="estiloPainel"
       data-painel-assistente
       @keydown.esc.stop.prevent="fechar"
