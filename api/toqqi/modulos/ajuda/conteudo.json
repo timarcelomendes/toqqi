@@ -781,8 +781,8 @@
             {
               "tipo": "lista",
               "itens": [
-                "Início, Contatos, Envios, Formulários, Respostas, Planos de ação, Crescimento e Relatórios: o dia a dia.",
-                "Administração: Equipe, Configurações, Integrações, Assinatura e Auditoria. Cada item só aparece para quem tem a permissão.",
+                "O menu tem cinco seções, e as telas de cada uma aparecem em abas no topo: Início (Visão geral, Decisões e Planos de ação), Clientes (Contatos e Respostas), Pesquisas (Envios e Formulários), Resultados (Relatórios e Crescimento).",
+                "Ajustes, embaixo: Configurações, Integrações, Equipe, Assinatura e Auditoria. Cada tela só aparece para quem tem a permissão.", "O Início abre simples: as decisões do Toqqi, três números e o que mudou. O painel completo, com todos os gráficos, fica em “Ver painel completo”; ali dá para deixar o Início abrir sempre nele.",
                 "Ajuda: no rodapé da barra, acima de “Recolher menu”. Ela abre nas Jornadas: onde fica, como fazer e o resultado de cada funcionalidade. Use o campo “Buscar na ajuda” para achar um assunto.",
                 "Feedback: logo abaixo de Ajuda. Para contar à equipe Toqqi um erro, uma ideia, uma melhoria ou um elogio, e acompanhar as respostas.",
                 "Menu da sua conta: no topo da tela, com “Minha conta” e “Sair”.",
@@ -3676,7 +3676,7 @@
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "Em Administração › Integrações, você liga o Toqqi ao sistema da sua empresa (pedidos, ERP) e ao WhatsApp. Assim, quando um pedido é entregue, o cliente recebe a pesquisa na hora, por WhatsApp ou e-mail, sem ninguém lembrar de enviar."
+              "texto": "Em Ajustes › Integrações, você liga o Toqqi ao sistema da sua empresa (pedidos, ERP) e ao WhatsApp. Assim, quando um pedido é entregue, o cliente recebe a pesquisa na hora, por WhatsApp ou e-mail, sem ninguém lembrar de enviar."
             },
             {
               "tipo": "lista",
@@ -4170,7 +4170,7 @@
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "Em Administração › Configurações, as seções ficam numa barra no alto da tela:"
+              "texto": "Em Ajustes › Configurações, as seções ficam numa barra no alto da tela:"
             },
             {
               "tipo": "lista",
@@ -4733,7 +4733,7 @@
             {
               "tipo": "passos",
               "itens": [
-                "Abra Administração › Equipe, aba “Pessoas”, e clique em “Novo usuário”.",
+                "Abra Ajustes › Equipe, aba “Pessoas”, e clique em “Novo usuário”.",
                 "Preencha Nome, E-mail, Cargo (opcional) e escolha o Perfil. Gestor vem marcado.",
                 "Defina a “Senha inicial”. “Gerar senha forte” cria uma, e “Copiar senha” copia.",
                 "Clique em “Criar usuário”. A pessoa já entra ativa, com o e-mail confirmado."
@@ -4774,7 +4774,7 @@
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "A conta pode ter mais de um administrador. Em Administração › Equipe, aba “Pessoas”, o quadro “Administradores da conta” mostra quem administra hoje."
+              "texto": "A conta pode ter mais de um administrador. Em Ajustes › Equipe, aba “Pessoas”, o quadro “Administradores da conta” mostra quem administra hoje."
             },
             {
               "tipo": "passos",
@@ -4889,7 +4889,7 @@
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "Em Administração › Auditoria, a aba Atividades mostra tudo o que aconteceu de importante na conta: quem fez, o quê e quando. Entram, por exemplo, entradas no sistema, mudanças na equipe e nas configurações, importações e exportações, envios automáticos e lembretes, imagens enviadas ou excluídas, chaves de integração e webhooks, a zona de risco e o aviso de exclusão da conta. A aba E-mails enviados lista os e-mails que saíram em nome da conta."
+              "texto": "Em Ajustes › Auditoria, a aba Atividades mostra tudo o que aconteceu de importante na conta: quem fez, o quê e quando. Entram, por exemplo, entradas no sistema, mudanças na equipe e nas configurações, importações e exportações, envios automáticos e lembretes, imagens enviadas ou excluídas, chaves de integração e webhooks, a zona de risco e o aviso de exclusão da conta. A aba E-mails enviados lista os e-mails que saíram em nome da conta."
             },
             {
               "tipo": "lista",
@@ -5161,7 +5161,7 @@
             },
             {
               "tipo": "paragrafo",
-              "texto": "Em Administração › Assinatura, o quadro “Contatos ativos” mostra quantos você usa, como “120 de {{planos.essencial.contatos}}”. Só contatos ativos contam. Um plano que não comporta os seus contatos ativos de hoje fica bloqueado: desative contatos antes de escolhê-lo."
+              "texto": "Em Ajustes › Assinatura, o quadro “Contatos ativos” mostra quantos você usa, como “120 de {{planos.essencial.contatos}}”. Só contatos ativos contam. Um plano que não comporta os seus contatos ativos de hoje fica bloqueado: desative contatos antes de escolhê-lo."
             },
             {
               "tipo": "paragrafo",
@@ -5192,7 +5192,7 @@
             {
               "tipo": "passos",
               "itens": [
-                "Abra Administração › Assinatura. Também dá para ir pelo menu da sua conta, no topo da tela, ou pelo botão “Escolher plano” do aviso.",
+                "Abra Ajustes › Assinatura. Também dá para ir pelo menu da sua conta, no topo da tela, ou pelo botão “Escolher plano” do aviso.",
                 "No alto, escolha Mensal ou Anual. No anual, você paga o ano de uma vez com {{planos.desconto.anual}}% de desconto, por Pix, boleto ou cartão. No mensal, escolha a forma: Pix, com {{planos.desconto.pix}}% de desconto, ou cartão e boleto, pelo preço cheio.",
                 "Em “Escolha um plano”, clique no plano que você quer. No Personalizado, informe os contatos e as perguntas ao ToqqiAI por mês: o preço aparece na hora.",
                 "Em “Dados de cobrança”, confira Razão social (para CPF, o nome completo), CPF ou CNPJ, Telefone com DDD e E-mail de cobrança. Eles vêm dos dados da empresa e saem nas faturas.",

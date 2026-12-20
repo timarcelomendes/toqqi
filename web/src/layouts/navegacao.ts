@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Sprout,
   Building2,
+  Settings,
   Users,
   UsersRound,
 } from 'lucide-vue-next'
@@ -52,7 +53,7 @@ export const navegacaoPrincipal: ItemNavegacao[] = [
   { rotulo: 'Relatórios', para: '/relatorios/empresas', prefixo: '/relatorios', icone: BarChart3, permissao: 'relatorios.ver' },
 ]
 
-/** Grupo "Clientes e pesquisas": a carteira, os envios e os formulários. */
+/** A carteira, os envios e os formulários (no menu, nas seções Clientes e Pesquisas). */
 export const navegacaoPesquisas: ItemNavegacao[] = [
   { rotulo: 'Contatos', para: '/contatos', icone: UsersRound, permissao: 'contatos.ver' },
   { rotulo: 'Envios', para: '/envios', icone: Send, permissao: 'envios.ver' },
@@ -67,6 +68,63 @@ export const navegacaoAdministracao: ItemNavegacao[] = [
   { rotulo: 'Auditoria', para: '/auditoria', icone: History, permissao: 'auditoria.ver' },
   { rotulo: 'Plataforma', para: '/plataforma', icone: Building2, superadmin: true, contador: 'feedbackPlataforma' },
 ]
+
+// ── Seções (20/12/2026, "acho o Toqqi burocrático") ─────────────────────────────────────────────────────────────
+// O menu mostra 5 seções, pelo dia do gestor; as páginas de cada uma viram abas no topo da tela (AbasSecao). As listas
+// acima continuam sendo o catálogo das páginas (permissão, prefixo, contador); as seções só as agrupam. Nada sumiu.
+
+export interface Secao {
+  rotulo: string
+  icone: Component
+  /** As páginas da seção, na ordem das abas. A seção abre na primeira que a pessoa pode ver. */
+  paginas: ItemNavegacao[]
+  /** Rótulo da página na aba, quando difere do nome dela no catálogo (ex.: o Início vira "Visão geral"). */
+  rotulosAba?: Record<string, string>
+  /** Fica embaixo, separada (ajustes e plataforma). */
+  rodape?: boolean
+}
+
+const todas = [...navegacaoPrincipal, ...navegacaoPesquisas, ...navegacaoAdministracao]
+const pagina = (para: string) => todas.find((i) => i.para === para)!
+
+export const secoes: Secao[] = [
+  {
+    rotulo: 'Início',
+    icone: Home,
+    paginas: [pagina('/inicio'), pagina('/decisoes'), pagina('/planos-de-acao')],
+    rotulosAba: { '/inicio': 'Visão geral' },
+  },
+  { rotulo: 'Clientes', icone: UsersRound, paginas: [pagina('/contatos'), pagina('/respostas')] },
+  { rotulo: 'Pesquisas', icone: Send, paginas: [pagina('/envios'), pagina('/formularios')] },
+  { rotulo: 'Resultados', icone: BarChart3, paginas: [pagina('/relatorios/empresas'), pagina('/crescimento/indicacoes')] },
+  {
+    rotulo: 'Ajustes',
+    icone: Settings,
+    paginas: [pagina('/configuracoes/empresa'), pagina('/integracoes'), pagina('/equipe'), pagina('/assinatura'), pagina('/auditoria')],
+    rodape: true,
+  },
+  { rotulo: 'Plataforma', icone: Building2, paginas: [pagina('/plataforma')], rodape: true },
+]
+
+export interface SecaoVisivel extends Secao {
+  /** Só as páginas que a pessoa pode ver (a seção some sem nenhuma). */
+  visiveis: ItemNavegacao[]
+}
+
+export function filtrarSecoes(pode: (p: Permissao) => boolean, superadmin: boolean, admin = false): SecaoVisivel[] {
+  return secoes
+    .map((s) => ({ ...s, visiveis: filtrarNavegacao(s.paginas, pode, superadmin, admin) }))
+    .filter((s) => s.visiveis.length > 0)
+}
+
+/** A página da seção em que a pessoa está (ou null). */
+export function paginaAtiva(s: Secao, caminho: string, query: Record<string, unknown>): ItemNavegacao | null {
+  return s.paginas.find((i) => itemAtivo(i, caminho, query, caminho === i.para || caminho === (i.prefixo ?? i.para))) ?? null
+}
+
+export function rotuloAba(s: Secao, i: ItemNavegacao): string {
+  return s.rotulosAba?.[i.para] ?? i.rotulo
+}
 
 /** Etapa 5b: no rodapé da barra, acima de "Recolher menu" (para todos os logados). */
 export const navegacaoRodape: ItemNavegacao[] = [{ rotulo: 'Ajuda', para: '/ajuda', icone: CircleQuestionMark }]

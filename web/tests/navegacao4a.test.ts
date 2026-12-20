@@ -38,3 +38,28 @@ describe('menu de 20/12/2026', () => {
     expect(navegacaoPesquisas.map((i) => i.rotulo)).toEqual(['Contatos', 'Envios', 'Formulários'])
   })
 })
+
+describe('20/12/2026: 5 seções no menu, as páginas em abas', () => {
+  it('cada seção mostra só as páginas que a pessoa pode ver, e some sem nenhuma', async () => {
+    const { filtrarSecoes } = await import('@/layouts/navegacao')
+    const todas = (p: string) => p !== 'nada'
+    expect(filtrarSecoes(todas, false, true).map((s) => [s.rotulo, s.visiveis.length])).toEqual([
+      ['Início', 3], ['Clientes', 2], ['Pesquisas', 2], ['Resultados', 2], ['Ajustes', 5],
+    ])
+    const vendedor = (p: string) => ['respostas.ver', 'acoes.ver'].includes(p)
+    expect(filtrarSecoes(vendedor, false).map((s) => [s.rotulo, s.visiveis.map((i) => i.rotulo)])).toEqual([
+      ['Início', ['Início', 'Planos de ação']], ['Clientes', ['Respostas']],
+    ])
+  })
+
+  it('a página ativa marca a seção (também nas páginas de dentro)', async () => {
+    const { paginaAtiva, rotuloAba, secoes } = await import('@/layouts/navegacao')
+    const sec = (r: string) => secoes.find((s) => s.rotulo === r)!
+    expect(paginaAtiva(sec('Clientes'), '/contatos/12', {})?.rotulo).toBe('Contatos')
+    expect(paginaAtiva(sec('Clientes'), '/contatos/importar', { tipo: 'respostas' })?.rotulo).toBe('Respostas')
+    expect(paginaAtiva(sec('Resultados'), '/relatorios/temas', {})?.rotulo).toBe('Relatórios')
+    expect(paginaAtiva(sec('Ajustes'), '/configuracoes/decisoes', {})?.rotulo).toBe('Configurações')
+    expect(paginaAtiva(sec('Início'), '/contatos', {})).toBeNull()
+    expect(rotuloAba(sec('Início'), sec('Início').paginas[0]!)).toBe('Visão geral')
+  })
+})

@@ -9,6 +9,7 @@ import { useMenuLateral } from '@/composables/menuLateral'
 import { seloDoTeste } from '@/modulos/assinatura/logica'
 import { iniciais, PERFIS } from '@/utils/rotulos'
 import AvisoCobranca from '@/components/app/AvisoCobranca.vue'
+import AbasSecao from './AbasSecao.vue'
 import BotaoTema from '@/components/app/BotaoTema.vue'
 import ItemMenu from '@/components/app/ItemMenu.vue'
 import MenuSuspenso from '@/components/ui/MenuSuspenso.vue'
@@ -167,6 +168,8 @@ async function sair() {
       :class="[rota.meta.larguraTotal ? 'max-w-none lg:px-6' : 'max-w-6xl lg:px-10', assistente.visivel ? 'pb-24 sm:pb-28 print:pb-6' : '']"
     >
       <!-- O editor de formulário guarda o documento por id: de um formulário direto para outro, monta de novo. -->
+      <!-- 20/12/2026: as páginas da seção do menu, em abas -->
+      <AbasSecao />
       <RouterView v-slot="{ Component, route: atual }">
         <component :is="Component" :key="atual.name === 'formulario' ? `formulario-${String(atual.params.id)}` : undefined" />
       </RouterView>

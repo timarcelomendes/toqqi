@@ -75,7 +75,7 @@ async function aceitar() {
     <template v-else-if="erro || !d">
       <h1 class="text-xl font-bold text-texto">Link sem validade</h1>
       <p class="text-sm text-texto-suave" data-erro-link>{{ erro ?? 'Este link não vale mais.' }}</p>
-      <Botao href="/decisoes" class="self-start">Entrar no Toqqi</Botao>
+      <Botao para="/decisoes" class="self-start">Entrar no Toqqi</Botao>
     </template>
 
     <template v-else>
@@ -131,7 +131,7 @@ async function aceitar() {
           <Botao v-if="d.link_whatsapp" :href="d.link_whatsapp" data-abrir-whatsapp>
             <MessageCircle class="size-4" aria-hidden="true" /> Abrir no WhatsApp
           </Botao>
-          <Botao :href="abrirNoToqqi" variante="secundario">Ver no Toqqi</Botao>
+          <Botao :para="abrirNoToqqi" variante="secundario">Ver no Toqqi</Botao>
         </div>
       </template>
     </template>

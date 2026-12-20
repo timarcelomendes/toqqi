@@ -133,9 +133,26 @@ describe('Início', () => {
     const pedido = chamadas.find((c) => c.caminho === '/painel')
     expect(pedido).toBeTruthy()
     expect(Object.fromEntries(pedido!.url.searchParams)).toEqual({ de: somarDias(HOJE, -89), ate: HOJE, so_ativos: 'true' })
-    expect(w.text()).toContain('Pode melhorar')
-    expect(w.text()).toContain('O que mudou')
+    // 20/12/2026: o Início abre simples: três números e a frase do que mudou
+    expect(w.find('[data-inicio-simples]').exists()).toBe(true)
     expect(w.text()).toContain('Receita em risco')
+    expect(w.find('[data-ver-completo]').exists()).toBe(true)
+  })
+
+  it('"Abrir sempre no painel completo": o Início passa a abrir no painel (e volta ao simples pelo link)', async () => {
+    entrar(TODAS)
+    apiFalsa({ 'GET /painel': () => painel(), 'GET /cadastros/grupos': () => [], 'GET /decisoes/resumo': () => ({ pendentes: 0, valor_em_jogo: 0, proximas: [] }), 'GET /decisoes/boletim': () => null })
+    let w = await abrir(InicioView)
+    await w.get('[data-sempre-completo] button[role=switch]').trigger('click')
+    await flushPromises()
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    expect(w.text()).toContain('Pode melhorar')
+    expect(w.find('[data-ver-simples]').exists()).toBe(true)
+    w.unmount()
+    w = await abrir(InicioView)
+    expect(w.find('[data-inicio-simples]').exists()).toBe(false)
+    expect(w.text()).toContain('Pode melhorar')
   })
 
   it('sem painel.ver, continua a tela de boas-vindas (e não pede o painel)', async () => {

@@ -10,7 +10,7 @@ import { usarFeedback } from '@/composables/feedback'
 import { textoAtencao, textoNovidades } from '@/modulos/feedback/logica'
 import logo from '@/assets/logo.svg'
 import Marca from '@/components/app/Marca.vue'
-import { filtrarNavegacao, itemAtivo, navegacaoAdministracao, navegacaoPesquisas, navegacaoPrincipal, navegacaoRodape, type ItemNavegacao } from './navegacao'
+import { filtrarSecoes, itemAtivo, navegacaoRodape, paginaAtiva, type ItemNavegacao, type SecaoVisivel } from './navegacao'
 
 /** `recolhivel`: barra fixa do computador, que pode ficar só com os ícones. A gaveta do celular fica sempre aberta. */
 const props = withDefaults(defineProps<{ recolhivel?: boolean }>(), { recolhivel: false })
@@ -25,14 +25,18 @@ function ativoNa(i: ItemNavegacao, isActive: boolean) {
   return itemAtivo(i, rota.path, rota.query, isActive)
 }
 
-const principal = computed(() => filtrarNavegacao(navegacaoPrincipal, sessao.pode, sessao.superadmin))
-const pesquisas = computed(() => filtrarNavegacao(navegacaoPesquisas, sessao.pode, sessao.superadmin))
-// os dois primeiros grupos: o dia a dia (sem título) e "Clientes e pesquisas"
-const grupos = computed(() => [
-  { titulo: null as string | null, itens: principal.value },
-  { titulo: 'Clientes e pesquisas', itens: pesquisas.value },
-].filter((g) => g.itens.length))
-const administracao = computed(() => filtrarNavegacao(navegacaoAdministracao, sessao.pode, sessao.superadmin, sessao.admin))
+// 20/12/2026: 5 seções pelo dia do gestor (as páginas de cada uma viram abas no topo da tela, AbasSecao); Ajustes e
+// Plataforma embaixo.
+const visiveis = computed(() => filtrarSecoes(sessao.pode, sessao.superadmin, sessao.admin))
+const principais = computed(() => visiveis.value.filter((s) => !s.rodape))
+const embaixo = computed(() => visiveis.value.filter((s) => s.rodape))
+function secaoAtiva(s: SecaoVisivel) {
+  return paginaAtiva(s, rota.path, rota.query) !== null
+}
+/** A seção abre na primeira página que a pessoa pode ver. */
+function destino(s: SecaoVisivel) {
+  return s.visiveis[0]?.para ?? '/inicio'
+}
 
 // Pedidos de acesso esperando aprovação: o número ao lado de Equipe (relido a cada troca de página, no máximo a cada 60 s).
 const pedidos = usarPedidosAcesso()
@@ -57,6 +61,13 @@ function contagem(i: ItemNavegacao): number {
   if (i.contador === 'decisoes') return decisoes.resumo.value?.pendentes ?? 0
   return 0
 }
+/** O número da seção: a soma das páginas (decisões no Início, pedidos de acesso em Ajustes). */
+function contagemSecao(s: SecaoVisivel): number {
+  return s.visiveis.reduce((t, i) => t + contagem(i), 0)
+}
+function textoContagemSecao(s: SecaoVisivel): string {
+  return s.visiveis.filter((i) => contagem(i) > 0).map(textoContagem).join(', ')
+}
 function textoContagem(i: ItemNavegacao): string {
   const n = contagem(i)
   if (i.contador === 'decisoes') return textoDecisoes(n)
@@ -72,9 +83,6 @@ function classes(ativo: boolean) {
 }
 function chave(i: ItemNavegacao) {
   return i.para
-}
-function dica(i: ItemNavegacao) {
-  return i.emBreve ? `${i.rotulo} (em breve)` : i.rotulo
 }
 // Dica ao lado do ícone, com o menu recolhido (aparece ao passar o mouse ou ao chegar pelo teclado).
 const classeDica =
@@ -93,78 +101,59 @@ const classeDica =
     <nav
       id="menu-lateral"
       aria-label="Menu principal"
-      class="flex flex-1 flex-col gap-6 px-3 pb-4 pt-2"
+      class="flex flex-1 flex-col gap-4 px-3 pb-4 pt-2"
       :class="compacto ? 'overflow-visible' : 'overflow-y-auto'"
     >
-      <div v-for="g in grupos" :key="g.titulo ?? 'dia-a-dia'" :data-grupo-menu="g.titulo ?? 'dia-a-dia'">
-      <template v-if="g.titulo">
-        <p v-if="!compacto" class="px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-texto-fraco">{{ g.titulo }}</p>
-        <template v-else>
-          <p class="sr-only">{{ g.titulo }}</p>
-          <hr class="mx-2 mb-2 border-borda" aria-hidden="true" />
-        </template>
-      </template>
-      <ul class="flex flex-col gap-0.5">
-        <li v-for="item in g.itens" :key="chave(item)">
-          <RouterLink v-slot="{ href, navigate, isActive }" :to="item.para" custom>
-            <a :href="href" :class="classes(ativoNa(item, isActive))" :aria-current="ativoNa(item, isActive) ? 'page' : undefined" @click="(e) => { navigate(e); $emit('navegou') }">
-              <component :is="item.icone" class="size-5 shrink-0" aria-hidden="true" />
+      <ul class="flex flex-col gap-0.5" data-grupo-menu="principal">
+        <li v-for="sec in principais" :key="sec.rotulo">
+          <RouterLink v-slot="{ href, navigate }" :to="destino(sec)" custom>
+            <a :href="href" :class="classes(secaoAtiva(sec))" :aria-current="secaoAtiva(sec) ? 'page' : undefined" data-secao-menu @click="(e) => { navigate(e); $emit('navegou') }">
+              <component :is="sec.icone" class="size-5 shrink-0" aria-hidden="true" />
               <span :class="compacto ? 'sr-only' : 'flex-1'">
-                {{ compacto ? dica(item) : item.rotulo }}<span v-if="contagem(item) > 0" class="sr-only">, {{ textoContagem(item) }}</span>
+                {{ sec.rotulo }}<span v-if="contagemSecao(sec) > 0" class="sr-only">, {{ textoContagemSecao(sec) }}</span>
               </span>
-              <span v-if="item.emBreve && !compacto" class="rounded-full bg-superficie-2 px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wide text-texto-fraco group-hover:bg-borda">em breve</span>
               <span
-                v-if="contagem(item) > 0 && !compacto"
+                v-if="contagemSecao(sec) > 0 && !compacto"
                 class="min-w-5 rounded-full bg-marca-forte px-1.5 text-center text-xs font-bold text-white"
                 aria-hidden="true"
                 data-contador-menu
-              >{{ contagem(item) }}</span>
+              >{{ contagemSecao(sec) }}</span>
               <span
-                v-else-if="contagem(item) > 0"
+                v-else-if="contagemSecao(sec) > 0"
                 class="absolute right-2 top-1.5 size-2 rounded-full bg-marca-forte ring-2 ring-superficie"
                 aria-hidden="true"
                 data-contador-menu
               />
-              <span v-if="compacto" aria-hidden="true" :class="classeDica">{{ dica(item) }}<template v-if="contagem(item) > 0"> · {{ textoContagem(item) }}</template></span>
+              <span v-if="compacto" aria-hidden="true" :class="classeDica">{{ sec.rotulo }}<template v-if="contagemSecao(sec) > 0"> · {{ textoContagemSecao(sec) }}</template></span>
             </a>
           </RouterLink>
         </li>
       </ul>
-      </div>
-      <div v-if="administracao.length" class="mt-auto">
-        <p v-if="!compacto" class="px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-texto-fraco">Administração</p>
-        <template v-else>
-          <p class="sr-only">Administração</p>
-          <hr class="mx-2 mb-2 border-borda" aria-hidden="true" />
-        </template>
-        <ul class="flex flex-col gap-0.5">
-          <li v-for="item in administracao" :key="chave(item)">
-            <RouterLink v-slot="{ href, navigate, isActive }" :to="item.para" custom>
-              <a :href="href" :class="classes(ativoNa(item, isActive))" :aria-current="ativoNa(item, isActive) ? 'page' : undefined" @click="(e) => { navigate(e); $emit('navegou') }">
-                <component :is="item.icone" class="size-5 shrink-0" aria-hidden="true" />
-                <span :class="compacto ? 'sr-only' : 'flex-1'">
-                  {{ item.rotulo }}<span v-if="contagem(item) > 0" class="sr-only">, {{ textoContagem(item) }}</span>
-                </span>
-                <span
-                  v-if="contagem(item) > 0 && !compacto"
-                  class="min-w-5 rounded-full bg-marca-forte px-1.5 text-center text-xs font-bold text-white"
-                  aria-hidden="true"
-                  data-contador-menu
-                >{{ contagem(item) }}</span>
-                <span
-                  v-else-if="contagem(item) > 0"
-                  class="absolute right-2 top-1.5 size-2 rounded-full bg-marca-forte ring-2 ring-superficie"
-                  aria-hidden="true"
-                  data-contador-menu
-                />
-                <span v-if="compacto" aria-hidden="true" :class="classeDica">
-                  {{ item.rotulo }}<template v-if="contagem(item) > 0"> · {{ textoContagem(item) }}</template>
-                </span>
-              </a>
-            </RouterLink>
-          </li>
-        </ul>
-      </div>
+      <ul v-if="embaixo.length" class="mt-auto flex flex-col gap-0.5" data-grupo-menu="ajustes">
+        <li v-for="sec in embaixo" :key="sec.rotulo">
+          <RouterLink v-slot="{ href, navigate }" :to="destino(sec)" custom>
+            <a :href="href" :class="classes(secaoAtiva(sec))" :aria-current="secaoAtiva(sec) ? 'page' : undefined" data-secao-menu @click="(e) => { navigate(e); $emit('navegou') }">
+              <component :is="sec.icone" class="size-5 shrink-0" aria-hidden="true" />
+              <span :class="compacto ? 'sr-only' : 'flex-1'">
+                {{ sec.rotulo }}<span v-if="contagemSecao(sec) > 0" class="sr-only">, {{ textoContagemSecao(sec) }}</span>
+              </span>
+              <span
+                v-if="contagemSecao(sec) > 0 && !compacto"
+                class="min-w-5 rounded-full bg-marca-forte px-1.5 text-center text-xs font-bold text-white"
+                aria-hidden="true"
+                data-contador-menu
+              >{{ contagemSecao(sec) }}</span>
+              <span
+                v-else-if="contagemSecao(sec) > 0"
+                class="absolute right-2 top-1.5 size-2 rounded-full bg-marca-forte ring-2 ring-superficie"
+                aria-hidden="true"
+                data-contador-menu
+              />
+              <span v-if="compacto" aria-hidden="true" :class="classeDica">{{ sec.rotulo }}<template v-if="contagemSecao(sec) > 0"> · {{ textoContagemSecao(sec) }}</template></span>
+            </a>
+          </RouterLink>
+        </li>
+      </ul>
     </nav>
     <div class="flex shrink-0 flex-col gap-0.5 border-t border-borda p-3">
       <!-- Ajuda (etapa 5b): também na gaveta do celular, que não tem o botão de recolher. -->

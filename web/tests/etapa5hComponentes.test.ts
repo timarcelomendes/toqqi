@@ -161,11 +161,14 @@ describe('Comece por aqui', () => {
   it('com a primeira resposta (inclusive importada), o Início volta a ser o painel', async () => {
     entrar(ADMIN)
     apiFalsa({ 'GET /painel': () => painelComDados({ primeiros_passos: { contatos: true, envios_ligados: false, primeiro_envio: false, primeira_resposta: true } }), 'GET /cadastros/grupos': () => [] })
+    // 20/12/2026: com respostas, o Início abre simples (o painel fica em "Ver painel completo")
     const w = await abrir()
     expect(w.find('[data-comece]').exists()).toBe(false)
-    expect(w.find('#t-resumo').exists()).toBe(true)
-    expect(w.find('[data-filtros]').exists()).toBe(true)
+    expect(w.find('[data-inicio-simples]').exists()).toBe(true)
     expect(w.text()).toContain('Primeiros passos: 2 de 4.') // a linha dos primeiros passos, como hoje
+    const completo = await abrir('/inicio?painel=completo')
+    expect(completo.find('#t-resumo').exists()).toBe(true)
+    expect(completo.find('[data-filtros]').exists()).toBe(true)
   })
 })
 
@@ -418,7 +421,7 @@ describe('"Criar planos para N empresas" no "O que mudou"', () => {
   it('chama o endpoint com os filtros dos números na tela, avisa e leva a Planos de ação', async () => {
     entrar(ADMIN)
     const { chamadas } = apiFalsa({ 'GET /painel': comDetratores, 'GET /cadastros/grupos': () => [], 'POST /acoes/detratores': () => ({ criadas: 3, restantes: 0 }) })
-    const w = await abrir()
+    const w = await abrir('/inicio?painel=completo')
     const criar = w.get('[data-criar-planos]')
     expect(criar.text()).toBe('Criar planos para 3 empresas')
     await criar.trigger('click')
@@ -432,12 +435,12 @@ describe('"Criar planos para N empresas" no "O que mudou"', () => {
   it('sem acoes.tratar, sem o botão; nada criado (outra pessoa criou antes): avisa e atualiza o painel', async () => {
     entrar(ADMIN.filter((p) => p !== 'acoes.tratar'))
     apiFalsa({ 'GET /painel': comDetratores, 'GET /cadastros/grupos': () => [] })
-    let w = await abrir()
+    let w = await abrir('/inicio?painel=completo')
     expect(w.find('[data-criar-planos]').exists()).toBe(false)
     w.unmount()
     entrar(ADMIN)
     const { chamadas } = apiFalsa({ 'GET /painel': comDetratores, 'GET /cadastros/grupos': () => [], 'POST /acoes/detratores': () => ({ criadas: 0, restantes: 0 }) })
-    w = await abrir()
+    w = await abrir('/inicio?painel=completo')
     await w.get('[data-criar-planos]').trigger('click')
     await flushPromises()
     expect(avisos.at(-1)?.mensagem).toBe('Nenhum plano novo: as empresas com detrator já têm plano aberto.')
