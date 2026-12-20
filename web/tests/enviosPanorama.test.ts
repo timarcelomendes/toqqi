@@ -1,6 +1,6 @@
 // O topo de Envios (docs/api-envios-panorama.md): a frase do envio automático em cada estado, as regras em uma linha,
 // a agenda dos 14 dias, a taxa de resposta com a comparação e o componente com a API simulada.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, onTestFinished } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -174,6 +174,10 @@ afterEach(() => {
 
 describe('Envios › panorama: componente', () => {
   it('mostra o estado, a próxima rodada, as regras, a agenda (com a tabela para leitores de tela) e a taxa de resposta', async () => {
+    // numa quarta-feira: com "só em dias úteis", o fim de semana mostraria "sem envio" no dia de hoje (falhava aos sábados)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-10-07T12:00:00-03:00'))
+    onTestFinished(() => vi.useRealTimers())
     const hoje = hojeIso()
     const { w } = await montar(() => panorama({ automatico: auto({ proxima_rodada: '2099-01-01T08:00:00-03:00' }), agenda: dias(hoje, [[12, 3], [0, 1]]) }, hoje))
     expect(t(w.get('[data-estado-envio]').text())).toBe('Envio automático ligado')

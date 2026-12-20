@@ -1,11 +1,13 @@
 <script setup lang="ts">
 // WhatsApp automático já conectado: número, modelo, ligar/desligar, franquia, excedente, teste e desconectar.
 // Situação do número na Meta (lida na hora) e, com o número "Pendente", o registro pelo Toqqi (RegistroNumero).
+// 0034: "Avisos da Meta" (se entregue, lido e SAIR estão chegando) e a chave secreta do app, salva ou trocada aqui.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { CheckCircle2, ExternalLink, Gauge, MessageCircle, Send, Unplug } from 'lucide-vue-next'
+import { CheckCircle2, ExternalLink, Gauge, KeyRound, MessageCircle, Send, Unplug } from 'lucide-vue-next'
 import { mensagemDoErro, whatsappAutomaticoApi, type NumeroWhatsapp, type WhatsappIntegracao } from '@/api'
 import { avisar } from '@/composables/avisos'
 import { confirmar } from '@/composables/confirmacao'
+import { useFormulario } from '@/composables/formulario'
 import { formatarMoeda, formatarNumero, telefoneWhatsapp } from '@/utils/formatos'
 import { formatarTelefone } from '@/utils/validacao'
 import Alerta from '@/components/ui/Alerta.vue'
@@ -16,7 +18,7 @@ import Interruptor from '@/components/ui/Interruptor.vue'
 import BarraFranquia from './BarraFranquia.vue'
 import BlocoCodigo from './BlocoCodigo.vue'
 import RegistroNumero from './RegistroNumero.vue'
-import { estadoFranquia, explicacaoFranquia, situacaoNumero } from './logica'
+import { avisosMeta, chaveAppValida, estadoFranquia, explicacaoFranquia, MSG_CHAVE_APP, situacaoNumero } from './logica'
 
 const props = defineProps<{ dados: WhatsappIntegracao }>()
 const emit = defineEmits<{ atualizado: [w: WhatsappIntegracao]; desconectado: [] }>()
@@ -61,6 +63,28 @@ async function aoRegistrar(n: NumeroWhatsapp, mensagem: string) {
 
 onMounted(carregarNumero)
 onBeforeUnmount(() => controleNumero?.abort())
+
+// ── avisos da Meta e a chave secreta do app (0034) ───────────────────────────
+const avisos = computed(() => avisosMeta(props.dados))
+const trocarChave = ref(false)
+const mostrarChave = computed(() => !props.dados.chave_do_app || trocarChave.value)
+const chave = ref('')
+const formChave = useFormulario()
+
+async function salvarChave() {
+  formChave.limpar()
+  const valor = chave.value.trim()
+  if (!chaveAppValida(valor)) {
+    formChave.erros.app_secret = valor ? MSG_CHAVE_APP : 'Cole a chave secreta do app.'
+    return
+  }
+  const r = await formChave.executar(() => whatsappAutomaticoApi.atualizar({ app_secret: valor }))
+  if (!r) return
+  chave.value = ''
+  trocarChave.value = false
+  avisar.sucesso('Chave secreta salva. A Meta confirmou que ela é do app do seu token.')
+  emit('atualizado', r)
+}
 
 const franquia = computed(() => estadoFranquia(props.dados.franquia))
 const valorExtra = computed(() => formatarMoeda(props.dados.franquia.valor_excedente ?? 1.5))
@@ -185,6 +209,13 @@ async function desconectar() {
             <dd class="break-all font-mono text-texto">{{ dados.phone_number_id || '—' }}</dd>
           </div>
           <div class="sm:col-span-2">
+            <dt class="text-texto-fraco">Avisos da Meta</dt>
+            <dd class="mt-0.5 flex flex-col gap-1 text-texto" data-avisos-meta>
+              <span><Etiqueta :tom="avisos.tom" ponto>{{ avisos.rotulo }}</Etiqueta></span>
+              <span v-if="avisos.explicacao" class="text-texto-suave">{{ avisos.explicacao }}</span>
+            </dd>
+          </div>
+          <div class="sm:col-span-2">
             <dt class="text-texto-fraco">Situação na Meta</dt>
             <dd class="mt-0.5 text-texto" data-situacao-numero :aria-busy="estadoNumero === 'carregando' || undefined">
               <span v-if="estadoNumero === 'carregando'" class="text-texto-fraco">Conferindo na Meta…</span>
@@ -271,6 +302,40 @@ async function desconectar() {
       </form>
     </section>
 
+    <!-- Chave secreta do app (0034): aberta enquanto não estiver salva -->
+    <section v-if="mostrarChave" class="cartao grid gap-6 p-5 sm:p-6 md:grid-cols-3" aria-labelledby="t-wa-chave" data-chave-app>
+      <div>
+        <div class="mb-3 flex size-10 items-center justify-center rounded-xl bg-atencao-suave text-atencao"><KeyRound class="size-5" aria-hidden="true" /></div>
+        <h2 id="t-wa-chave" class="text-base font-bold text-texto">{{ dados.chave_do_app ? 'Trocar a chave secreta do app' : 'Chave secreta do app' }}</h2>
+        <p class="mt-1 text-sm text-texto-suave">É com ela que o Toqqi confere que as confirmações e o SAIR vieram mesmo da Meta.</p>
+      </div>
+      <form class="flex flex-col gap-3 md:col-span-2" novalidate @submit.prevent="salvarChave">
+        <p class="text-sm text-texto-suave">
+          No painel do app da Meta
+          (<a href="https://developers.facebook.com/apps" target="_blank" rel="noopener" class="link inline-flex items-center gap-1">developers.facebook.com <ExternalLink class="size-3.5" aria-hidden="true" /></a>),
+          abra Configurações do app → Básico, clique em "Mostrar" na Chave secreta do app e cole aqui. Use o mesmo app do token.
+        </p>
+        <Alerta v-if="formChave.erroGeral.value && !formChave.erros.app_secret" tom="erro">{{ formChave.erroGeral.value }}</Alerta>
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-start">
+          <Campo
+            v-model="chave"
+            rotulo="Chave secreta do app"
+            tipo="password"
+            autocomplete="off"
+            spellcheck="false"
+            :erro="formChave.erros.app_secret"
+            class="sm:flex-1"
+            data-campo-chave-app
+          />
+          <Botao tipo="submit" variante="secundario" :carregando="formChave.enviando.value" class="sm:mt-7" data-salvar-chave>
+            <KeyRound v-if="!formChave.enviando.value" class="size-4" aria-hidden="true" /> Salvar chave
+          </Botao>
+        </div>
+        <p class="text-sm text-texto-fraco">Conferimos com a Meta antes de salvar. Fica guardada com criptografia e não aparece de novo na tela.</p>
+        <p v-if="dados.chave_do_app"><button type="button" class="link text-sm" @click="trocarChave = false">Manter a chave salva</button></p>
+      </form>
+    </section>
+
     <details class="cartao p-5 sm:p-6">
       <summary class="cursor-pointer text-sm font-bold text-texto">Dados do webhook para o painel da Meta</summary>
       <div class="mt-4 flex flex-col gap-3 text-sm text-texto-suave">
@@ -279,6 +344,10 @@ async function desconectar() {
           <BlocoCodigo v-if="dados.webhook_url" :texto="dados.webhook_url" quebrar><template #titulo>URL de retorno de chamada</template></BlocoCodigo>
           <BlocoCodigo v-if="dados.webhook_verificacao" :texto="dados.webhook_verificacao" quebrar><template #titulo>Token de verificação</template></BlocoCodigo>
         </div>
+        <p v-if="dados.chave_do_app && !trocarChave">
+          A chave secreta do app está salva.
+          <button type="button" class="link" data-trocar-chave @click="trocarChave = true">Trocar a chave secreta</button>
+        </p>
       </div>
     </details>
 

@@ -112,6 +112,14 @@ def test_testar_teams(client, admin, monkeypatch):
     r = client.post(f"{API}/responsaveis/{resp['id']}/testar-teams", headers=h)
     assert r.status_code == 200 and "Teams" in r.json()["mensagem"]
     assert chamadas[0][1:3] == ("52.96.1.10", "alfa.webhook.office.com")
+    # 20/12/2026: Adaptive Card no formato de mensagem (o que os fluxos do app Workflows do Teams mostram)
+    corpo = chamadas[0][3]
+    anexo, = corpo["attachments"]
+    assert corpo["type"] == "message" and anexo["contentType"] == "application/vnd.microsoft.card.adaptive"
+    card = anexo["content"]
+    assert (card["type"], card["version"]) == ("AdaptiveCard", "1.2")
+    assert [b["inlines"][0]["text"] for b in card["body"]] == [
+        "Teste do Toqqi", "Os alertas de risco da carteira de Rita vão chegar neste canal."]
 
     # Teams recusou
     monkeypatch.setattr(rede, "enviar_post", lambda *a: httpx.Response(400, text="Bad payload"))

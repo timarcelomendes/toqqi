@@ -12,6 +12,7 @@
 4. cada nota recebida (e, na primeira sincronização, as dos últimos 12 meses) vai para `notas_fiscais` e alimenta o
    valor mensal automático das empresas (`notas.py`)."""
 import json
+import logging
 import secrets
 import threading
 from collections.abc import Callable
@@ -31,7 +32,7 @@ from toqqi.core.deps import Contexto
 from toqqi.core.errors import AppError, erro_do_banco
 from toqqi.core.segredos import cifrar, decifrar
 from toqqi.core.texto import telefone_canonico
-from toqqi.modelos import BlingInstalacao, Conector, Conta, Contato, Empresa
+from toqqi.modelos import BlingInstalacao, Conector, Conta, Contato, Empresa, NotaFiscal
 from toqqi.modulos.conectores import bling, notas
 from toqqi.modulos.conectores.servico import _hash, _texto
 from toqqi.modulos.crescimento.indicacoes import reconhecer_pelas_notas
@@ -45,7 +46,11 @@ PROVEDOR = "bling"
 RECURSO = "O conector do Bling"
 MAX_CONTATOS = 5000
 MAX_DETALHES = 600
+log = logging.getLogger("toqqi.conectores")
 MAX_NOTAS = 5000  # histórico: notas lidas no máximo (NF-e + NFC-e dos últimos 12 meses)
+LOTE_VALORES = 150  # detalhes de nota lidos por conta e rodada (0,35 s cada: menos de 1 minuto)
+LOTE_VALORES_TOTAL = 300  # ... e por rodada, somando as contas
+RECURSO_DA_CHAVE = {"nfe": "/nfe", "nfce": "/nfce"}
 VALIDADE_STATE = timedelta(minutes=15)
 VALIDADE_INSTALACAO = timedelta(hours=24)
 INTERVALO_AUTOMATICO = timedelta(hours=24)  # a sincronização sozinha, uma vez por dia
@@ -560,12 +565,88 @@ def importar_notas(conta_id: int) -> int:
         novas += _gravar_notas(conta_id, recurso, lote)
         if lidas >= MAX_NOTAS:
             break
-    notas.atualizar_conta(conta_id)
     with em_conta(conta_id) as s:
         c = _obter(s)
         if c is not None:
             c.opcoes = {**(c.opcoes or {}), "notas_importadas": novas}
+    completar_valores(conta_id)  # a lista não traz o valor: o primeiro lote já sai daqui (o resto, na tarefa)
+    notas.atualizar_conta(conta_id)
     return novas
+
+
+def completar_valores(conta_id: int, maximo: int | None = None) -> dict:
+    """O valor das notas que chegaram sem ele (o histórico: a lista da API v3 não traz `valorNota`), lido no detalhe
+    de cada uma, das mais novas para as mais antigas, até `maximo` por chamada. Cada nota lida ganha `detalhe_lido_em`
+    (não é pedida de novo); a que o detalhe mostra cancelada, rejeitada ou denegada sai (não conta). Falha do Bling
+    (token, fora do ar) para a rodada da conta; as que faltam ficam para a próxima. Recalcula o valor mensal se algo
+    mudou. Devolve {lidas, completadas, removidas}."""
+    r = {"lidas": 0, "completadas": 0, "removidas": 0}
+    maximo = maximo or LOTE_VALORES
+    with em_conta(conta_id) as s:
+        if _obter(s) is None:
+            return r
+        pendentes = s.execute(select(NotaFiscal.id, NotaFiscal.chave)
+                              .where(NotaFiscal.provedor == PROVEDOR, NotaFiscal.valor.is_(None),
+                                     NotaFiscal.detalhe_lido_em.is_(None))
+                              .order_by(NotaFiscal.emitida_em.desc().nulls_last(), NotaFiscal.id.desc())
+                              .limit(maximo)).all()
+    if not pendentes:
+        return r
+    try:
+        tokens = _tokens_validos(conta_id)
+    except bling.ErroBling as e:
+        log.info("Bling (conta %s): valores das notas ficam para depois: %s", conta_id, e)
+        return r
+    for nota_id, chave in pendentes:
+        tipo, _, bling_id = chave.partition(":")
+        recurso = RECURSO_DA_CHAVE.get(tipo)
+        det: dict = {}
+        if recurso and bling_id:
+            try:
+                det = bling.nota(tokens, recurso, bling_id)
+            except bling.ErroBling as e:
+                log.info("Bling (conta %s): parou de completar os valores das notas: %s", conta_id, e)
+                break
+        r["lidas"] += 1
+        with em_conta(conta_id) as s:
+            n = s.get(NotaFiscal, nota_id)
+            if n is None:
+                continue
+            if det.get("situacao") is not None and not bling.situacao_valida(det):
+                s.delete(n)
+                r["removidas"] += 1
+                continue
+            n.detalhe_lido_em = relogio.agora()
+            valor = bling.valor_nota(det)
+            if valor is not None:
+                n.valor = valor
+                n.emitida_em = n.emitida_em or bling.data_nota(det)
+                r["completadas"] += 1
+    if r["completadas"] or r["removidas"]:
+        notas.atualizar_conta(conta_id)
+    return r
+
+
+def completar_valores_todas() -> dict:
+    """Tarefa `conectores`: `completar_valores` nas contas com notas do Bling sem valor, até `LOTE_VALORES_TOTAL` na
+    rodada. Devolve a soma de {lidas, completadas, removidas}."""
+    with modo_sistema() as s:
+        contas = list(s.scalars(select(NotaFiscal.conta_id)
+                                .where(NotaFiscal.provedor == PROVEDOR, NotaFiscal.valor.is_(None),
+                                       NotaFiscal.detalhe_lido_em.is_(None))
+                                .distinct().order_by(NotaFiscal.conta_id)))
+    total = {"lidas": 0, "completadas": 0, "removidas": 0}
+    for conta_id in contas:
+        resta = LOTE_VALORES_TOTAL - total["lidas"]
+        if resta <= 0:
+            break
+        try:
+            parcial = completar_valores(conta_id, min(LOTE_VALORES, resta))
+        except Exception:  # uma conta com erro não derruba as outras
+            log.exception("Bling (conta %s): erro ao completar os valores das notas.", conta_id)
+            continue
+        total = {k: total[k] + parcial[k] for k in total}
+    return total
 
 
 def _gravar_notas(conta_id: int, recurso: str, itens: list[dict]) -> int:

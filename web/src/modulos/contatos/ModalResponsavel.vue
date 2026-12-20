@@ -73,9 +73,9 @@ async function salvar() {
         rotulo="Aviso no Microsoft Teams"
         opcional
         tipo="url"
-        placeholder="https://…webhook.office.com/…"
+        placeholder="https://…"
         :erro="erro('teams_webhook')"
-        dica="Cole o endereço do webhook do canal do Teams. Assim essa pessoa recebe avisos das respostas da carteira dela."
+        dica="No canal do Teams, crie um fluxo em Fluxos de trabalho com o modelo que recebe alertas por webhook e cole aqui o endereço dele. Essa pessoa passa a receber no canal o alerta de risco das notas baixas da carteira dela."
       />
     </form>
     <template #rodape>

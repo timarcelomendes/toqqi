@@ -49,6 +49,11 @@ from toqqi.modulos.assinatura import conferencia
 from toqqi.modulos.ia import cota
 
 
+def _vencimento() -> str:
+    """Um vencimento que o Asaas (falso) aceita: daqui a 25 dias (a data fixa de antes ficou no passado)."""
+    return (relogio.hoje() + timedelta(days=25)).isoformat()
+
+
 @pytest.fixture
 def root(client):
     return superadmin(client)
@@ -188,7 +193,7 @@ def test_conferencia_volta_ao_contratado_e_nunca_ao_preco_atual(client, root, an
 def test_adocao_so_pelo_preco_atual(client, root, ana, dono, asaas_falso, relogio_estavel):
     c = ana["conta"]["id"]
     _salvar(client, root, "planos", {"planos.profissional.preco": "399.00"})
-    velha = asaas_falso.criar_direto(c, valor=349.0)  # preço antigo: não é adotada
+    velha = asaas_falso.criar_direto(c, valor=349.0, vencimento=_vencimento())  # preço antigo: não é adotada
     sql(dono, "update contas set asaas_cliente_id = :k, asaas_ambiente = 'sandbox' where id = :i",
         k=velha["customer"], i=c)
     assert conferencia.conferir_conta(c) == "ok"
@@ -196,7 +201,7 @@ def test_adocao_so_pelo_preco_atual(client, root, ana, dono, asaas_falso, relogi
     assert asaas_falso.dados["assinaturas"][velha["id"]]["deleted"] is True
     assert sql(dono, "select detalhe->>'motivo' from auditoria where evento = 'assinatura_removida_no_asaas'") == [
         ("nao_adotada",)]
-    nova = asaas_falso.criar_direto(c, valor=399.0, descricao="Toqqi – plano Profissional")
+    nova = asaas_falso.criar_direto(c, valor=399.0, vencimento=_vencimento(), descricao="Toqqi – plano Profissional")
     assert conferencia.conferir_conta(c) == "ok"
     assert sql(dono, "select asaas_id, plano, valor from assinaturas") == [(nova["id"], "profissional", 399)]
 
@@ -205,7 +210,7 @@ def test_adocao_pelo_valor_e_pela_descricao_do_plano(client, root, ana, dono, as
     """Entre mudanças de preço, o valor de um plano pode virar o de outro: a assinatura viva no Asaas só é adotada
     quando o valor (preço atual) e a descrição são do mesmo plano; senão sai como `nao_adotada`."""
     c = ana["conta"]["id"]
-    velha = asaas_falso.criar_direto(c, valor=149.0)  # "Toqqi – plano Essencial", criada antes da mudança
+    velha = asaas_falso.criar_direto(c, valor=149.0, vencimento=_vencimento())  # "Toqqi – plano Essencial", de antes
     sql(dono, "update contas set asaas_cliente_id = :k, asaas_ambiente = 'sandbox' where id = :i",
         k=velha["customer"], i=c)
     _salvar(client, root, "planos", {"planos.essencial.preco": "99.00", "planos.profissional.preco": "149.00"})
@@ -214,7 +219,7 @@ def test_adocao_pelo_valor_e_pela_descricao_do_plano(client, root, ana, dono, as
     assert asaas_falso.dados["assinaturas"][velha["id"]]["deleted"] is True
     assert sql(dono, "select detalhe->>'motivo' from auditoria where evento = 'assinatura_removida_no_asaas'") == [
         ("nao_adotada",)]
-    nova = asaas_falso.criar_direto(c, valor=149.0, descricao="Toqqi – plano Profissional")
+    nova = asaas_falso.criar_direto(c, valor=149.0, vencimento=_vencimento(), descricao="Toqqi – plano Profissional")
     assert conferencia.conferir_conta(c) == "ok"
     assert sql(dono, "select asaas_id, plano, valor from assinaturas") == [(nova["id"], "profissional", 149)]
 
@@ -223,7 +228,7 @@ def test_assinar_nao_adota_a_de_outro_plano_com_o_mesmo_valor(client, root, ana,
     """Ao assinar, a desconhecida só é adotada com o valor e a descrição do plano pedido; a do Essencial com o valor
     que hoje é o do Profissional sai (duplicada) e a nova é criada."""
     h, c = ana["h"], ana["conta"]["id"]
-    orfa = asaas_falso.criar_direto(c, valor=149.0)  # do Essencial, de um pedido que esgotou o tempo
+    orfa = asaas_falso.criar_direto(c, valor=149.0, vencimento=_vencimento())  # do Essencial, pedido que esgotou
     _salvar(client, root, "planos", {"planos.essencial.preco": "99.00", "planos.profissional.preco": "149.00"})
     r = assinar(client, h, "profissional")
     assert r.status_code == 201, r.text

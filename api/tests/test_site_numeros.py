@@ -7,9 +7,12 @@ from decimal import Decimal
 
 from toqqi.core import parametros
 from toqqi.core.db import RAIZ_API
+from toqqi.modulos.assinatura import gratis
 
 INDEX = RAIZ_API.parent / "web" / "index.html"
 RESPONDIDAS = 3  # perguntas já respondidas na conversa parada do HTML: `data-restam` = cota do Profissional − 3
+# números do site que são fixos no código, não parâmetros da plataforma (o site.ts tem a mesma cópia)
+FIXOS = {"gratis.formularios": gratis.FORMULARIOS}
 MARCA = re.compile(r'<span\b([^>]*?)\bdata-p="([^"]+)"([^>]*)>([^<]*)</span>')
 RESTAM = re.compile(r'<span\b[^>]*\bdata-restam\b[^>]*>([^<]*)</span>')
 
@@ -34,10 +37,13 @@ def conferir(html: str) -> list[str]:
     if len(marcas) != html.count("data-p="):
         erros.append(f"{html.count('data-p=')} data-p no HTML, {len(marcas)} em <span> só com o número")
     for antes, chave, depois, texto in marcas:
-        if chave not in parametros.CAMPOS:
+        if chave in FIXOS:
+            esperado = parametros.numero(FIXOS[chave])
+        elif chave not in parametros.CAMPOS:
             erros.append(f"data-p desconhecido: {chave}")
             continue
-        esperado = texto_do_site(chave, parametros.padrao(chave), "data-p-maiuscula" in antes + depois)
+        else:
+            esperado = texto_do_site(chave, parametros.padrao(chave), "data-p-maiuscula" in antes + depois)
         if texto.strip() != esperado:
             erros.append(f"{chave}: o HTML diz {texto.strip()!r}, o padrão do código é {esperado!r}")
     restam = RESTAM.findall(html)

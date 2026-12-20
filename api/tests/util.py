@@ -1,4 +1,6 @@
 """Utilitários dos testes."""
+import hashlib
+import hmac
 import itertools
 import json
 import re
@@ -233,6 +235,7 @@ VERIFY_TOKEN = "token-de-verificacao"
 PNID = "1234567890"
 WABA = "9876543210"
 TOKEN_META = "EAAGtokenpermanente" + "x" * 40
+CHAVE_APP_CLIENTE = "0123456789abcdef0123456789abcdef"  # a chave secreta do app da Meta da própria conta (0034)
 
 
 def gerar_chave(client, h: dict) -> str:
@@ -274,6 +277,8 @@ class MetaFalsa:
                        "name_status": "APPROVED"}
         self.registros = []          # corpos dos POST /register
         self.erro_registro = None    # (status, {"code": ..., "message": ...})
+        self.chave_do_app = CHAVE_APP_CLIENTE  # a chave do app que gerou o token (confere o appsecret_proof)
+        self.erro_prova = None       # (status, {"code": ..., "message": ...}) só na conferência da chave
 
     def __call__(self, request):
         import httpx
@@ -299,6 +304,17 @@ class MetaFalsa:
         if self.erro_numero:
             status, erro = self.erro_numero
             return httpx.Response(status, json={"error": erro})
+        prova = request.url.params.get("appsecret_proof")
+        if prova is not None and self.erro_prova:
+            status, erro = self.erro_prova
+            return httpx.Response(status, json={"error": erro})
+        if prova is not None:  # a Graph API confere a prova sempre que ela vem (HMAC do token com a chave do app)
+            token = request.headers.get("authorization", "").removeprefix("Bearer ")
+            certa = hmac.new(self.chave_do_app.encode(), token.encode(), hashlib.sha256).hexdigest()
+            if not hmac.compare_digest(prova, certa):
+                return httpx.Response(400, json={"error": {
+                    "message": "Invalid appsecret_proof provided in the API argument", "type": "GraphMethodException",
+                    "code": 100}})
         return httpx.Response(200, json={"display_phone_number": "+55 11 4000-1234",
                                          "verified_name": "Alfa Distribuidora", "id": partes[0], **self.numero})
 

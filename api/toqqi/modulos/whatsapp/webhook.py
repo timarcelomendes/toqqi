@@ -1,6 +1,11 @@
-"""Webhook da Meta (público): verificação (GET) e avisos (POST, assinados com o App Secret).
+"""Webhook da Meta (público): verificação (GET) e avisos (POST, assinados com a chave secreta do app).
 
-A conta é descoberta em modo sistema só pelo phone_number_id do aviso; o resto roda em em_conta(conta).
+Assinatura (`autorizar`, 0034): X-Hub-Signature-256 = "sha256=" + HMAC-SHA256(chave secreta do app, corpo cru). Vale a
+chave do app da plataforma (`WHATSAPP_APP_SECRET`: o aviso inteiro é aceito) ou a chave do app de uma conta
+(`whatsapp_contas.app_secret_cifrado`, de quem conectou o próprio app pelo guia): aí só os números das contas cuja
+chave assinou o aviso são processados, para um app não falar por número de outra conta. Nenhuma confere: 401.
+A conta é descoberta em modo sistema só pelo phone_number_id do aviso; o resto roda em em_conta(conta), que também
+marca `ultimo_aviso_em` (a tela mostra se a ligação com a Meta está funcionando).
 - `statuses`: atualiza o envio pelo wamid (enviado → entregue → lido; `failed` → erro em texto simples,
   devolve a franquia e, com "whatsapp_e_email", manda por e-mail).
 - `messages` que pedem para sair (`pede_para_sair`, etapa 5f): a mensagem inteira normalizada (sem acento, minúsculas,
@@ -20,9 +25,10 @@ import hmac
 import re
 from dataclasses import dataclass, field
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from toqqi.core import relogio
 from toqqi.core.config import config
 from toqqi.core.db import em_conta, modo_sistema
 from toqqi.core.errors import AppError
@@ -39,6 +45,7 @@ FRASES_SAIR = frozenset({"sair", "sair da lista", "quero sair", "parar", "pare",
 FRASES_VOLTAR = frozenset({"voltar", "quero voltar", "voltar a receber", "quero voltar a receber", "quero receber",
                            "quero receber de novo", "receber de novo", "quero receber novamente", "receber novamente"})
 MAX_FRASE = 40
+MAX_CORPO = 1_000_000  # bytes: um aviso da Meta tem poucos KB; maior que isso nem é lido
 ORDEM = {"enviado": 0, "entregue": 1, "lido": 2}
 SITUACAO = {"delivered": "entregue", "read": "lido"}
 
@@ -51,12 +58,45 @@ def desafio(modo: str | None, token: str | None, challenge: str | None) -> str:
     return challenge
 
 
-def conferir_assinatura(corpo: bytes, cabecalho: str | None) -> None:
-    """X-Hub-Signature-256 = "sha256=" + HMAC-SHA256(App Secret, corpo cru)."""
-    segredo = config().WHATSAPP_APP_SECRET
+def _assinado_por(segredo: str | None, corpo: bytes, cabecalho: str) -> bool:
+    if not segredo:
+        return False
     esperado = "sha256=" + hmac.new(segredo.encode(), corpo, hashlib.sha256).hexdigest()
-    if not segredo or not cabecalho or not hmac.compare_digest(cabecalho.encode(), esperado.encode()):
-        raise AppError(401, "assinatura_invalida", "Assinatura inválida.")
+    return hmac.compare_digest(cabecalho.encode(), esperado.encode())
+
+
+def _numeros(dados: dict) -> set[str]:
+    """Os phone_number_id do aviso (ainda não conferido: só servem para achar as chaves a testar)."""
+    numeros = set()
+    for entrada in _dicts(dados.get("entry")):
+        for mudanca in _dicts(entrada.get("changes")):
+            valor = mudanca.get("value") if isinstance(mudanca.get("value"), dict) else {}
+            meta = valor.get("metadata") if isinstance(valor.get("metadata"), dict) else {}
+            if (pnid := str(meta.get("phone_number_id") or "")) and len(pnid) <= 30:
+                numeros.add(pnid)
+    return numeros
+
+
+def autorizar(corpo: bytes, cabecalho: str | None, dados: dict | None) -> set[str] | None:
+    """None = aviso assinado pelo app da plataforma (todos os números); senão, os números das contas cuja chave do app
+    assinou o aviso. Sem nenhuma chave que confira: 401."""
+    invalida = AppError(401, "assinatura_invalida", "Assinatura inválida.")
+    if not cabecalho or not cabecalho.startswith("sha256=") or len(cabecalho) > 100:
+        raise invalida
+    if _assinado_por(config().WHATSAPP_APP_SECRET, corpo, cabecalho):
+        return None
+    numeros = _numeros(dados) if isinstance(dados, dict) else set()
+    if not numeros:
+        raise invalida
+    with modo_sistema() as s:
+        linhas = s.execute(select(WhatsappConta.phone_number_id, WhatsappConta.app_secret_cifrado)
+                           .where(WhatsappConta.phone_number_id.in_(numeros),
+                                  WhatsappConta.app_secret_cifrado.is_not(None))).all()
+    permitidos = {pnid for pnid, cifrada in linhas if _assinado_por(decifrar(cifrada), corpo, cabecalho)}
+    if not permitidos:
+        raise invalida
+    return permitidos
+
 
 
 @dataclass
@@ -143,19 +183,23 @@ def _mensagem(s: Session, m: dict, phone_number_id: str) -> tuple[str, str, dict
     return token, phone_number_id, modelo.corpo_texto(de, corpo)
 
 
-def receber(dados: dict) -> Depois:
+def receber(dados: dict, permitidos: set[str] | None = None) -> Depois:
+    """Processa o aviso; com `permitidos`, só as mudanças desses números (os das contas cuja chave assinou)."""
     depois = Depois()
     for entrada in _dicts(dados.get("entry")):
         for mudanca in _dicts(entrada.get("changes")):
             valor = mudanca.get("value") if isinstance(mudanca.get("value"), dict) else {}
             meta = valor.get("metadata") if isinstance(valor.get("metadata"), dict) else {}
             phone_number_id = str(meta.get("phone_number_id") or "")
+            if permitidos is not None and phone_number_id not in permitidos:
+                continue
             with modo_sistema() as s:  # só descobre a conta pelo número
                 conta_id = s.scalar(select(WhatsappConta.conta_id)
                                     .where(WhatsappConta.phone_number_id == phone_number_id))
             if conta_id is None:
                 continue
             with em_conta(conta_id) as s:
+                s.execute(update(WhatsappConta).values(ultimo_aviso_em=relogio.agora()))
                 for st in _dicts(valor.get("statuses")):
                     depois.envios += _status(s, st)
                 for m in _dicts(valor.get("messages")):

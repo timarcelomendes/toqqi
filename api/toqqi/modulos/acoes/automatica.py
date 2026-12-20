@@ -16,8 +16,10 @@ nova pode ficar com os passos da IA pendentes (`acoes.passos.marcar`; quem grava
 Descrição: o comentário do cliente (só o que ele escreveu), as opções que marcou, o contato (só o nome: a ação já
 leva ao cadastro) e o contexto do pedido.
 
-Alerta: ação alta com responsável que tem e-mail → e-mail "Alerta de risco" pelo provedor da plataforma (e-mail do
-sistema: não entra no histórico de envios, mas entra no registro de e-mails enviados da conta, tipo `alerta_risco`),
+Alerta: ação alta com responsável que tem e-mail ou Teams → e-mail "Alerta de risco" pelo provedor da plataforma
+(com e-mail) e, desde 20/12/2026, o mesmo alerta num card no canal do Teams do responsável (`teams_webhook`, pelo
+`core.teams`; não depende do provedor de e-mail; falha vai para o log sem o endereço). E-mail do
+sistema: não entra no histórico de envios, mas entra no registro de e-mails enviados da conta, tipo `alerta_risco`,
 só se o provedor conta como configurado pela mesma regra dos envios de pesquisa (o `console` não conta em produção:
 comentário e dados do cliente não vão parar no log). Quem grava a resposta envolve o trabalho em `coletar_alertas()` e
 agenda `enviar_alertas` depois do commit (BackgroundTasks); sem coletor, o alerta não sai.
@@ -32,7 +34,7 @@ from datetime import timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from toqqi.core import email, relogio
+from toqqi.core import email, relogio, teams
 from toqqi.core.config import config
 from toqqi.modelos import Acao, Contato, Convite, Empresa, Formulario, Responsavel, Resposta
 from toqqi.modulos.acoes import passos
@@ -56,11 +58,12 @@ MAX_COMENTARIO_ALERTA = 1000
 
 @dataclass
 class Alerta:
-    para: str
+    para: str | None  # e-mail do responsável (None: só Teams)
     assunto: str
     paragrafos: list[str]
     botao: tuple[str, str]
     conta_id: int
+    teams: str | None = None  # endereço do webhook do canal do Teams do responsável
 
 
 _coletados: ContextVar[list | None] = ContextVar("alertas_apos_commit", default=None)
@@ -78,16 +81,26 @@ def coletar_alertas() -> Iterator[list[Alerta]]:
 
 
 def enviar_alertas(alertas: Iterable[Alerta]) -> None:
-    """Envia os alertas um a um (e-mail do sistema: falha vai para o log e não derruba nada). Sem provedor de
-    e-mail configurado (mesma regra das pesquisas), não envia: o `console` imprimiria os dados do cliente no log."""
+    """Envia os alertas um a um; falha vai para o log e não derruba nada. E-mail: só com provedor configurado (mesma
+    regra das pesquisas; o `console` imprimiria os dados do cliente no log). Teams: o card no canal do responsável."""
     alertas = list(alertas)
     if not alertas:
         return
-    if not provedor_ok():
-        log.info("%d alerta(s) de risco não enviado(s): o envio de e-mails não está configurado.", len(alertas))
-        return
+    com_email = [a for a in alertas if a.para]
+    if com_email and not provedor_ok():
+        log.info("%d alerta(s) de risco não enviado(s) por e-mail: o envio de e-mails não está configurado.",
+                 len(com_email))
+    elif com_email:
+        for a in com_email:
+            email.enviar(a.para, a.assunto, a.paragrafos, a.botao, conta_id=a.conta_id, tipo="alerta_risco")
     for a in alertas:
-        email.enviar(a.para, a.assunto, a.paragrafos, a.botao, conta_id=a.conta_id, tipo="alerta_risco")
+        if a.teams:
+            try:
+                teams.enviar(a.teams, teams.mensagem(a.assunto, a.paragrafos, a.botao))
+            except teams.FalhaTeams as f:
+                log.warning("Alerta de risco não entregue no Teams (conta %s): %s", a.conta_id, f)
+            except Exception:  # o alerta nunca derruba quem gravou a resposta
+                log.exception("Erro inesperado no alerta de risco pelo Teams (conta %s).", a.conta_id)
 
 
 # ---- regra ------------------------------------------------------------------
@@ -123,7 +136,8 @@ def _descricao(r: Resposta, escolhas: list[str], contato: Contato | None) -> str
     return _cortar("\n".join(linhas), MAX_DESCRICAO)
 
 
-def _alerta(acao: Acao, r: Resposta, alvo: str, contato: Contato | None, para: str) -> Alerta:
+def _alerta(acao: Acao, r: Resposta, alvo: str, contato: Contato | None, para: str | None,
+            teams_webhook: str | None = None) -> Alerta:
     link = f"{config().FRONTEND_URL.rstrip('/')}/planos-de-acao/{acao.id}"
     comentario = r.comentario_cliente
     return Alerta(
@@ -139,6 +153,7 @@ def _alerta(acao: Acao, r: Resposta, alvo: str, contato: Contato | None, para: s
         ],
         botao=("Tratar no Toqqi", link),
         conta_id=r.conta_id,
+        teams=teams_webhook,
     )
 
 
@@ -192,8 +207,9 @@ def criar_acao_automatica(s: Session, r: Resposta) -> Acao | None:
     if acao.prioridade == "alta" and acao.responsavel_id is not None:
         responsavel = s.get(Responsavel, acao.responsavel_id)
         lista = _coletados.get()
-        if responsavel is not None and responsavel.email and lista is not None:
-            lista.append(_alerta(acao, r, montada.alvo, montada.contato, responsavel.email))
+        if responsavel is not None and (responsavel.email or responsavel.teams_webhook) and lista is not None:
+            lista.append(_alerta(acao, r, montada.alvo, montada.contato, responsavel.email or None,
+                                 responsavel.teams_webhook or None))
     return acao
 
 

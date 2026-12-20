@@ -60,7 +60,7 @@ def mes_iso() -> str:
     return relogio.hoje().strftime("%Y-%m")
 
 
-def cota_json(usadas: int, limite: int = 500) -> dict:
+def cota_json(usadas: int, limite: int = 50) -> dict:  # etapa 5k: 50 no teste, onde as contas destes testes estão
     return {"usadas": usadas, "limite": limite, "restantes": max(0, limite - usadas), "mes": mes_iso()}
 
 
@@ -170,11 +170,12 @@ def test_estados_do_get(client, cenario, dono, monkeypatch):
     assert estado_ia(client, h, "relatorios").json() == sem_ia
     monkeypatch.setattr(config(), "IA_PROVEDOR", "memoria")
     sql(dono, "update contas set situacao = 'atrasada', atrasada_desde = current_date - 30 where id = :c", c=c)
-    assert estado_ia(client, h).json() == {**vazio, "disponivel": False, "motivo": "conta_pausada"}
+    assert estado_ia(client, h).json() == {**vazio, "disponivel": False, "motivo": "conta_pausada",
+                                           "cota": cota_json(0, 500)}  # atrasada: a cota do plano (Profissional)
     definir_plano(dono, c, "profissional", "ativa")
     usar_cota(dono, c, 500)
     assert estado_ia(client, h, "relatorios").json() == {**vazio, "disponivel": False, "motivo": "cota_esgotada",
-                                                         "cota": cota_json(500)}
+                                                         "cota": cota_json(500, 500)}  # Profissional
     # o item salvo vem mesmo sem a IA
     usar_cota(dono, c, 0)
     item = gerar_ia(client, h).json()["item"]
@@ -526,7 +527,7 @@ def test_corpo_e_dados_do_resumo(client, cenario):
     corpo, = mem.corpos
     assert set(corpo) == {"model", "instructions", "input", "text", "reasoning", "max_output_tokens", "store"}
     assert (corpo["model"], corpo["reasoning"], corpo["max_output_tokens"], corpo["store"]) == (
-        "gpt-5-mini", {"effort": "low"}, 1500, False)
+        "gpt-6-luna", {"effort": "low"}, 1500, False)
     formato = corpo["text"]["format"]
     assert (formato["type"], formato["name"], formato["strict"]) == ("json_schema", "resumo_painel", True)
     assert formato["schema"]["required"] == ["melhorar", "funciona", "proximo_passo"]
@@ -702,15 +703,15 @@ def test_modelo_e_estilo_da_conta(client, cenario, dono, monkeypatch):
     item = gerar_ia(client, h).json()["item"]
     assert (item["modelo"], item["modelo_rotulo"], item["estilo"]) == ("rapido", "Rápido", "objetiva")
     corpo = mem.corpos[-1]
-    assert (corpo["model"], corpo["reasoning"]) == ("gpt-5-nano", {"effort": "minimal"})
+    assert (corpo["model"], corpo["reasoning"]) == ("gpt-6-luna", {"effort": "none"})
     assert corpo["instructions"].endswith(
         "\n\nEstilo: objetivo. Frases curtas e diretas, só o essencial, sem adjetivos.")
     sql(dono, "update contas set ia_modelo = 'detalhado', ia_estilo = 'criativa' where id = :c", c=c)
     item = gerar_ia(client, h, "relatorios").json()["item"]
     assert (item["modelo"], item["modelo_rotulo"], item["estilo"]) == ("detalhado", "Mais detalhado", "criativa")
     corpo = mem.corpos[-1]
-    assert (corpo["model"], corpo["reasoning"]) == ("gpt-5", {"effort": "low"})
-    assert cota_do_mes(dono, c)[0] == 3  # 1 no Rápido e 2 no Mais detalhado
+    assert (corpo["model"], corpo["reasoning"]) == ("gpt-6-sol", {"effort": "low"})
+    assert cota_do_mes(dono, c)[0] == 4  # 1 no Rápido e 3 no Mais detalhado
     assert corpo["instructions"].endswith(
         "\n\nEstilo: próximo e caloroso. Proponha ideias práticas e criativas, sem inventar dados.")
     # o item salvo com outro modelo continua visível

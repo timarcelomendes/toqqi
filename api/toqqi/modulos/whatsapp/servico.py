@@ -4,6 +4,11 @@ excedente, desconexão, mensagem de teste e situação (com a franquia do mês).
 Ao conectar, os dados são conferidos na Graph API (número e modelo). O token fica cifrado (core.segredos) e
 nunca volta nas respostas. O número (phone_number_id) só pode estar em uma conta da plataforma.
 
+Chave secreta do app (0034, docs/api-whatsapp-chave-app.md): quem conecta o próprio app da Meta informa a chave
+secreta dele (ao conectar ou depois, no painel). Ela é conferida na Meta (`graph.chave_do_app_confere`, pelo
+`appsecret_proof`) antes de ser salva, fica cifrada e nunca volta nas respostas; com ela, o webhook aceita os avisos
+desse app (entregue, lido, SAIR). Reconectar sem informar a chave mantém a que estava salva.
+
 Situação e registro do número (docs/api-whatsapp-registro.md): `numero` lê na Meta se o número já está registrado na
 Cloud API; `registrar_numero` faz o registro com o token salvo e um PIN que a pessoa digita (nunca guardado). Até
 `MAX_TENTATIVAS_REGISTRO` pedidos em 72 horas por conta (a Meta bloqueia o número por 72 horas depois de 10).
@@ -30,6 +35,9 @@ JANELA_REGISTRO = timedelta(hours=72)
 EVENTOS_REGISTRO = ("whatsapp_numero_registrado", "whatsapp_registro_recusado")
 MSG_REGISTRADO = ("Pronto! O número foi registrado na Meta. Em alguns minutos ele aparece como Conectado no "
                   "WhatsApp Manager.")
+MSG_CHAVE_ERRADA = ("A Meta diz que esta chave secreta não é do app que gerou o token. Copie a chave do mesmo app "
+                    "(Configurações do app › Básico › Chave secreta do app).")
+MSG_CHAVE_SEM_RESPOSTA = "Não conseguimos conferir a chave secreta com a Meta agora. Tente de novo em alguns minutos."
 MSG_TENTATIVAS = ("Já foram {n} tentativas de registro nos últimos 3 dias. A Meta bloqueia o número por 72 horas "
                   "depois de 10: confira o PIN no WhatsApp Manager e tente de novo mais tarde.")
 
@@ -48,6 +56,9 @@ def _json(s, ctx: Contexto) -> dict:
         "ativo": bool(wc and wc.ativo),
         "franquia": franquia.franquia_json(s),
         "ultimo_erro": wc.ultimo_erro if wc else None,
+        # 0034: só se a chave secreta do app está salva (nunca a chave) e quando chegou o último aviso da Meta
+        "chave_do_app": bool(wc and wc.app_secret_cifrado),
+        "ultimo_aviso_em": wc.ultimo_aviso_em.isoformat() if wc and wc.ultimo_aviso_em else None,
         # para colar no painel da Meta (só o administrador vê)
         "webhook_url": f"{cfg.API_PUBLIC_URL.rstrip('/')}{CAMINHO_WEBHOOK}" if admin else None,
         "webhook_verificacao": (cfg.WHATSAPP_VERIFY_TOKEN or None) if admin else None,
@@ -60,6 +71,16 @@ def _invalido(campo: str, mensagem: str) -> AppError:
 
 def nao_conectado() -> AppError:
     return AppError(409, "whatsapp_nao_conectado", "Conecte o WhatsApp em Integrações primeiro.")
+
+
+def _conferir_chave(token: str, phone_number_id: str, app_secret: str) -> None:
+    """Levanta 422 no campo `app_secret` se a Meta disser que a chave não é do app do token."""
+    try:
+        confere = graph.chave_do_app_confere(token, phone_number_id, app_secret)
+    except graph.FalhaGraph:
+        raise _invalido("app_secret", MSG_CHAVE_SEM_RESPOSTA)
+    if not confere:
+        raise _invalido("app_secret", MSG_CHAVE_ERRADA)
 
 
 def ver(ctx: Contexto) -> dict:
@@ -89,15 +110,20 @@ def conectar(ctx: Contexto, dados) -> dict:
         botao = modelo.conferir(modelos, dados.modelo_nome, dados.modelo_idioma)
     except modelo.ModeloInvalido as e:
         raise _invalido("modelo_nome", str(e))
+    if dados.app_secret:
+        _conferir_chave(dados.token, dados.phone_number_id, dados.app_secret)
     valores = {"phone_number_id": dados.phone_number_id, "waba_id": dados.waba_id, "token_cifrado": cifrar(dados.token),
                "modelo_nome": dados.modelo_nome, "modelo_idioma": dados.modelo_idioma, "modelo_botao": botao,
                "ativo": True, "ultimo_erro": None, "numero_exibicao": numero.get("display_phone_number"),
                "nome_verificado": numero.get("verified_name"), "conectado_em": relogio.agora()}
+    if dados.app_secret:  # sem ela, a de antes fica (reconectar não apaga)
+        valores["app_secret_cifrado"] = cifrar(dados.app_secret)
     try:
         with em_conta(ctx.conta_id) as s:
             s.execute(insert(WhatsappConta).values(**valores)
                       .on_conflict_do_update(index_elements=["conta_id"], set_=valores))
-            registrar(s, "whatsapp_conectado", "atencao", {"numero": valores["numero_exibicao"]},
+            registrar(s, "whatsapp_conectado", "atencao", {"numero": valores["numero_exibicao"],
+                                                          "chave_do_app": bool(dados.app_secret)},
                       usuario_id=ctx.usuario_id)
             return _json(s, ctx)
     except IntegrityError:  # outra conta conectou o mesmo número ao mesmo tempo
@@ -106,12 +132,26 @@ def conectar(ctx: Contexto, dados) -> dict:
 
 def alterar(ctx: Contexto, dados) -> dict:
     novos = {c: getattr(dados, c) for c in dados.model_fields_set if getattr(dados, c) is not None}
+    chave = novos.pop("app_secret", None)
+    if chave:  # conferida na Meta com o token salvo, fora da transação (a Graph API pode demorar)
+        with em_conta(ctx.conta_id) as s:
+            wc = s.scalar(select(WhatsappConta))
+            if wc is None:
+                raise nao_conectado()
+            token, pnid = decifrar(wc.token_cifrado), wc.phone_number_id
+        if token is None:
+            raise AppError(409, "whatsapp_token", graph.MSG_TOKEN)
+        _conferir_chave(token, pnid, chave)
     with em_conta(ctx.conta_id) as s:
         wc = s.scalar(select(WhatsappConta).with_for_update())
         if wc is None:
             raise nao_conectado()
         for campo, valor in novos.items():
             setattr(wc, campo, valor)
+        if chave:
+            wc.app_secret_cifrado = cifrar(chave)
+            registrar(s, "whatsapp_chave_app_salva", "atencao", {"numero": wc.numero_exibicao},
+                      usuario_id=ctx.usuario_id)
         s.flush()
         return _json(s, ctx)
 

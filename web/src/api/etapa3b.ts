@@ -41,7 +41,9 @@ export const webhooksApi = {
 export const whatsappAutomaticoApi = {
   obter: () => api.get<WhatsappIntegracao>('/integracoes/whatsapp'),
   conectar: (dados: ConexaoWhatsapp) => api.put<WhatsappIntegracao>('/integracoes/whatsapp', dados),
-  atualizar: (dados: { ativo?: boolean; excedente_ativo?: boolean }) => api.patch<WhatsappIntegracao>('/integracoes/whatsapp', dados),
+  /** Liga/desliga, excedente e (0034) a chave secreta do app, conferida na Meta antes de salvar (422 em `app_secret`). */
+  atualizar: (dados: { ativo?: boolean; excedente_ativo?: boolean; app_secret?: string }) =>
+    api.patch<WhatsappIntegracao>('/integracoes/whatsapp', dados),
   desconectar: () => api.delete('/integracoes/whatsapp'),
   enviarTeste: (telefone: string) => api.post<Mensagem | undefined>('/integracoes/whatsapp/teste', { telefone }),
   /** Situação do número na Meta, lida na hora (409 `falha_meta` se a Meta não respondeu ou recusou o token). */

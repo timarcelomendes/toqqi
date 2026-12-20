@@ -524,6 +524,9 @@ class WhatsappConta(Base):
     numero_exibicao: Mapped[str | None] = mapped_column(Text)
     nome_verificado: Mapped[str | None] = mapped_column(Text)
     conectado_em: Mapped[datetime] = mapped_column(TZ, server_default=AGORA)
+    # 0034: a chave secreta do app da Meta da conta (cifrada; confere a assinatura dos avisos) e o último aviso aceito
+    app_secret_cifrado: Mapped[str | None] = mapped_column(Text)
+    ultimo_aviso_em: Mapped[datetime | None] = mapped_column(TZ)
 
 
 class WhatsappUso(Base):
@@ -720,6 +723,7 @@ class NotaFiscal(Base):
     pesquisa: Mapped[list | None] = mapped_column(JSONB(none_as_null=True))
     pesquisar_em: Mapped[datetime | None] = mapped_column(TZ)
     pesquisada_em: Mapped[datetime | None] = mapped_column(TZ)
+    detalhe_lido_em: Mapped[datetime | None] = mapped_column(TZ)  # 0035: o detalhe já foi lido (valor que faltava)
     criada_em: Mapped[datetime] = mapped_column(TZ, server_default=AGORA)
 
 

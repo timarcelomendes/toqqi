@@ -17,6 +17,11 @@ Conta nova já recebe perfis "Decisor" e "Influenciador".
 - `GET /responsaveis`, `POST /responsaveis`, `PATCH /responsaveis/{id}`, `DELETE /responsaveis/{id}` (`contatos.excluir`).
 - `teams_webhook`: só `https://` com endereço público (422 `campos.teams_webhook`).
 - `POST /responsaveis/{id}/testar-teams` → 200 `{mensagem}` · 422 se o Teams recusar (timeout 10 s, sem seguir redirecionamento).
+  Desde 20/12/2026 o teste e os alertas vão como Adaptive Card no formato de mensagem
+  (`{"type": "message", "attachments": [{"contentType": "application/vnd.microsoft.card.adaptive", ...}]}`, `core.teams`),
+  o que os fluxos do app Workflows do Teams mostram (os conectores antigos do Office 365 foram aposentados em maio de
+  2026). O "Alerta de risco" de cada ação alta vai ao canal do responsável da empresa, com ou sem e-mail
+  (`acoes.automatica.enviar_alertas`).
 
 ## 3. Empresas (clientes da conta)
 `Empresa` = `{id, nome, documento (CNPJ/CPF, só dígitos, opcional), grupo: {id,nome}|null, segmento: {id,nome}|null,

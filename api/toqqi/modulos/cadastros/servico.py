@@ -1,10 +1,9 @@
 """Cadastros auxiliares (grupos, segmentos, perfis, cargos) e responsáveis."""
-import httpx
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from toqqi.core import rede
+from toqqi.core import teams
 from toqqi.core.auditoria import registrar
 from toqqi.core.db import em_conta
 from toqqi.core.deps import Contexto
@@ -157,21 +156,16 @@ def excluir_responsavel(ctx: Contexto, rid: int) -> None:
 
 
 def testar_teams(ctx: Contexto, rid: int) -> str:
+    """Manda ao canal o card de teste, no mesmo formato dos alertas (`core.teams`)."""
     with em_conta(ctx.conta_id) as s:
         r = _responsavel_ou_404(s, rid)
         nome, webhook = r.nome, r.teams_webhook
     if not webhook:
         msg = "Cadastre o endereço do webhook do Teams antes de testar."
         raise AppError(422, "dados_invalidos", msg, {"teams_webhook": msg})
-    corpo = {"text": f"Teste do Toqqi: os alertas da carteira de {nome} vão chegar neste canal."}
+    corpo = teams.mensagem("Teste do Toqqi", [f"Os alertas de risco da carteira de {nome} vão chegar neste canal."])
     try:
-        resp = rede.post_json_seguro(webhook, corpo)
-    except rede.EnderecoProibido as e:
-        raise AppError(422, "dados_invalidos", str(e), {"teams_webhook": str(e)})
-    except httpx.HTTPError:
-        msg = "Não conseguimos falar com o Teams. Confira o endereço do webhook e tente de novo."
-        raise AppError(422, "teams_recusou", msg, {"teams_webhook": msg})
-    if not 200 <= resp.status_code < 300:
-        msg = f"O Teams recusou a mensagem (código {resp.status_code}). Confira o endereço do webhook."
-        raise AppError(422, "teams_recusou", msg, {"teams_webhook": msg})
+        teams.enviar(webhook, corpo)
+    except teams.FalhaTeams as f:
+        raise AppError(422, "dados_invalidos" if f.endereco else "teams_recusou", str(f), {"teams_webhook": str(f)})
     return "Mensagem de teste enviada ao Teams."

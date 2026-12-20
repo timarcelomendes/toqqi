@@ -4,7 +4,7 @@ de outro sistema ou de outro ambiente, ignorado; sem resolver em 1 hora, ignorad
 erro → 200 e a tarefa reprocessa (até 5 vezes; o Asaas fora do ar não gasta tentativa), e as transições de
 `recalcular` pelos eventos (paga, vencida com e sem carência, estornada)."""
 import logging
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 
 import httpx
 import pytest
@@ -22,6 +22,7 @@ from util import (
 )
 
 from toqqi import tarefas
+from toqqi.core import relogio
 from toqqi.core.config import config
 
 
@@ -155,8 +156,9 @@ def test_assinatura_de_outro_sistema_e_ignorada_depois_de_consultar(client, dono
     outro sistema (na mesma conta do Asaas), ignorado."""
     cliente = asaas_falso.http.post("/v3/customers", headers={"access_token": "x"}, json={
         "name": "Outro", "cpfCnpj": "52998224725", "email": "o@o.com.br", "mobilePhone": "11987654321"}).json()
+    vencimento = (relogio.hoje() + timedelta(days=5)).isoformat()  # o Asaas não aceita vencimento no passado
     sub = asaas_falso.http.post("/v3/subscriptions", headers={"access_token": "x"}, json={
-        "customer": cliente["id"], "value": 10, "nextDueDate": "2026-10-20", "externalReference": "pedido-123"}).json()
+        "customer": cliente["id"], "value": 10, "nextDueDate": vencimento, "externalReference": "pedido-123"}).json()
     pagamento = asaas_falso.cobrancas(sub["id"])[0]
     r = aviso_asaas(client, evento("evt_a", "PAYMENT_RECEIVED", pagamento))
     assert r.json() == {"ok": True}  # pendente, não ignorado de cara

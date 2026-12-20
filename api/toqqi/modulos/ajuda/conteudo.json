@@ -992,7 +992,7 @@
             },
             {
               "tipo": "paragrafo",
-              "texto": "No cadastro do responsável, o campo “Aviso no Microsoft Teams” guarda o endereço do webhook de um canal, e “Testar Teams” envia uma mensagem de teste. O Toqqi ainda não manda avisos automáticos por esse canal."
+              "texto": "No cadastro do responsável, o campo “Aviso no Microsoft Teams” recebe o endereço de um fluxo do app Workflows do Teams: no canal, abra Fluxos de trabalho e use o modelo que posta no canal quando chega um webhook (em inglês, “Send webhook alerts to a channel”); ele gera o endereço para colar aqui. Com ele, o alerta de risco de cada nota baixa das empresas desse responsável chega também no canal, com o botão “Tratar no Toqqi”, mesmo que ele não tenha e-mail cadastrado. “Testar Teams” envia uma mensagem de teste. Os webhooks antigos do Teams (endereços com webhook.office.com) foram desligados pela Microsoft em 2026: troque pelo endereço do fluxo."
             }
           ]
         },
@@ -3981,7 +3981,10 @@
             "pendente",
             "registrar número",
             "pin",
-            "verificação em duas etapas"
+            "verificação em duas etapas",
+            "chave secreta do app",
+            "app secret",
+            "avisos da meta"
           ],
           "blocos": [
             {
@@ -3995,13 +3998,17 @@
                 "Cadastre o número que vai enviar. Ele não pode estar em uso no aplicativo do WhatsApp. Anote a identificação do número e a identificação da conta.",
                 "Crie o modelo de mensagem usando os dados e o texto que a aba mostra, com o rodapé “Para não receber mais pesquisas, responda SAIR.”. A aprovação costuma sair em minutos e pode levar até 24 horas.",
                 "Gere um token permanente (expiração “Nunca”) para o Toqqi enviar pelo seu número.",
-                "No painel do app da Meta, cole a URL de retorno e o token de verificação mostrados na aba.",
-                "Na aba, preencha o formulário e clique em “Conectar WhatsApp”. O Toqqi confere os dados com a Meta."
+                "No painel do app da Meta, cole a URL de retorno e o token de verificação mostrados na aba. No mesmo app, em Configurações do app › Básico, copie a Chave secreta do app (clique em “Mostrar”).",
+                "Na aba, preencha o formulário, com a chave secreta do app, e clique em “Conectar WhatsApp”. O Toqqi confere os dados com a Meta."
               ]
             },
             {
               "tipo": "paragrafo",
               "texto": "Número “Pendente” no WhatsApp Manager: falta o registro na Meta, e o Toqqi faz isso por você. Depois de conectar, a aba mostra “Falta registrar o número na Meta”: digite um PIN de 6 números (ou clique em “Gerar PIN”) e clique em “Registrar o número”. O PIN vira a verificação em duas etapas do número e o Toqqi não guarda: anote junto com as suas senhas. Se o número já tinha verificação em duas etapas (por ter sido usado no app do WhatsApp), use o PIN dela. A Meta aceita até 10 tentativas a cada 3 dias."
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "A chave secreta do app é como o Toqqi confere que as confirmações de entrega e leitura e o SAIR dos clientes vieram mesmo da Meta. Sem ela, esses avisos não chegam. A linha “Avisos da Meta”, na aba, mostra se eles estão chegando; se faltar a chave, a aba mostra onde colar. Ela é conferida com a Meta antes de ser salva, fica guardada com criptografia e não aparece de novo na tela."
             },
             {
               "tipo": "dica",

@@ -201,6 +201,37 @@ def test_sem_email_do_responsavel_nao_alerta(client, admin):
     assert _acao_da_ultima_resposta(client, h)["responsavel"]["nome"] == "Beto"
 
 
+def test_alerta_tambem_no_teams_do_responsavel(client, cliente, destino, caplog):
+    """20/12/2026: o responsável com o webhook do Teams recebe o mesmo alerta num card no canal (com ou sem e-mail);
+    o comentário vai como texto puro e o Teams fora do ar não derruba nada."""
+    h = cliente["h"]
+    rid = client.get(f"{API}/responsaveis", headers=h).json()[0]["id"]
+    url = "https://prod-01.westus.logic.azure.com:443/workflows/abc/triggers/manual/paths/invoke?sig=segredo"
+    assert client.patch(f"{API}/responsaveis/{rid}", headers=h, json={"teams_webhook": url}).status_code == 200
+    responder_convite(client, h, cliente["contato"]["id"], 2, comentario="Veio [quebrado](https://golpe.example)")
+    a = _acao_da_ultima_resposta(client, h)
+    assert emails_para("rita@alfa.com.br")[-1].assunto == "Alerta de risco: Atacado Norte deu nota 2"
+    recebido, = destino.recebidos
+    assert (recebido["url"], recebido["host"]) == (url, "prod-01.westus.logic.azure.com")
+    card = recebido["corpo"]["attachments"][0]["content"]
+    textos = [b["inlines"][0]["text"] for b in card["body"]]
+    assert textos[0] == "Alerta de risco: Atacado Norte deu nota 2"
+    assert "Comentário: Veio [quebrado](https://golpe.example)" in textos  # TextRun: sem markdown
+    assert all(b["type"] == "RichTextBlock" for b in card["body"])
+    assert card["actions"] == [{"type": "Action.OpenUrl", "title": "Tratar no Toqqi",
+                                "url": f"http://app.teste/planos-de-acao/{a['id']}"}]
+    # neutro não alerta, como no e-mail
+    responder_convite(client, h, cliente["contato"]["id"], 7)
+    assert len(destino.recebidos) == 1
+    # sem e-mail, só o Teams; o Teams recusando: fica no log (sem o endereço) e a resposta entra
+    assert client.patch(f"{API}/responsaveis/{rid}", headers=h, json={"email": None}).status_code == 200
+    destino.status = 400
+    with caplog.at_level("WARNING", logger="toqqi.acoes"):
+        responder_convite(client, h, cliente["contato"]["id"], 0)
+    assert len(destino.recebidos) == 2 and len(emails_para("rita@alfa.com.br")) == 1
+    assert "não entregue no Teams" in caplog.text and "segredo" not in caplog.text
+
+
 def test_alerta_so_depois_do_commit(client, cliente, monkeypatch, dono):
     """Se a transação falha depois do gancho, nada é gravado e o alerta não sai."""
     h = cliente["h"]

@@ -104,8 +104,14 @@ sincronização, as NF-e e NFC-e autorizadas dos últimos 12 meses) vai para `no
 empresa: soma dos últimos 12 meses ÷ meses desde a primeira nota (de 3 a 12). Só escreve na empresa sem valor ou com o
 valor já automático (`empresas.valor_mensal_auto`); quem muda o valor à mão desliga o automático (gatilho
 `empresas_valor_manual`), e o histórico da empresa mostra a origem "pelas notas fiscais". "Quando enviar a pesquisa"
-(Bling e Omie, 0 a 15 dias) guarda a pesquisa na nota e a tarefa `conectores` envia no dia. Os campos das notas do
-Bling (`valorNota`, `dataEmissao`, `situacao`) são lidos de forma tolerante: **falta conferir com uma conta real**.
+(Bling e Omie, 0 a 15 dias) guarda a pesquisa na nota e a tarefa `conectores` envia no dia. Campos conferidos na
+referência oficial da API v3 do Bling (20/12/2026): a lista (`GET /nfe`, `GET /nfce`) traz `id`, `situacao` (5
+autorizada, 6 emitida DANFE, 7 registrada; 2 cancelada, 4 rejeitada, 9 denegada…), `dataEmissao` ("AAAA-MM-DD
+HH:MM:SS") e `contato`, mas **não** `valorNota`, que só vem no detalhe (`GET /nfe/{id}`). Por isso o histórico grava
+as notas sem valor e `servico_bling.completar_valores` (migração 0035, `detalhe_lido_em`) lê o detalhe aos poucos: o
+primeiro lote na sincronização e o resto na tarefa `conectores` (150 por conta e 300 por rodada, no ritmo de 3 pedidos
+por segundo do Bling); a nota que o detalhe mostra cancelada sai. O aviso em tempo real já lê o detalhe quando falta o
+valor. Nota cancelada depois do aviso ainda conta (o webhook de alteração não está assinado no app do Bling).
 As notas também dão o ritmo de compra de cada empresa (`saude/regras.py`, `ritmo`): com 3 dias de compra ou mais em
 2 anos, a saúde ganha o critério Compras (em dia, comprando menos acima de 1,5× o intervalo normal, parou acima de 3× e
 de 45 dias) e o Início lista quem está comprando menos que o normal (`GET /painel/saude`, `sumindo`).

@@ -9,13 +9,13 @@ import Alerta from '@/components/ui/Alerta.vue'
 import Botao from '@/components/ui/Botao.vue'
 import Campo from '@/components/ui/Campo.vue'
 import BlocoCodigo from './BlocoCodigo.vue'
-import { modeloSugerido } from './logica'
+import { chaveAppValida, MSG_CHAVE_APP, modeloSugerido } from './logica'
 
 const props = defineProps<{ dados: WhatsappIntegracao }>()
 const emit = defineEmits<{ conectado: [w: WhatsappIntegracao] }>()
 
 const { enviando, erroGeral, erros, executar, limpar } = useFormulario()
-const f = reactive({ phone_number_id: '', waba_id: '', token: '', modelo_nome: 'pesquisa_satisfacao', modelo_idioma: 'pt_BR' })
+const f = reactive({ phone_number_id: '', waba_id: '', token: '', app_secret: '', modelo_nome: 'pesquisa_satisfacao', modelo_idioma: 'pt_BR' })
 const modelo = computed(() => modeloSugerido(window.location.origin))
 // As marcas {{1}}, {{2}} e {{3}} do modelo, fora do template (lá dentro "}}" fecharia a interpolação).
 const V = { um: '{{1}}', dois: '{{2}}', tres: '{{3}}' } as const
@@ -24,6 +24,7 @@ const ROTULOS: Record<keyof typeof f, string> = {
   phone_number_id: 'a identificação do número',
   waba_id: 'a identificação da conta do WhatsApp Business',
   token: 'o token de acesso',
+  app_secret: 'a chave secreta do app',
   modelo_nome: 'o nome do modelo',
   modelo_idioma: 'o idioma do modelo',
 }
@@ -34,6 +35,7 @@ async function conectar() {
     phone_number_id: f.phone_number_id.trim(),
     waba_id: f.waba_id.trim(),
     token: f.token.trim(),
+    app_secret: f.app_secret.trim(),
     modelo_nome: f.modelo_nome.trim(),
     modelo_idioma: f.modelo_idioma.trim() || 'pt_BR',
   }
@@ -42,6 +44,7 @@ async function conectar() {
   }
   if (dados.phone_number_id && !/^\d+$/.test(dados.phone_number_id)) erros.phone_number_id = 'Use só os números da identificação (não é o telefone).'
   if (dados.waba_id && !/^\d+$/.test(dados.waba_id)) erros.waba_id = 'Use só os números da identificação.'
+  if (dados.app_secret && !chaveAppValida(dados.app_secret)) erros.app_secret = MSG_CHAVE_APP
   if (Object.keys(erros).length) {
     focarErro()
     return
@@ -52,6 +55,7 @@ async function conectar() {
     return
   }
   f.token = ''
+  f.app_secret = ''
   avisar.sucesso('WhatsApp conectado! Agora escolha o canal em Configurações de envio.')
   emit('conectado', r)
 }
@@ -185,6 +189,11 @@ async function focarErro() {
           <p v-if="!props.dados.webhook_url || !props.dados.webhook_verificacao" class="text-atencao">
             Não recebemos esses dados agora. Recarregue a página; se continuar, fale com o suporte do Toqqi.
           </p>
+          <p data-nota-chave-app>
+            No mesmo app, abra <strong class="text-texto">Configurações do app → Básico</strong>, clique em "Mostrar" na
+            <strong class="text-texto">Chave secreta do app</strong> e copie: ela vai no formulário abaixo. É com ela que o Toqqi confere que os avisos
+            vieram mesmo da Meta; sem ela, as confirmações e o SAIR não chegam.
+          </p>
         </div>
       </li>
 
@@ -228,6 +237,17 @@ async function focarErro() {
             obrigatorio
             :erro="erros.token"
             dica="O do passo 4. Guardamos com criptografia e ele nunca aparece de novo na tela."
+          />
+          <Campo
+            v-model="f.app_secret"
+            rotulo="Chave secreta do app"
+            tipo="password"
+            autocomplete="off"
+            spellcheck="false"
+            obrigatorio
+            :erro="erros.app_secret"
+            dica="A do passo 5 (32 letras e números). Conferimos com a Meta e guardamos com criptografia."
+            data-campo-chave-app
           />
           <div class="grid gap-5 sm:grid-cols-2">
             <Campo

@@ -9,6 +9,7 @@ import type {
   Webhook,
   WhatsappIntegracao,
 } from '@/api/tipos'
+import { formatarDataHora } from '@/utils/datas'
 import { formatarMoeda, formatarNumero } from '@/utils/formatos'
 import type { Tom } from '@/utils/rotulos'
 
@@ -329,6 +330,36 @@ export function situacaoNumero(n: NumeroWhatsapp): { rotulo: string; tom: Tom } 
       return { rotulo: status ? `A Meta marcou como "${status}"` : 'Com problema na Meta', tom: 'erro' }
     default:
       return { rotulo: 'A Meta não informou', tom: 'neutro' }
+  }
+}
+
+// ── Chave secreta do app e os avisos da Meta (0034, docs/api-whatsapp-chave-app.md) ─────────────────────
+
+/** A chave secreta do app da Meta: 32 letras e números (de 0 a 9 e de a a f). */
+export const chaveAppValida = (v: string) => /^[0-9a-fA-F]{32}$/.test(v.trim())
+
+export const MSG_CHAVE_APP =
+  'A chave secreta do app tem 32 letras e números. Copie em Configurações do app › Básico › Chave secreta do app (clique em Mostrar).'
+
+/** "Avisos da Meta": se a volta das informações (entregue, lido, SAIR) está funcionando, em palavras e com o tom. */
+export function avisosMeta(w: Pick<WhatsappIntegracao, 'chave_do_app' | 'ultimo_aviso_em'>): {
+  rotulo: string
+  tom: Tom
+  explicacao: string | null
+} {
+  if (w.ultimo_aviso_em) return { rotulo: `Recebendo (o último em ${formatarDataHora(w.ultimo_aviso_em)})`, tom: 'sucesso', explicacao: null }
+  if (!w.chave_do_app)
+    return {
+      rotulo: 'Falta a chave secreta do app',
+      tom: 'atencao',
+      explicacao:
+        'Sem ela, o Toqqi não recebe da Meta as confirmações de entrega e leitura nem o SAIR dos clientes. Ela fica no painel do app da Meta, em Configurações do app › Básico.',
+    }
+  return {
+    rotulo: 'Nenhum aviso recebido ainda',
+    tom: 'neutro',
+    explicacao:
+      'Os avisos chegam quando uma mensagem é entregue ou lida. Se depois de um envio nada aparecer aqui, confira os dados do webhook no painel do app da Meta (logo abaixo).',
   }
 }
 

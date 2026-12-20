@@ -78,15 +78,22 @@ def test_valor_digitado_vence(client, dono, admin, falso):
     assert _empresa(dono, "bling:2")[2] is True
 
 
+def _lista_e_detalhe(falso, recurso: str, notas: list[dict]) -> None:
+    """Como a API v3 do Bling: a lista (`GET /nfe`, `GET /nfce`) não traz `valorNota`; o valor só vem no detalhe."""
+    falso["notas"][recurso] = [{k: v for k, v in n.items() if k != "valorNota"} for n in notas]
+    for n in notas:
+        falso["detalhe_nota"][str(n["id"])] = n
+
+
 def test_historico_na_primeira_sincronizacao(client, dono, admin, falso):
     hoje = relogio.hoje().isoformat()
-    falso["notas"]["/nfe"] = [
+    _lista_e_detalhe(falso, "/nfe", [
         {"id": 501, "numero": "1", "contato": {"id": 1}, "valorNota": 1500, "situacao": 5, "dataEmissao": f"{hoje} 09:00:00"},
         {"id": 502, "numero": "2", "contato": {"id": 1}, "valorNota": 999, "situacao": 2, "dataEmissao": f"{hoje} 09:00:00"},
         {"id": 503, "numero": "3", "contato": {"id": 2}, "valorNota": 300, "situacao": 6, "dataEmissao": f"{hoje} 10:00:00"},
-    ]
-    falso["notas"]["/nfce"] = [{"id": 601, "contato": {"id": 2}, "valorNota": 60, "situacao": 5,
-                                "dataEmissao": f"{hoje} 11:00:00"}]
+    ])
+    _lista_e_detalhe(falso, "/nfce", [{"id": 601, "contato": {"id": 2}, "valorNota": 60, "situacao": 5,
+                                       "dataEmissao": f"{hoje} 11:00:00"}])
     h = admin["h"]
     _conectar(client, h)  # a sincronização começa sozinha e traz o histórico
     assert sql(dono, "select chave from notas_fiscais order by chave") == [("nfce:601",), ("nfe:501",), ("nfe:503",)]
@@ -97,10 +104,54 @@ def test_historico_na_primeira_sincronizacao(client, dono, admin, falso):
     _aviso(client, 501, contato=1, valor=1500)
     assert sql(dono, "select count(*) from notas_fiscais")[0][0] == 3
     # o histórico é uma vez por conexão
-    falso["notas"]["/nfe"].append({"id": 504, "contato": {"id": 1}, "valorNota": 10, "situacao": 5,
-                                   "dataEmissao": f"{hoje} 12:00:00"})
+    falso["notas"]["/nfe"].append({"id": 504, "contato": {"id": 1}, "situacao": 5, "dataEmissao": f"{hoje} 12:00:00"})
     assert client.post(f"{API}/integracoes/conectores/bling/sincronizar", headers=h).status_code == 202
     assert sql(dono, "select count(*) from notas_fiscais")[0][0] == 3
+
+
+def test_valor_das_notas_vem_do_detalhe_aos_poucos(client, dono, admin, falso, monkeypatch):
+    """0035: a lista do Bling não traz o valor. O primeiro lote sai na sincronização; o resto, na tarefa `conectores`
+    (um lote por rodada). A nota que o detalhe mostra cancelada sai; a que o Bling não devolve não é pedida de novo."""
+    from toqqi.modulos.conectores import servico_bling
+
+    hoje = relogio.hoje()
+    monkeypatch.setattr(servico_bling, "LOTE_VALORES", 2)
+    lidas: list[str] = []
+    original = falso["detalhe_nota"]
+
+    def detalhe(tokens, recurso, nota_id):
+        lidas.append(f"{recurso}:{nota_id}")
+        return original.get(str(nota_id), {})
+
+    from toqqi.modulos.conectores import bling
+    monkeypatch.setattr(bling, "nota", detalhe)
+    dia = lambda n: f"{(hoje - timedelta(days=n)).isoformat()} 10:00:00"  # noqa: E731
+    _lista_e_detalhe(falso, "/nfe", [
+        {"id": 701, "contato": {"id": 1}, "valorNota": 900, "situacao": 5, "dataEmissao": dia(1)},
+        {"id": 702, "contato": {"id": 1}, "valorNota": 900, "situacao": 5, "dataEmissao": dia(31)},
+        {"id": 703, "contato": {"id": 1}, "valorNota": 900, "situacao": 5, "dataEmissao": dia(61)},
+        {"id": 704, "contato": {"id": 1}, "valorNota": 5000, "situacao": 5, "dataEmissao": dia(91)},
+        {"id": 705, "contato": {"id": 1}, "situacao": 5, "dataEmissao": dia(121)},  # o Bling não devolve o detalhe
+    ])
+    original["704"] = {**original["704"], "situacao": 2}  # cancelada depois da lista
+    del original["705"]
+    _conectar(client, admin["h"])
+    # na sincronização: as 2 mais novas ganham o valor
+    assert lidas == ["/nfe:701", "/nfe:702"]
+    assert sql(dono, "select chave, valor from notas_fiscais where valor is not null order by chave") == [
+        ("nfe:701", Decimal("900.00")), ("nfe:702", Decimal("900.00"))]
+    # a tarefa completa o resto, um lote por rodada
+    def rodada() -> dict:
+        return tarefas.executar("conectores")["conectores"]["notas_valores"]
+
+    assert rodada() == {"lidas": 2, "completadas": 1, "removidas": 1}
+    assert rodada() == {"lidas": 1, "completadas": 0, "removidas": 0}
+    assert rodada() == {"lidas": 0, "completadas": 0, "removidas": 0}
+    assert lidas == ["/nfe:701", "/nfe:702", "/nfe:703", "/nfe:704", "/nfe:705"]  # nenhuma pedida duas vezes
+    assert sql(dono, "select chave from notas_fiscais order by chave") == [
+        ("nfe:701",), ("nfe:702",), ("nfe:703",), ("nfe:705",)]  # a cancelada saiu
+    # o valor mensal conta só as que têm valor: 3 x 900 desde a primeira (há 61 dias: 3 meses no mínimo)
+    assert _empresa(dono, "bling:1")[1:] == (Decimal("900.00"), True)
 
 
 def test_pesquisa_adiada(client, dono, admin, falso, monkeypatch):

@@ -129,7 +129,7 @@ def test_acao_automatica_ganha_passos_depois_do_commit(client, cliente, dono):
     assert teto_do_mes(dono, c) == (1, 200, 50) and cota_do_mes(dono, c) == (0, 0, 0)
     corpo, = mem.corpos
     assert set(corpo) == {"model", "instructions", "input", "text", "reasoning", "max_output_tokens", "store"}
-    assert (corpo["model"], corpo["reasoning"], corpo["store"]) == ("gpt-5-mini", {"effort": "low"}, False)
+    assert (corpo["model"], corpo["reasoning"], corpo["store"]) == ("gpt-6-luna", {"effort": "low"}, False)
     formato = corpo["text"]["format"]
     assert (formato["name"], formato["strict"], formato["schema"]["required"]) == ("passos_acao", True, ["passos"])
     assert mem.tempos == [passos.TEMPO_SEGUNDO_PLANO] == [15]
@@ -530,13 +530,13 @@ def test_modelo_e_estilo_da_conta_nos_passos(client, cliente, dono):
     sql(dono, "update contas set ia_modelo = 'detalhado', ia_estilo = 'criativa' where id = :c", c=c)
     registrar_resposta(client, h, cliente["contato"]["id"], 2, comentario="Frete caro")
     corpo = mem.corpos[-1]
-    assert (corpo["model"], corpo["reasoning"]) == ("gpt-5", {"effort": "low"})
+    assert (corpo["model"], corpo["reasoning"]) == ("gpt-6-sol", {"effort": "low"})
     assert corpo["instructions"].endswith(
         "\n\nEstilo: próximo e caloroso. Proponha ideias práticas e criativas, sem inventar dados.")
     sql(dono, "update contas set ia_modelo = 'rapido', ia_estilo = 'objetiva' where id = :c", c=c)
     registrar_resposta(client, h, cliente["contato"]["id"], 3, comentario="Atrasou")
     corpo = mem.corpos[-1]
-    assert (corpo["model"], corpo["reasoning"]) == ("gpt-5-nano", {"effort": "minimal"})
+    assert (corpo["model"], corpo["reasoning"]) == ("gpt-6-luna", {"effort": "none"})
     assert corpo["instructions"].endswith("\n\nEstilo: objetivo. Frases curtas e diretas, só o essencial, sem adjetivos.")
 
 

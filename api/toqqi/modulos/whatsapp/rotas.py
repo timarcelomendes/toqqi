@@ -67,14 +67,17 @@ def verificar(modo: Annotated[str | None, Query(alias="hub.mode")] = None,
 @router_publico.post("/webhook")
 async def receber(request: Request, tarefas: BackgroundTasks):
     corpo = await request.body()
-    webhook.conferir_assinatura(corpo, request.headers.get("x-hub-signature-256"))
+    if len(corpo) > webhook.MAX_CORPO:
+        raise AppError(413, "aviso_grande_demais", "Aviso da Meta grande demais.")
     try:
         dados = json.loads(corpo)
     except ValueError:
         dados = None
+    # a chave da plataforma ou a do app de cada conta (0034); os números do aviso só servem para achar as chaves
+    permitidos = await run_in_threadpool(webhook.autorizar, corpo, request.headers.get("x-hub-signature-256"), dados)
     if not isinstance(dados, dict):
         raise AppError(422, "dados_invalidos", "Aviso da Meta em formato inválido.")
     with coletar_entregas() as entregas:
-        depois = await run_in_threadpool(webhook.receber, dados)
+        depois = await run_in_threadpool(webhook.receber, dados, permitidos)
     tarefas.add_task(webhook.concluir, depois, entregas)
     return {"ok": True}

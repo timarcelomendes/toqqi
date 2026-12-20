@@ -4,6 +4,8 @@ Endereço e versão vêm da configuração (WHATSAPP_GRAPH_URL, WHATSAPP_GRAPH_V
 timeout de 10 s. Os testes trocam `transporte` por um httpx.MockTransport (nada sai para a rede).
 O token nunca vai para o log.
 """
+import hashlib
+import hmac
 import logging
 
 import httpx
@@ -78,6 +80,25 @@ def chamar(token: str, metodo: str, caminho: str, **kw) -> dict:
 
 def dados_do_numero(token: str, phone_number_id: str) -> dict:
     return chamar(token, "GET", f"/{phone_number_id}", params={"fields": "display_phone_number,verified_name"})
+
+
+def prova_da_chave(token: str, app_secret: str) -> str:
+    """`appsecret_proof` da Graph API: HMAC-SHA256 do token com a chave secreta do app."""
+    return hmac.new(app_secret.encode(), token.encode(), hashlib.sha256).hexdigest()
+
+
+def chave_do_app_confere(token: str, phone_number_id: str, app_secret: str) -> bool:
+    """A chave secreta é do app que gerou o token? A Graph API confere o `appsecret_proof` sempre que ele vai junto e
+    recusa a prova errada com o código 100 ("Invalid appsecret_proof provided in the API argument"). Outra recusa ou
+    falha de rede sobe como FalhaGraph (não dá para dizer que a chave está errada)."""
+    try:
+        chamar(token, "GET", f"/{phone_number_id}",
+               params={"fields": "id", "appsecret_proof": prova_da_chave(token, app_secret)})
+    except FalhaGraph as f:
+        if f.codigo == 100 and "appsecret_proof" in str(f):
+            return False
+        raise
+    return True
 
 
 # ---- situação e registro do número (pedido do Marcelo em 07/10/2026; docs/api-whatsapp-registro.md) ----------------

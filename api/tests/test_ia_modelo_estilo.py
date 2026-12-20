@@ -19,7 +19,7 @@ MODELOS = [  # 03/10: "Rápido" (era "Rápido e econômico") e o custo na cota d
     {"valor": "equilibrado", "rotulo": "Equilibrado",
      "descricao": "O padrão: bom para o dia a dia. Gasta 1 análise da cota.", "analises": 1},
     {"valor": "detalhado", "rotulo": "Mais detalhado",
-     "descricao": "Análises mais cuidadosas; pode demorar mais. Gasta 2 análises da cota.", "analises": 2},
+     "descricao": "Análises mais cuidadosas; pode demorar mais. Gasta 3 análises da cota.", "analises": 3},
 ]
 ESTILOS = [
     {"valor": "objetiva", "rotulo": "Objetiva", "descricao": "Frases curtas, só o essencial."},
@@ -103,12 +103,13 @@ def test_niveis_com_os_padroes_da_configuracao(monkeypatch):
     padroes = {k: Config.model_fields[k].default for k in (
         "IA_MODELO_RAPIDO", "IA_ESFORCO_RAPIDO", "IA_MODELO_EQUILIBRADO", "IA_ESFORCO_EQUILIBRADO",
         "IA_MODELO_DETALHADO", "IA_ESFORCO_DETALHADO")}
-    assert padroes == {"IA_MODELO_RAPIDO": "gpt-5-nano", "IA_ESFORCO_RAPIDO": "minimal", "IA_MODELO_EQUILIBRADO": "",
-                       "IA_ESFORCO_EQUILIBRADO": "", "IA_MODELO_DETALHADO": "gpt-5", "IA_ESFORCO_DETALHADO": "low"}
-    assert ia_texto.modelo_do_nivel("rapido") == ("gpt-5-nano", "minimal")
-    assert ia_texto.modelo_do_nivel("equilibrado") == ("gpt-5-mini", "low")  # vazio = o do assistente
-    assert ia_texto.modelo_do_nivel("detalhado") == ("gpt-5", "low")
-    assert ia_texto.modelo_do_nivel("turbo") == ia_texto.modelo_do_nivel(None) == ("gpt-5-mini", "low")
+    # etapa 5k: GPT-6 Luna no Rápido (sem raciocínio) e no Equilibrado (o do assistente), GPT-6 Sol no Mais detalhado
+    assert padroes == {"IA_MODELO_RAPIDO": "gpt-6-luna", "IA_ESFORCO_RAPIDO": "none", "IA_MODELO_EQUILIBRADO": "",
+                       "IA_ESFORCO_EQUILIBRADO": "", "IA_MODELO_DETALHADO": "gpt-6-sol", "IA_ESFORCO_DETALHADO": "low"}
+    assert ia_texto.modelo_do_nivel("rapido") == ("gpt-6-luna", "none")
+    assert ia_texto.modelo_do_nivel("equilibrado") == ("gpt-6-luna", "low")  # vazio = o do assistente
+    assert ia_texto.modelo_do_nivel("detalhado") == ("gpt-6-sol", "low")
+    assert ia_texto.modelo_do_nivel("turbo") == ia_texto.modelo_do_nivel(None) == ("gpt-6-luna", "low")
     monkeypatch.setattr(config(), "IA_ASSISTENTE_MODELO", "gpt-5.1-mini")
     monkeypatch.setattr(config(), "IA_ASSISTENTE_ESFORCO", "medium")
     assert ia_texto.modelo_do_nivel("equilibrado") == ("gpt-5.1-mini", "medium")
@@ -117,7 +118,7 @@ def test_niveis_com_os_padroes_da_configuracao(monkeypatch):
     assert ia_texto.modelo_do_nivel("equilibrado") == ("gpt-4.1", "high")
     monkeypatch.setattr(config(), "IA_ESFORCO_RAPIDO", "")
     corpo = ia_texto.aplicar_nivel({"model": "x", "reasoning": {"effort": "low"}}, "rapido")
-    assert corpo == {"model": "gpt-5-nano"}  # esforço vazio: sem `reasoning`
+    assert corpo == {"model": "gpt-6-luna"}  # esforço vazio: sem `reasoning`
     assert ia_texto.rotulo_do_nivel("detalhado") == "Mais detalhado" and ia_texto.rotulo_do_nivel("?") == "Equilibrado"
     assert ia_texto.rotulo_do_nivel("rapido") == "Rápido"
 
@@ -133,19 +134,19 @@ def test_assistente_usa_o_modelo_e_o_estilo_da_conta(client, admin, dono):
     h, c = admin["h"], admin["conta"]["id"]
     assert perguntar(client, h).status_code == 200
     padrao = ia_conversa.memoria.corpos[0]
-    assert (padrao["model"], padrao["reasoning"]) == ("gpt-5-mini", {"effort": "low"})
+    assert (padrao["model"], padrao["reasoning"]) == ("gpt-6-luna", {"effort": "low"})
     assert "Estilo:" not in padrao["instructions"]
     assert client.put(f"{API}/conta/ia", headers=h, json={"modelo": "rapido", "estilo": "objetiva"}).status_code == 200
     ia_conversa.memoria.limpar()
     assert perguntar(client, h).status_code == 200
     for corpo in ia_conversa.memoria.corpos:  # todas as chamadas da pergunta
-        assert (corpo["model"], corpo["reasoning"]) == ("gpt-5-nano", {"effort": "minimal"})
+        assert (corpo["model"], corpo["reasoning"]) == ("gpt-6-luna", {"effort": "none"})
         assert corpo["instructions"] == padrao["instructions"] + f"\n\n{LINHA_OBJETIVA}"
     sql(dono, "update contas set ia_modelo = 'detalhado', ia_estilo = 'criativa' where id = :c", c=c)
     ia_conversa.memoria.limpar()
     assert perguntar(client, h).status_code == 200
     corpo = ia_conversa.memoria.corpos[0]
-    assert (corpo["model"], corpo["reasoning"]) == ("gpt-5", {"effort": "low"})
+    assert (corpo["model"], corpo["reasoning"]) == ("gpt-6-sol", {"effort": "low"})
     assert corpo["instructions"].endswith(LINHA_CRIATIVA)
 
 
@@ -191,7 +192,7 @@ def test_corpo_da_chamada_e_leitura(openai, monkeypatch):
         f"Bearer {CHAVE}")
     corpo = json.loads(pedido.content)
     assert corpo == {
-        "model": "gpt-5", "instructions": "Instruções.",
+        "model": "gpt-6-sol", "instructions": "Instruções.",
         "input": [{"role": "user",
                    "content": '<dados>\n{"texto": "Comentário com marcas", "numero": 3}\n</dados>'}],
         "text": {"format": {"type": "json_schema", "name": "formato_teste", "strict": True, "schema": ESQUEMA}},
@@ -204,7 +205,7 @@ def test_corpo_da_chamada_e_leitura(openai, monkeypatch):
     pedido = openai.pedidos[-1]
     assert str(pedido.url) == "https://proxy.interno/v1/responses"
     corpo = json.loads(pedido.content)
-    assert corpo["model"] == "gpt-5-nano" and "reasoning" not in corpo
+    assert corpo["model"] == "gpt-6-luna" and "reasoning" not in corpo
 
 
 @pytest.mark.parametrize("resposta,tipo,tokens", [

@@ -189,7 +189,7 @@ def test_lista_das_contas(client, cenario):
     assert (contas["Beta"]["contatos_ativos"], contas["Beta"]["respostas_total"], contas["Beta"]["ia_analises_mes"],
             contas["Beta"]["usuarios"]) == (0, 0, 0, 1)
     assert contas["Teta"]["situacao"] == "pausada" and contas["Eta"]["situacao"] == "atrasada"
-    assert contas["Delta"]["assinatura"] == {"plano": "profissional", "valor": 349.0}
+    assert contas["Delta"]["assinatura"] == {"plano": "profissional", "valor": 349.0, "ciclo": "mensal"}  # 5k: ciclo
     assert contas["Lambda"]["assinatura"] is None  # a de produção não existe para a chave de sandbox
     assert contas["Kapa"]["assinatura"] is None and contas["Toqqi"]["situacao"] == "cortesia"
     assert contas["Toqqi"]["admin_email"] == "root@toqqi.com" and contas["Toqqi"]["teste_ate"] is None

@@ -37,9 +37,13 @@ def test_lista_com_a_cobranca(client, dono, contas, asaas_falso):
     asaas_falso.simular("pagar", asaas_falso.cobrancas()[0]["id"], forma="PIX")
     alfa = listar(client, root)["Alfa"]
     assert alfa["situacao"] == "ativa" and alfa["pago_ate"] == "2026-11-14" and alfa["atrasada_desde"] is None
-    assert alfa["assinatura"] == {"plano": "empresa", "valor": 799.0, "situacao": "ativa"}
+    assert alfa["assinatura"] == {"plano": "empresa", "valor": 799.0, "situacao": "ativa",
+                                  # etapa 5k: ciclo, forma e os números do Personalizado (null nos planos padrão)
+                                  "ciclo": "mensal", "forma": "qualquer", "contatos": None, "cota_ia": None}
     assert set(alfa) == {"id", "nome", "plano", "situacao", "teste_ate", "usuarios", "criada_em", "pago_ate",
-                         "atrasada_desde", "assinatura", "admins", "exclusao_em"}
+                         "atrasada_desde", "assinatura", "admins", "exclusao_em",
+                         # Plano Grátis (docs/api-plano-gratis.md): nota de risco e envios pausados
+                         "gratis_desde", "risco", "risco_liberado_em", "envios_pausados"}
     client.post(f"{API}/assinatura/cancelar", headers=a["h"])
     assert listar(client, root)["Alfa"]["assinatura"] is None  # só a ativa
 

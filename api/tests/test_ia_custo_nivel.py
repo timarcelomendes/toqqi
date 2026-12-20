@@ -1,6 +1,6 @@
-"""Decisão de 03/10 (docs/api-etapa-5d.md §0): o nível "Mais detalhado" (gpt-5, umas 5 vezes o custo do Equilibrado
-para a Toqqi) gasta 2 análises da cota do plano por geração ou pergunta; o "Rápido" (era "Rápido e econômico") e o
-"Equilibrado", 1. Reserva de N análises (atômica no limite, nunca parcial, pedidos ao mesmo tempo), devolução das N,
+"""Decisão de 03/10 (docs/api-etapa-5d.md §0): o nível "Mais detalhado" gasta mais de uma análise da cota do plano por
+geração ou pergunta; o "Rápido" (era "Rápido e econômico") e o "Equilibrado", 1. Desde a etapa 5k o Mais detalhado é
+o GPT-6 Sol e gasta 3 (era o gpt-5, com 2); o teste tem cota própria de 50 (`ia.cota.teste`). Reserva de N análises (atômica no limite, nunca parcial, pedidos ao mesmo tempo), devolução das N,
 `custo` nos GET e nas respostas, `cota_insuficiente` (restam menos que o custo) ao lado do `cota_esgotada` (nenhuma
 restante), o nível lido uma vez por pedido e `analises` nos níveis de GET /conta/ia."""
 import threading
@@ -44,15 +44,16 @@ mem = ia_texto.memoria
 ESGOTADA = {"codigo": "cota_esgotada", "campos": {},
             "mensagem": "O limite mensal de análises de IA do seu plano foi atingido. Ele renova no dia 1º."}
 INSUFICIENTE = {"codigo": "cota_insuficiente", "campos": {},
-                "mensagem": "Resta 1 análise e o nível Mais detalhado gasta 2. Troque para o Equilibrado em "
+                "mensagem": "Restam 2 análises e o nível Mais detalhado gasta 3. Troque para o Equilibrado em "
                             "Configurações › IA ou aguarde o próximo mês."}
+LIMITE = 50  # a cota do ToqqiAI no teste (etapa 5k), onde as contas destes testes estão
 
 
 def mes_iso() -> str:
     return relogio.hoje().strftime("%Y-%m")
 
 
-def cota_json(usadas: int, limite: int = 500) -> dict:
+def cota_json(usadas: int, limite: int = LIMITE) -> dict:
     return {"usadas": usadas, "limite": limite, "restantes": max(0, limite - usadas), "mes": mes_iso()}
 
 
@@ -89,13 +90,13 @@ def test_niveis_com_rotulo_descricao_e_custo():
     assert [(o.valor, o.rotulo, o.descricao, o.analises) for o in ia_texto.MODELOS] == [
         ("rapido", "Rápido", "Respostas curtas e rápidas.", 1),
         ("equilibrado", "Equilibrado", "O padrão: bom para o dia a dia.", 1),
-        ("detalhado", "Mais detalhado", "Análises mais cuidadosas; pode demorar mais.", 2)]
+        ("detalhado", "Mais detalhado", "Análises mais cuidadosas; pode demorar mais.", 3)]
     assert [(o["valor"], o["descricao"], o["analises"]) for o in ia_texto.opcoes_json(ia_texto.MODELOS)] == [
         ("rapido", "Respostas curtas e rápidas. Gasta 1 análise da cota.", 1),
         ("equilibrado", "O padrão: bom para o dia a dia. Gasta 1 análise da cota.", 1),
-        ("detalhado", "Análises mais cuidadosas; pode demorar mais. Gasta 2 análises da cota.", 2)]
+        ("detalhado", "Análises mais cuidadosas; pode demorar mais. Gasta 3 análises da cota.", 3)]
     assert [ia_texto.analises_do_nivel(n) for n in ("rapido", "equilibrado", "detalhado", None, "turbo")] == [
-        1, 1, 2, 1, 1]  # desconhecido vale como equilibrado
+        1, 1, 3, 1, 1]  # desconhecido vale como equilibrado
     assert ia_texto.rotulo_do_nivel("rapido") == "Rápido"
     assert all(not hasattr(o, "analises") for o in ia_texto.ESTILOS)
 
@@ -106,7 +107,7 @@ def test_get_e_put_conta_ia_com_analises_nos_niveis(client, admin):
                                                                     json={"modelo": "detalhado"})):
         assert r.status_code == 200, r.text
         assert [(m["valor"], m["rotulo"], m["analises"]) for m in r.json()["modelos"]] == [
-            ("rapido", "Rápido", 1), ("equilibrado", "Equilibrado", 1), ("detalhado", "Mais detalhado", 2)]
+            ("rapido", "Rápido", 1), ("equilibrado", "Equilibrado", 1), ("detalhado", "Mais detalhado", 3)]
         assert all(set(e) == {"valor", "rotulo", "descricao"} for e in r.json()["estilos"])
 
 
@@ -188,22 +189,22 @@ def test_devolver_volta_a_quantidade_reservada_no_mes_da_reserva(client, admin, 
 # ---- resumo, parecer e ToqqiAI no Mais detalhado --------------------------------------------------------------
 
 @pytest.mark.parametrize("tipo", ["painel", "relatorios"])
-def test_resumo_e_parecer_no_mais_detalhado_gastam_2_e_devolvem_2(client, com_respostas, dono, monkeypatch, tipo):
+def test_resumo_e_parecer_no_mais_detalhado_gastam_3_e_devolvem_3(client, com_respostas, dono, monkeypatch, tipo):
     h, c = com_respostas["h"], com_respostas["conta"]["id"]
     nivel(dono, c, "detalhado")
     usar_cota(dono, c, 10)
     r = estado_ia(client, h, tipo).json()
-    assert (r["disponivel"], r["motivo"], r["cota"], r["custo"]) == (True, None, cota_json(10), 2)
+    assert (r["disponivel"], r["motivo"], r["cota"], r["custo"]) == (True, None, cota_json(10), 3)
     mem.programar("transitoria")
     assert gerar_ia(client, h, tipo).status_code == 503
-    assert cota_do_mes(dono, c)[0] == 10  # devolveu as 2
+    assert cota_do_mes(dono, c)[0] == 10  # devolveu as 3
     r = gerar_ia(client, h, tipo)  # a falha não conta para os 30 s
     assert r.status_code == 200, r.text
     assert (r.json()["custo"], r.json()["cota"], r.json()["item"]["modelo"], r.json()["item"]["modelo_rotulo"]) == (
-        2, cota_json(12), "detalhado", "Mais detalhado")
-    assert (mem.corpos[-1]["model"], mem.corpos[-1]["reasoning"]) == ("gpt-5", {"effort": "low"})
-    assert cota_do_mes(dono, c)[0] == 12 and teto_do_mes(dono, c)[0] == 0  # o teto da análise por resposta não muda
-    # erro inesperado depois de reservar (o banco recusa a gravação): também devolve as 2
+        3, cota_json(13), "detalhado", "Mais detalhado")
+    assert (mem.corpos[-1]["model"], mem.corpos[-1]["reasoning"]) == ("gpt-6-sol", {"effort": "low"})
+    assert cota_do_mes(dono, c)[0] == 13 and teto_do_mes(dono, c)[0] == 0  # o teto da análise por resposta não muda
+    # erro inesperado depois de reservar (o banco recusa a gravação): também devolve as 3
     fixar_relogio(monkeypatch, relogio.agora() + timedelta(seconds=31))
 
     def salvar_quebrado(*_args):
@@ -211,51 +212,53 @@ def test_resumo_e_parecer_no_mais_detalhado_gastam_2_e_devolvem_2(client, com_re
 
     monkeypatch.setattr(pareceres, "_salvar", salvar_quebrado)
     r = gerar_ia(TestClient(client.app, raise_server_exceptions=False), h, tipo)
-    assert r.status_code == 503 and cota_do_mes(dono, c)[0] == 12
+    assert r.status_code == 503 and cota_do_mes(dono, c)[0] == 13
 
 
-def test_pergunta_no_mais_detalhado_gasta_2_e_devolve_2(client, admin, dono):
+def test_pergunta_no_mais_detalhado_gasta_3_e_devolve_3(client, admin, dono):
     h, c = admin["h"], admin["conta"]["id"]
     nivel(dono, c, "detalhado")
     e = client.get(f"{API}/assistente", headers=h).json()
-    assert (e["disponivel"], e["cota"], e["custo"]) == (True, cota_json(0), 2)
+    assert (e["disponivel"], e["cota"], e["custo"]) == (True, cota_json(0), 3)
     r = perguntar(client, h)
     assert r.status_code == 200, r.text
-    assert (r.json()["custo"], r.json()["cota"]) == (2, cota_json(2))
-    assert {x["model"] for x in ia_conversa.memoria.corpos} == {"gpt-5"}
+    assert (r.json()["custo"], r.json()["cota"]) == (3, cota_json(3))
+    assert {x["model"] for x in ia_conversa.memoria.corpos} == {"gpt-6-sol"}
     ia_conversa.memoria.programar("transitoria")
-    assert perguntar(client, h).status_code == 503 and cota_do_mes(dono, c)[0] == 2  # devolveu as 2
+    assert perguntar(client, h).status_code == 503 and cota_do_mes(dono, c)[0] == 3  # devolveu as 3
     ia_conversa.memoria.programar(RuntimeError("bug no meio da conversa"))
     assert perguntar(TestClient(client.app, raise_server_exceptions=False), h).status_code == 500
-    assert cota_do_mes(dono, c)[0] == 2
+    assert cota_do_mes(dono, c)[0] == 3
     # no Equilibrado volta a gastar 1
     nivel(dono, c, "equilibrado")
     r = perguntar(client, h)
-    assert (r.json()["custo"], r.json()["cota"]) == (1, cota_json(3))
+    assert (r.json()["custo"], r.json()["cota"]) == (1, cota_json(4))
 
 
 # ---- cota insuficiente e cota esgotada --------------------------------------------------------------------------
 
-def test_resta_1_no_mais_detalhado_e_cota_insuficiente_e_com_0_continua_esgotada(client, com_respostas, dono):
+def test_restam_2_no_mais_detalhado_e_cota_insuficiente_e_com_0_continua_esgotada(client, com_respostas, dono):
     h, c = com_respostas["h"], com_respostas["conta"]["id"]
     nivel(dono, c, "detalhado")
-    usar_cota(dono, c, 499)  # resta 1 e o Mais detalhado gasta 2
+    usar_cota(dono, c, LIMITE - 2)  # restam 2 e o Mais detalhado gasta 3
     for tipo in ("painel", "relatorios"):
         r = estado_ia(client, h, tipo).json()
-        assert (r["disponivel"], r["motivo"], r["cota"], r["custo"]) == (False, "cota_insuficiente", cota_json(499), 2)
+        assert (r["disponivel"], r["motivo"], r["cota"], r["custo"]) == (
+            False, "cota_insuficiente", cota_json(LIMITE - 2), 3)
         r = gerar_ia(client, h, tipo)
         assert r.status_code == 409 and r.json()["erro"] == INSUFICIENTE
     assert client.get(f"{API}/assistente", headers=h).json() == {
-        "disponivel": False, "motivo": "cota_insuficiente", "cota": cota_json(499), "custo": 2, "sugestoes": []}
+        "disponivel": False, "motivo": "cota_insuficiente", "cota": cota_json(LIMITE - 2), "custo": 3, "sugestoes": []}
     r = perguntar(client, h)
     assert r.status_code == 409 and r.json()["erro"] == INSUFICIENTE
     # nada foi gasto nem chegou à IA
-    assert cota_do_mes(dono, c)[0] == 499 and mem.corpos == [] and ia_conversa.memoria.corpos == []
-    # no Equilibrado, a última análise serve
+    assert cota_do_mes(dono, c)[0] == LIMITE - 2 and mem.corpos == [] and ia_conversa.memoria.corpos == []
+    # no Equilibrado, uma das 2 análises que restam serve
     nivel(dono, c, "equilibrado")
     assert estado_ia(client, h).json()["disponivel"] is True
     r = gerar_ia(client, h)
-    assert r.status_code == 200 and (r.json()["custo"], r.json()["cota"]) == (1, cota_json(500))
+    assert r.status_code == 200 and (r.json()["custo"], r.json()["cota"]) == (1, cota_json(LIMITE - 1))
+    usar_cota(dono, c, LIMITE)
     # nenhuma restante: cota_esgotada, como antes, em qualquer nível
     for n in ("equilibrado", "detalhado"):
         nivel(dono, c, n)
@@ -268,28 +271,26 @@ def test_resta_1_no_mais_detalhado_e_cota_insuficiente_e_com_0_continua_esgotada
         assert r.status_code == 409 and r.json()["erro"] == ESGOTADA
     # conta pausada vem antes da cota
     sql(dono, "update contas set situacao = 'atrasada', atrasada_desde = current_date - 30 where id = :c", c=c)
-    usar_cota(dono, c, 499)
+    usar_cota(dono, c, LIMITE - 1)
     assert client.get(f"{API}/assistente", headers=h).json()["motivo"] == "conta_pausada"
     assert gerar_ia(client, h, "relatorios").json()["erro"]["codigo"] == "conta_pausada"
 
 
-def test_mensagem_de_cota_insuficiente_no_plural(client, admin, dono, monkeypatch):
-    """Com um nível que gastasse 3, restar 2 também é insuficiente: a mensagem vai no plural."""
+def test_mensagem_de_cota_insuficiente_no_plural(client, admin, dono):
+    """O Mais detalhado gasta 3 (etapa 5k): restar 2 também é insuficiente, e a mensagem vai no plural."""
     h, c = admin["h"], admin["conta"]["id"]
-    caro = tuple(replace(o, analises=3) if o.valor == "detalhado" else o for o in ia_texto.MODELOS)
-    monkeypatch.setattr(ia_texto, "MODELOS", caro)
     assert cota.mensagem_insuficiente(2, "detalhado") == (
         "Restam 2 análises e o nível Mais detalhado gasta 3. Troque para o Equilibrado em Configurações › IA ou "
         "aguarde o próximo mês.")
     assert [cota.motivo_sem_saldo({"restantes": n}, 3) for n in (0, 1, 2, 3, 4)] == [
         "cota_esgotada", "cota_insuficiente", "cota_insuficiente", None, None]
     nivel(dono, c, "detalhado")
-    usar_cota(dono, c, 498)
+    usar_cota(dono, c, LIMITE - 2)
     assert client.get(f"{API}/assistente", headers=h).json()["motivo"] == "cota_insuficiente"
     r = perguntar(client, h)
     assert r.status_code == 409 and r.json()["erro"]["mensagem"].startswith(
         "Restam 2 análises e o nível Mais detalhado gasta 3.")
-    assert cota_do_mes(dono, c)[0] == 498
+    assert cota_do_mes(dono, c)[0] == LIMITE - 2
 
 
 def test_cota_insuficiente_sugere_o_nivel_mais_barato_que_cabe(client, admin, dono):
@@ -297,8 +298,8 @@ def test_cota_insuficiente_sugere_o_nivel_mais_barato_que_cabe(client, admin, do
     nenhum cabe, diz que a cota renova no próximo mês."""
     h, c = admin["h"], admin["conta"]["id"]
     sufixo = " em Configurações › IA ou aguarde o próximo mês."
-    # padrão (1, 1, 2): o Rápido e o Equilibrado custam 1; sugere o Equilibrado
-    assert cota.mensagem_insuficiente(1, "detalhado") == INSUFICIENTE["mensagem"]
+    # padrão (1, 1, 3): o Rápido e o Equilibrado custam 1; sugere o Equilibrado
+    assert cota.mensagem_insuficiente(2, "detalhado") == INSUFICIENTE["mensagem"]
     for analises, restantes, do_nivel, esperado in [
         ((1, 2, 3), 2, "detalhado", "Restam 2 análises e o nível Mais detalhado gasta 3. Troque para o Rápido" + sufixo),
         ((1, 2, 3), 1, "equilibrado", "Resta 1 análise e o nível Equilibrado gasta 2. Troque para o Rápido" + sufixo),
@@ -312,7 +313,7 @@ def test_cota_insuficiente_sugere_o_nivel_mais_barato_que_cabe(client, admin, do
         assert cota.mensagem_insuficiente(restantes, do_nivel) == esperado
     # pela API (pergunta ao ToqqiAI), com os custos de agora (2, 3, 4): restam 2 no Mais detalhado → o Rápido
     nivel(dono, c, "detalhado")
-    usar_cota(dono, c, 498)
+    usar_cota(dono, c, LIMITE - 2)
     r = perguntar(client, h)
     assert r.status_code == 409 and r.json()["erro"] == {
         "codigo": "cota_insuficiente", "campos": {},
@@ -320,8 +321,8 @@ def test_cota_insuficiente_sugere_o_nivel_mais_barato_que_cabe(client, admin, do
 
 
 def test_perguntas_ao_mesmo_tempo_no_mais_detalhado(client, admin, dono):
-    """Restam 5 e cada pergunta gasta 2: passam 2; as outras recebem `cota_insuficiente` (resta 1) e a última
-    análise não é gasta."""
+    """Restam 5 e cada pergunta gasta 3: passa 1; as outras recebem `cota_insuficiente` (restam 2) e as 2 últimas
+    análises não são gastas."""
     c = admin["conta"]["id"]
     definir_plano(dono, c, "essencial")
     usar_cota(dono, c, 95)
@@ -344,8 +345,8 @@ def test_perguntas_ao_mesmo_tempo_no_mais_detalhado(client, admin, dono):
         t.start()
     for t in threads:
         t.join()
-    assert sorted(resultados) == ["cota_insuficiente"] * (n - 2) + ["ok"] * 2
-    assert cota_do_mes(dono, c)[0] == 99
+    assert sorted(resultados) == ["cota_insuficiente"] * (n - 1) + ["ok"]
+    assert cota_do_mes(dono, c)[0] == 98
 
 
 # ---- o nível é lido uma vez por pedido --------------------------------------------------------------------------

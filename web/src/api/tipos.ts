@@ -1149,6 +1149,13 @@ export interface WhatsappIntegracao {
   ativo: boolean
   franquia: FranquiaWhatsapp
   ultimo_erro: string | null
+  /**
+   * 0034 (docs/api-whatsapp-chave-app.md): a chave secreta do app da Meta da conta está salva (ela nunca volta). Sem
+   * ela, os avisos do app da própria conta (entregue, lido, SAIR) são recusados.
+   */
+  chave_do_app?: boolean
+  /** Quando chegou o último aviso aceito da Meta; null = nenhum ainda. */
+  ultimo_aviso_em?: string | null
   /** Para colar no painel da Meta. Podem não vir para quem só lê (envios.ver). */
   webhook_url?: string | null
   webhook_verificacao?: string | null
@@ -1174,6 +1181,8 @@ export interface ConexaoWhatsapp {
   token: string
   modelo_nome: string
   modelo_idioma: string
+  /** A chave secreta do app da Meta (32 letras e números). Sem ela, reconectar mantém a que já estava salva. */
+  app_secret?: string
 }
 
 // ───────────────────────── Etapa 4a (docs/api-etapa-4a.md) ─────────────────────────
