@@ -177,7 +177,7 @@ describe('Envios › panorama: componente', () => {
     // numa quarta-feira: com "só em dias úteis", o fim de semana mostraria "sem envio" no dia de hoje (falhava aos sábados)
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-10-07T12:00:00-03:00'))
-    onTestFinished(() => vi.useRealTimers())
+    onTestFinished(() => { vi.useRealTimers() })
     const hoje = hojeIso()
     const { w } = await montar(() => panorama({ automatico: auto({ proxima_rodada: '2099-01-01T08:00:00-03:00' }), agenda: dias(hoje, [[12, 3], [0, 1]]) }, hoje))
     expect(t(w.get('[data-estado-envio]').text())).toBe('Envio automático ligado')

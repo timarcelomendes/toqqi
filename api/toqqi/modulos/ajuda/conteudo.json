@@ -594,7 +594,7 @@
             },
             {
               "tipo": "paragrafo",
-              "texto": "O teste dura {{teste.dias}} dias e não pede cartão. Quem cria a conta vira administrador. A senha precisa ter de 8 a 70 caracteres, com letra maiúscula, número e símbolo."
+              "texto": "O teste dura {{teste.dias}} dias e não pede cartão. Quem cria a conta vira administrador. A senha precisa ter de 8 a 70 caracteres e não pode ser uma das muito usadas, como 12345678. Uma frase curta é fácil de lembrar e difícil de adivinhar."
             },
             {
               "tipo": "dica",
@@ -5395,8 +5395,7 @@
             "senha nova",
             "regras de senha",
             "senha forte",
-            "maiúscula",
-            "símbolo",
+            "senha comum",
             "desconectar outros aparelhos",
             "esqueci a senha atual",
             "redefinir senha",
@@ -5408,7 +5407,7 @@
               "itens": [
                 "Abra Minha conta e vá até a seção “Senha”.",
                 "Digite a “Senha atual”, a “Nova senha” e repita em “Repita a nova senha”. O botão com um olho mostra ou esconde o que você digita.",
-                "Confira as regras abaixo da nova senha: pelo menos 8 caracteres (no máximo 70), uma letra maiúscula, um número e um símbolo (como ! ou @). Cada regra ganha um visto quando você a cumpre.",
+                "Confira as regras abaixo da nova senha: pelo menos 8 caracteres (no máximo 70) e não ser uma das senhas muito usadas, como 12345678. Cada regra ganha um visto quando você a cumpre.",
                 "Clique em “Trocar senha”."
               ]
             },

@@ -26,14 +26,18 @@ const MSG_BLOQUEADA = 'O navegador bloqueou a janela do Google. Permita janelas 
 const MSG_FALHOU = 'Não deu para entrar com o Google agora. Tente de novo ou entre com e-mail e senha.'
 
 /** 'nada': sem ID do cliente (ou o script falhou); 'carregando': há ID, esperando o script; 'pronto': abre a janela. */
-const estado = ref<'nada' | 'carregando' | 'pronto'>('nada')
+// 20/12/2026: começa em 'carregando' (o botão já aparece, sem fazer nada até ficar pronto). Antes ele surgia só quando a API
+// respondia e empurrava o formulário para baixo, com a pessoa já digitando. Sem ID do cliente, some (raro: só sem Google).
+const estado = ref<'nada' | 'carregando' | 'pronto'>('carregando')
 const erro = ref<string | null>(null)
 let cliente: ClienteTokenGoogle | null = null
 
 onMounted(async () => {
   const cid = await idClienteGoogle()
-  if (!cid) return
-  estado.value = 'carregando'
+  if (!cid) {
+    estado.value = 'nada'
+    return
+  }
   const oauth2 = await carregarGoogle()
   if (!oauth2) {
     estado.value = 'nada'

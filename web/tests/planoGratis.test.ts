@@ -378,8 +378,7 @@ describe('pré-condições do Grátis', () => {
     })
     expect(t(w.get('h2').text())).toBe('Os envios estão pausados')
     expect(t(w.text())).toContain('Nem e-mail nem WhatsApp saem enquanto a equipe Toqqi confere a conta.')
-    expect(t(w.text())).toContain('Contatos ativos dentro do limite do Grátis')
-    expect(t(w.text())).toContain('Envios do plano Grátis disponíveis')
+    expect(t(w.text())).toContain('Já certo: assinatura em dia, contatos ativos dentro do limite do Grátis, envios do plano Grátis disponíveis.')
   })
   it('os envios do mês acabaram: "Falta pouco…", o WhatsApp segue e o atalho "Ver planos"', async () => {
     entrar(['assinatura.gerenciar'])
@@ -390,8 +389,8 @@ describe('pré-condições do Grátis', () => {
       ]),
     })
     expect(t(w.get('h2').text())).toBe('Falta pouco para as pesquisas por e-mail começarem a sair')
-    expect(t(w.text())).toContain('Enquanto isso, você já pode mandar pelo WhatsApp.')
-    expect(t(w.text())).toContain('Sem revisão pendente da equipe Toqqi')
+    expect(t(w.text())).toContain('Enquanto isso, dá para mandar o link da pesquisa pelo seu WhatsApp, contato por contato.')
+    expect(t(w.text())).toContain('Já certo: sem revisão pendente da equipe Toqqi.')
     expect(w.get('a[href="/assinatura"]').text()).toContain('Ver planos')
   })
 })

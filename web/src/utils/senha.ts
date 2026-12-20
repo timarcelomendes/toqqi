@@ -1,6 +1,26 @@
 import type { RegrasSenha } from '@/api/tipos'
 
-export const REGRAS_PADRAO: RegrasSenha = { minimo: 8, maximo: 70, exige: ['maiuscula', 'numero', 'simbolo'] }
+export const REGRAS_PADRAO: RegrasSenha = { minimo: 8, maximo: 70, exige: ['incomum'] }
+
+/**
+ * 20/12/2026: a mesma lista da API (api/toqqi/core/security.py, SENHAS_COMUNS). No lugar de maiúscula, número e símbolo,
+ * a senha só não pode ser uma das muito usadas, um caractere repetido ou uma sequência simples.
+ */
+const SENHAS_COMUNS = new Set([
+  '12345678', '123456789', '1234567890', '87654321', '11111111', '00000000', '12341234', '11223344',
+  'password', 'password1', 'password123', 'passw0rd', 'qwerty123', 'qwertyui', 'qwerty12', 'asdfghjk', 'zxcvbnm1',
+  'iloveyou', 'abc12345', 'abcd1234', '1q2w3e4r', '1q2w3e4r5t', 'q1w2e3r4', 'aa123456', 'a1b2c3d4', 'admin123',
+  'administrador', 'senha123', 'senha1234', 'senha12345', 'minhasenha', 'mudar123', 'trocar123', 'teste123',
+  'toqqi123', 'brasil123', 'flamengo', 'corinthians', 'palmeiras', '123mudar', 'senhasenha', 'welcome1',
+])
+const SEQUENCIAS = ['0123456789', 'abcdefghijklmnopqrstuvwxyz', 'qwertyuiop', 'asdfghjkl']
+
+export function senhaComum(senha: string): boolean {
+  const s = senha.trim().toLowerCase()
+  if (!s) return false
+  if (SENHAS_COMUNS.has(s) || new Set(s).size <= 2) return true
+  return SEQUENCIAS.some((q) => q.includes(s) || [...q].reverse().join('').includes(s))
+}
 
 export interface ItemRegra {
   chave: string
@@ -14,6 +34,7 @@ const TESTES: Record<string, { rotulo: string; teste: (s: string) => boolean }> 
   numero: { rotulo: 'Um número', teste: (s) => /\p{Nd}/u.test(s) },
   simbolo: { rotulo: 'Um símbolo (ex.: ! @ # $ %)', teste: (s) => /[^\p{L}\p{Nd}\s]/u.test(s) },
   letra: { rotulo: 'Uma letra', teste: (s) => /\p{L}/u.test(s) },
+  incomum: { rotulo: 'Não ser uma senha muito usada (ex.: 12345678)', teste: (s) => !!s && !senhaComum(s) },
 }
 
 /** Lista cada regra com o estado atual (cumprida ou não). Regras desconhecidas são ignoradas. */

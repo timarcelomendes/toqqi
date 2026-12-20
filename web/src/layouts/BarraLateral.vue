@@ -9,7 +9,7 @@ import { usarFeedback } from '@/composables/feedback'
 import { textoAtencao, textoNovidades } from '@/modulos/feedback/logica'
 import logo from '@/assets/logo.svg'
 import Marca from '@/components/app/Marca.vue'
-import { filtrarNavegacao, itemAtivo, navegacaoAdministracao, navegacaoPrincipal, navegacaoRodape, type ItemNavegacao } from './navegacao'
+import { filtrarNavegacao, itemAtivo, navegacaoAdministracao, navegacaoPesquisas, navegacaoPrincipal, navegacaoRodape, type ItemNavegacao } from './navegacao'
 
 /** `recolhivel`: barra fixa do computador, que pode ficar só com os ícones. A gaveta do celular fica sempre aberta. */
 const props = withDefaults(defineProps<{ recolhivel?: boolean }>(), { recolhivel: false })
@@ -25,6 +25,12 @@ function ativoNa(i: ItemNavegacao, isActive: boolean) {
 }
 
 const principal = computed(() => filtrarNavegacao(navegacaoPrincipal, sessao.pode, sessao.superadmin))
+const pesquisas = computed(() => filtrarNavegacao(navegacaoPesquisas, sessao.pode, sessao.superadmin))
+// os dois primeiros grupos: o dia a dia (sem título) e "Clientes e pesquisas"
+const grupos = computed(() => [
+  { titulo: null as string | null, itens: principal.value },
+  { titulo: 'Clientes e pesquisas', itens: pesquisas.value },
+].filter((g) => g.itens.length))
 const administracao = computed(() => filtrarNavegacao(navegacaoAdministracao, sessao.pode, sessao.superadmin, sessao.admin))
 
 // Pedidos de acesso esperando aprovação: o número ao lado de Equipe (relido a cada troca de página, no máximo a cada 60 s).
@@ -84,8 +90,16 @@ const classeDica =
       class="flex flex-1 flex-col gap-6 px-3 pb-4 pt-2"
       :class="compacto ? 'overflow-visible' : 'overflow-y-auto'"
     >
+      <div v-for="g in grupos" :key="g.titulo ?? 'dia-a-dia'" :data-grupo-menu="g.titulo ?? 'dia-a-dia'">
+      <template v-if="g.titulo">
+        <p v-if="!compacto" class="px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-texto-fraco">{{ g.titulo }}</p>
+        <template v-else>
+          <p class="sr-only">{{ g.titulo }}</p>
+          <hr class="mx-2 mb-2 border-borda" aria-hidden="true" />
+        </template>
+      </template>
       <ul class="flex flex-col gap-0.5">
-        <li v-for="item in principal" :key="chave(item)">
+        <li v-for="item in g.itens" :key="chave(item)">
           <RouterLink v-slot="{ href, navigate, isActive }" :to="item.para" custom>
             <a :href="href" :class="classes(ativoNa(item, isActive))" :aria-current="ativoNa(item, isActive) ? 'page' : undefined" @click="(e) => { navigate(e); $emit('navegou') }">
               <component :is="item.icone" class="size-5 shrink-0" aria-hidden="true" />
@@ -96,6 +110,7 @@ const classeDica =
           </RouterLink>
         </li>
       </ul>
+      </div>
       <div v-if="administracao.length" class="mt-auto">
         <p v-if="!compacto" class="px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-texto-fraco">Administração</p>
         <template v-else>

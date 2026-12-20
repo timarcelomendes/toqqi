@@ -101,7 +101,7 @@ def pedir_acesso(request: Request, dados: PedirAcessoIn):
 
 @router.get("/auth/regras-senha")
 def regras_senha():
-    return {"minimo": SENHA_MIN, "maximo": SENHA_MAX, "exige": ["maiuscula", "numero", "simbolo"]}
+    return {"minimo": SENHA_MIN, "maximo": SENHA_MAX, "exige": ["incomum"]}
 
 
 @router.post("/auth/sair", status_code=204)

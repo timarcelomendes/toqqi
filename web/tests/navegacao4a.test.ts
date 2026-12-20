@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { itemAtivo, navegacaoPrincipal } from '@/layouts/navegacao'
+import { itemAtivo, navegacaoPesquisas, navegacaoPrincipal } from '@/layouts/navegacao'
 import { router } from '@/router'
 
-const item = (rotulo: string) => navegacaoPrincipal.find((i) => i.rotulo === rotulo)!
+const item = (rotulo: string) => [...navegacaoPrincipal, ...navegacaoPesquisas].find((i) => i.rotulo === rotulo)!
 
 describe('menu e rotas da etapa 4a', () => {
   it('Respostas e Planos de ação saíram do "em breve" (Relatórios saiu na 4b)', () => {
@@ -29,5 +29,12 @@ describe('menu e rotas da etapa 4a', () => {
     expect(itemAtivo(item('Respostas'), '/contatos/importar', { tipo: 'respostas' }, false)).toBe(true)
     expect(itemAtivo(item('Respostas'), '/respostas', { analisar: '5' }, true)).toBe(true)
     expect(itemAtivo(item('Início'), '/respostas', {}, false)).toBe(false)
+  })
+})
+
+describe('menu de 20/12/2026', () => {
+  it('o dia a dia primeiro; Contatos, Envios e Formulários em "Clientes e pesquisas"', () => {
+    expect(navegacaoPrincipal.map((i) => i.rotulo)).toEqual(['Início', 'Respostas', 'Planos de ação', 'Crescimento', 'Relatórios'])
+    expect(navegacaoPesquisas.map((i) => i.rotulo)).toEqual(['Contatos', 'Envios', 'Formulários'])
   })
 })

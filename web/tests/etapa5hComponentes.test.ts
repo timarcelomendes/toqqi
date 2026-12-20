@@ -134,12 +134,14 @@ describe('Comece por aqui', () => {
     expect(w.get('[data-cartao-exemplo]').text()).toContain('Ver com dados de exemplo')
   })
 
-  it('o cartão do teste grátis continua acima, como hoje', async () => {
+  it('o cartão do teste grátis vai para o fim do Início (20/12/2026), depois do "Comece por aqui"', async () => {
     entrar(ADMIN, { situacao: 'teste', plano: 'profissional', teste_ate: `${somarDias(HOJE, 12)}T03:00:00Z`, cobranca: { liberada: true, assinada: false, pago_ate: null, atrasada_desde: null, pausa_em: null, aviso: null } })
     apiFalsa({ 'GET /painel': () => painelVazio(), 'GET /conta/marca': () => ({ cor: null, tem_logo: false }) })
     const w = await abrir()
     expect(w.find('[data-cartao-teste]').exists()).toBe(true)
     expect(w.find('[data-comece]').exists()).toBe(true)
+    const html = w.html()
+    expect(html.indexOf('data-comece')).toBeLessThan(html.indexOf('data-cartao-teste'))
   })
 
   it('permissões: botão só quando o perfil abre a tela; a marca só para quem administra (e nem lê a API)', async () => {
@@ -147,7 +149,9 @@ describe('Comece por aqui', () => {
     const { chamadas } = apiFalsa({ 'GET /painel': () => painelVazio({ contatos: false }), 'GET /cadastros/grupos': () => [] })
     const w = await abrir()
     const passos = w.findAll('[data-passo]')
-    expect(passos[0]!.get('a').attributes('href')).toBe('/contatos') // sem importacao.usar: vai para Contatos
+    // administrador: "Conectar seu sistema" na frente e, sem importacao.usar, "ou ir para Contatos" embaixo (20/12/2026)
+    expect(passos[0]!.get('a').attributes('href')).toBe('/integracoes')
+    expect(passos[0]!.get('[data-outro-passo]').attributes('href')).toBe('/contatos')
     expect(passos.slice(1).every((p) => !p.find('a').exists())).toBe(true) // sem envios.ver nem respostas.ver
     expect(w.find('[data-cartao-marca]').exists()).toBe(false)
     expect(chamadas.some((c) => c.caminho === '/conta/marca')).toBe(false)

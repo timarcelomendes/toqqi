@@ -67,8 +67,8 @@ describe('menu lateral recolhível', () => {
     expect(relatorios.find('.sr-only').text()).toBe('Relatórios')
     expect(relatorios.text()).not.toContain('em breve')
     expect(relatorios.attributes('href')).toBe('/relatorios/empresas')
-    // o título "Administração" some da tela, mas fica para leitores de tela
-    expect(w.find('p.sr-only').text()).toBe('Administração')
+    // os títulos dos grupos somem da tela, mas ficam para leitores de tela
+    expect(w.findAll('p.sr-only').map((p) => p.text())).toEqual(['Clientes e pesquisas', 'Administração'])
     // logo compacto
     expect(w.find('a[aria-label="Toqqi, início"] img').exists()).toBe(true)
     await botao(w).trigger('click')

@@ -22,8 +22,10 @@ const { ativo: modoExemplo, desligar: sairDoExemplo } = usarModoExemplo()
 <template>
   <div>
     <FaixaExemplo v-if="modoExemplo && sessao.pode('painel.ver')" @voltar="sairDoExemplo" />
-    <CartaoTeste />
     <PainelView v-if="sessao.pode('painel.ver')" />
     <BoasVindas v-else />
+    <!-- 20/12/2026: no fim da página e numa linha só. O selo do topo já mostra os dias; o começo do Início fica para o
+         que a pessoa veio fazer. -->
+    <CartaoTeste />
   </div>
 </template>

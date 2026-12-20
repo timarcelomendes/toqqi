@@ -84,11 +84,12 @@ function texto(e: Event) {
   emit('update:modelValue', (e.target as HTMLInputElement | HTMLTextAreaElement).value)
 }
 
-/** NPS: 0–6 vermelho, 7–8 amarelo, 9–10 verde. */
-function classeNps(n: number, marcado: boolean) {
-  if (n <= 6) return marcado ? 'bg-red-600 border-red-600 text-white' : 'border-red-200 text-red-700 bg-red-50 hover:bg-red-100'
-  if (n <= 8) return marcado ? 'bg-amber-500 border-amber-500 text-slate-900' : 'border-amber-200 text-amber-800 bg-amber-50 hover:bg-amber-100'
-  return marcado ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-emerald-200 text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
+/**
+ * NPS (20/12/2026): régua neutra, a nota marcada na cor da pesquisa. Pintar 0–6 de vermelho e 9–10 de verde puxa a nota
+ * de quem responde (é a recomendação de quem desenha pesquisas); as cores ficam para os relatórios.
+ */
+function classeNps(_n: number, marcado: boolean) {
+  return classeEscala(marcado)
 }
 
 /** Escala numérica: a nota marcada na cor da pesquisa. */

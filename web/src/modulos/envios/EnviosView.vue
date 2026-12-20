@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Bell, Bot, MessageCircle, MoreHorizontal, Settings } from 'lucide-vue-next'
-import { enviosApi, mensagemDoErro, whatsappAutomaticoApi, type PreCondicoes, type ResultadoTarefa, type WhatsappIntegracao } from '@/api'
+import { Bell, Bot, MessageCircle, MoreHorizontal, Settings, UsersRound } from 'lucide-vue-next'
+import { contatosApi, enviosApi, mensagemDoErro, whatsappAutomaticoApi, type PreCondicoes, type ResultadoTarefa, type WhatsappIntegracao } from '@/api'
 import { avisar } from '@/composables/avisos'
 import { confirmar } from '@/composables/confirmacao'
 import { useSessaoStore } from '@/stores/sessao'
@@ -11,6 +11,7 @@ import CabecalhoPagina from '@/components/app/CabecalhoPagina.vue'
 import ItemMenu from '@/components/app/ItemMenu.vue'
 import Abas from '@/components/ui/Abas.vue'
 import Botao from '@/components/ui/Botao.vue'
+import EstadoVazio from '@/components/ui/EstadoVazio.vue'
 import MenuSuspenso from '@/components/ui/MenuSuspenso.vue'
 import AbaDescadastros from './AbaDescadastros.vue'
 import AbaFila from './AbaFila.vue'
@@ -57,6 +58,21 @@ async function carregarWhatsapp() {
     whatsapp.value = await whatsappAutomaticoApi.obter()
   } catch {
     /* sem o WhatsApp automático, a tela segue igual */
+  }
+}
+
+/**
+ * 20/12/2026: sem nenhum contato, a tela mostra um aviso só ("cadastre seus clientes primeiro"), no lugar do panorama,
+ * da lista do que falta e das abas, que estariam todos vazios. Quem não vê Contatos fica com a tela de sempre.
+ */
+const semContatos = ref(false)
+async function conferirContatos() {
+  if (!sessao.pode('contatos.ver')) return
+  try {
+    const pagina = await contatosApi.listar({ ativo: 'todos', por_pagina: 1 })
+    semContatos.value = pagina.total === 0
+  } catch {
+    /* sem a contagem, a tela de sempre */
   }
 }
 
@@ -155,6 +171,7 @@ async function rodarRobo() {
 }
 
 onMounted(() => {
+  conferirContatos()
   carregarPreCondicoes()
   carregarWhatsapp()
 })
@@ -184,6 +201,21 @@ onMounted(() => {
     <RouterLink v-if="admin" to="/integracoes?aba=whatsapp" class="link">Ver detalhes</RouterLink>
   </p>
 
+  <section v-if="semContatos" class="cartao" data-envios-sem-contatos>
+    <EstadoVazio
+      :icone="UsersRound"
+      titulo="Cadastre seus clientes primeiro"
+      descricao="A pesquisa vai para os contatos das suas empresas. Assim que eles entrarem, esta tela mostra quem vai receber, o que já saiu e quem respondeu."
+    >
+      <div class="flex flex-wrap justify-center gap-2">
+        <Botao v-if="admin" para="/integracoes">Conectar seu sistema</Botao>
+        <Botao v-if="sessao.pode('importacao.usar')" :variante="admin ? 'secundario' : 'primario'" para="/contatos/importar">Importar planilha</Botao>
+        <Botao v-else variante="secundario" para="/contatos">Ir para Contatos</Botao>
+      </div>
+    </EstadoVazio>
+  </section>
+
+  <template v-else>
   <PanoramaEnvios ref="panorama" />
 
   <AvisoPreCondicoes v-if="preCondicoes && !preCondicoes.pronto" :dados="preCondicoes" class="mb-6" />
@@ -200,4 +232,5 @@ onMounted(() => {
     <AbaHistorico v-if="visitadas.has('historico')" v-show="aba === 'historico'" ref="historico" />
     <AbaDescadastros v-if="visitadas.has('descadastros')" v-show="aba === 'descadastros'" />
   </Abas>
+  </template>
 </template>

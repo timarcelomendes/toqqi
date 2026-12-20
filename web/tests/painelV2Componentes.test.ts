@@ -319,11 +319,11 @@ describe('Início v2: a página', () => {
     expect(w.get('#t-evolucao').text()).toBe('NPS em 12 meses até dezembro de 2025')
   })
 
-  it('espaço no fim da página para o botão flutuante do ToqqiAI', async () => {
+  it('o espaço para o botão do ToqqiAI fica só no <main> (20/12/2026: o painel não soma outro)', async () => {
     entrar(TODAS)
     apiFalsa({ 'GET /painel': () => painel(), 'GET /cadastros/grupos': () => [] })
     const w = await abrir()
-    expect(w.get('[aria-busy], .\\@container').classes()).toContain('pb-28')
+    expect(w.get('[aria-busy], .\\@container').classes()).not.toContain('pb-28')
   })
 
   it('Quem mudou de lado: os dois números com os selos de grupo', async () => {

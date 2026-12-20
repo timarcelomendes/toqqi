@@ -273,13 +273,19 @@ onBeforeUnmount(() => {
       type="button"
       aria-label="ToqqiAI"
       aria-haspopup="dialog"
-      class="fixed bottom-4 right-4 z-[25] flex size-12 items-center justify-center gap-2 rounded-full bg-marca-forte text-white shadow-lg transition-[bottom,background-color] duration-150 hover:bg-marca-hover motion-reduce:transition-none painel:bottom-6 painel:right-6 sm:w-auto sm:px-5"
+      class="group fixed bottom-4 right-4 z-[25] flex size-12 items-center justify-center rounded-full bg-marca-forte text-white shadow-lg transition-[bottom,background-color] duration-150 hover:bg-marca-hover motion-reduce:transition-none painel:bottom-6 painel:right-6"
       :style="estiloBotao"
       data-botao-assistente
       @click="assistente.abrir()"
     >
       <IconeToqqiAI class="size-5" />
-      <span class="hidden text-sm font-semibold sm:inline">ToqqiAI</span>
+      <!-- 20/12/2026: só o ícone (a pílula com o nome cobria links e números no canto); o nome aparece ao passar o mouse
+           ou ao chegar pelo teclado. -->
+      <span
+        class="pointer-events-none absolute right-full mr-2 hidden whitespace-nowrap rounded-lg bg-texto px-2.5 py-1 text-xs font-semibold text-superficie opacity-0 shadow transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 sm:block"
+        aria-hidden="true"
+        data-dica-assistente
+      >ToqqiAI</span>
     </button>
 
     <section

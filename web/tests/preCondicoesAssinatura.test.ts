@@ -34,7 +34,7 @@ describe('pré-condições de Envios e a assinatura', () => {
     expect(w.find('a[href="/assinatura"]').exists()).toBe(true)
     expect(w.find('[data-fale-com-admin]').exists()).toBe(false)
     expect(w.text()).toContain('Os envios estão pausados')
-    expect(w.text()).not.toContain('você já pode mandar pelo WhatsApp')
+    expect(w.text()).not.toContain('pelo seu WhatsApp')
   })
 
   it('quem não gerencia lê "Fale com o administrador da conta." no lugar do atalho', () => {
@@ -45,7 +45,14 @@ describe('pré-condições de Envios e a assinatura', () => {
 
   it('com a assinatura em dia (falta só o e-mail), segue oferecendo o WhatsApp', () => {
     const w = montar(['envios.ver'], true)
-    expect(w.text()).toContain('você já pode mandar pelo WhatsApp')
+    expect(w.text()).toContain('dá para mandar o link da pesquisa pelo seu WhatsApp, contato por contato')
     expect(w.text()).toContain('Falta pouco para as pesquisas por e-mail começarem a sair')
+  })
+
+  it('20/12/2026: a lista mostra só o que falta; o que já está certo vira uma linha embaixo', () => {
+    const w = montar(['envios.ver', 'assinatura.gerenciar'], true)
+    expect(w.findAll('li')).toHaveLength(1)
+    expect(w.get('li').text()).toContain('O período de teste acabou')
+    expect(w.get('[data-resolvidos]').text()).toBe('Já certo: envio de e-mails configurado.')
   })
 })

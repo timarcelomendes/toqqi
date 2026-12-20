@@ -18,6 +18,32 @@ _hasher = PasswordHasher()  # argon2id com os parâmetros recomendados pela bibl
 _HASH_FICTICIO = _hasher.hash(secrets.token_urlsafe(16))
 
 
+# 20/12/2026: sem exigir maiúscula, número e símbolo (atrito no cadastro, e a mistura não protege tanto quanto o
+# tamanho; é o que recomenda o NIST SP 800-63B). No lugar, a senha não pode ser uma das muito usadas, nem um caractere
+# repetido, nem uma sequência simples. A mesma lista está em web/src/utils/senha.ts.
+SENHAS_COMUNS = frozenset({
+    "12345678", "123456789", "1234567890", "87654321", "11111111", "00000000", "12341234", "11223344",
+    "password", "password1", "password123", "passw0rd", "qwerty123", "qwertyui", "qwerty12", "asdfghjk", "zxcvbnm1",
+    "iloveyou", "abc12345", "abcd1234", "1q2w3e4r", "1q2w3e4r5t", "q1w2e3r4", "aa123456", "a1b2c3d4", "admin123",
+    "administrador", "senha123", "senha1234", "senha12345", "minhasenha", "mudar123", "trocar123", "teste123",
+    "toqqi123", "brasil123", "flamengo", "corinthians", "palmeiras", "123mudar", "senhasenha", "welcome1",
+})
+_SEQUENCIAS = ("0123456789", "abcdefghijklmnopqrstuvwxyz", "qwertyuiop", "asdfghjkl")
+
+
+SENHA_COMUM = "comum"
+MSG_SENHA_COMUM = (
+    "Essa é uma das senhas mais usadas e fácil de adivinhar. Tente uma frase curta, como “girassol na janela”."
+)
+
+
+def senha_comum(senha: str) -> bool:
+    s = senha.strip().lower()
+    if s in SENHAS_COMUNS or len(set(s)) <= 2:
+        return True
+    return any(s in seq or s in seq[::-1] for seq in _SEQUENCIAS)
+
+
 def problemas_senha(senha: str) -> list[str]:
     """Lista, em português, o que falta na senha. Vazia = senha aceita."""
     faltas = []
@@ -25,16 +51,14 @@ def problemas_senha(senha: str) -> list[str]:
         faltas.append(f"pelo menos {SENHA_MIN} caracteres")
     if len(senha) > SENHA_MAX:
         faltas.append(f"no máximo {SENHA_MAX} caracteres")
-    if not any(c.isupper() for c in senha):
-        faltas.append("uma letra maiúscula")
-    if not any(c.isdigit() for c in senha):
-        faltas.append("um número")
-    if all(c.isalnum() for c in senha):
-        faltas.append("um símbolo (ex.: ! @ # $)")
+    if not faltas and senha_comum(senha):
+        faltas.append(SENHA_COMUM)
     return faltas
 
 
 def mensagem_senha_fraca(faltas: list[str]) -> str:
+    if faltas == [SENHA_COMUM]:
+        return MSG_SENHA_COMUM
     if len(faltas) == 1:
         lista = faltas[0]
     else:

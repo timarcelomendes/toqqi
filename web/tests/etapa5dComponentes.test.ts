@@ -180,13 +180,13 @@ afterEach(() => {
 })
 
 describe('Painel: cartão "Resumo da IA"', () => {
-  it('sem item: logo abaixo do Resumo (NPS), o texto curto e "Gerar resumo"; lê com os mesmos filtros do painel', async () => {
+  it('sem item: abre a parte "Para entender o período", o texto curto e "Gerar resumo"; lê com os mesmos filtros do painel', async () => {
     entrar(DO_PAINEL)
     const { chamadas } = apiPainel()
     const w = await abrir('/inicio', '/inicio', PainelView)
     const cartao = cartaoResumo(w)
-    // Início v2: o cartão do NPS virou o "Resumo" (medidor + O que mudou); o da IA vem logo depois dele
-    expect(w.get('[aria-labelledby="t-resumo"]').element.nextElementSibling).toBe(cartao.element)
+    // 20/12/2026: o que pede ação vem antes; o resumo da IA abre a parte de leitura, logo depois do título dela
+    expect(w.get('[data-titulo-leitura]').element.nextElementSibling).toBe(cartao.element)
     expect(t(cartao.get('h2').text())).toBe('Resumo da IA')
     expect(cartao.text()).toContain('Últimos 90 dias')
     expect(t(cartao.get('[data-vazio]').text())).toBe(`${TEXTOS_RESUMO.vazio} Usa 1 análise de IA.`)

@@ -33,6 +33,14 @@ const RESOLVIDOS: Record<string, string> = {
   envios_do_mes: 'Envios do plano Grátis disponíveis',
   envios_ativos: 'Envios ligados',
 }
+/**
+ * 20/12/2026: a lista mostra só o que falta. Os itens já resolvidos viram uma linha ("2 itens já estão certos"): listados
+ * com o check, pareciam coisas que a pessoa tinha feito.
+ */
+const pendentes = computed(() => props.dados.itens.filter((i) => !i.ok))
+const resolvidos = computed(() => props.dados.itens.filter((i) => i.ok))
+
+const minusculaInicial = (t: string) => t.charAt(0).toLowerCase() + t.slice(1)
 const texto = (i: PreCondicoes['itens'][number]) => i.mensagem || (i.ok ? (RESOLVIDOS[i.chave] ?? 'Pronto') : 'Falta resolver este item.')
 </script>
 
@@ -50,10 +58,10 @@ const texto = (i: PreCondicoes['itens'][number]) => i.mensagem || (i.ok ? (RESOL
     <p class="mt-1 text-sm text-texto-suave">
       <template v-if="!liberada">Nem e-mail nem WhatsApp saem até resolver a assinatura. Os itens abaixo dizem o que falta:</template>
       <template v-else-if="emRevisao">Nem e-mail nem WhatsApp saem enquanto a equipe Toqqi confere a conta. Os itens abaixo dizem o que falta:</template>
-      <template v-else>Enquanto isso, você já pode mandar pelo WhatsApp. Resolva os itens abaixo para liberar o e-mail:</template>
+      <template v-else>Enquanto isso, dá para mandar o link da pesquisa pelo seu WhatsApp, contato por contato. Para o e-mail sair, falta:</template>
     </p>
     <ul class="mt-3 flex flex-col gap-2">
-      <li v-for="item in dados.itens" :key="item.chave" class="flex flex-col gap-2 rounded-xl bg-superficie/70 px-3 py-2.5 text-sm sm:flex-row sm:items-center">
+      <li v-for="item in pendentes" :key="item.chave" class="flex flex-col gap-2 rounded-xl bg-superficie/70 px-3 py-2.5 text-sm sm:flex-row sm:items-center">
         <span class="flex flex-1 items-start gap-2">
           <CheckCircle2 v-if="item.ok" class="mt-0.5 size-4 shrink-0 text-sucesso" aria-hidden="true" />
           <CircleAlert v-else class="mt-0.5 size-4 shrink-0 text-atencao" aria-hidden="true" />
@@ -75,5 +83,9 @@ const texto = (i: PreCondicoes['itens'][number]) => i.mensagem || (i.ok ? (RESOL
         </template>
       </li>
     </ul>
+    <p v-if="resolvidos.length" class="mt-2 flex items-center gap-1.5 text-xs text-texto-fraco" data-resolvidos>
+      <CheckCircle2 class="size-3.5 shrink-0 text-sucesso" aria-hidden="true" />
+      Já certo: {{ resolvidos.map((i) => minusculaInicial(texto(i))).join(', ') }}.
+    </p>
   </section>
 </template>

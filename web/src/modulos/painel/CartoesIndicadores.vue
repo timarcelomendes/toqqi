@@ -53,13 +53,32 @@ const textoGerado = computed(() => {
   return partes.join(' · ')
 })
 
+/**
+ * 20/12/2026: a grade se ajusta à quantidade de cartões, para nenhum sobrar sozinho numa linha. 5 cartões no computador:
+ * 3 em cima e 2 embaixo; em 2 colunas, um número ímpar faz o último ocupar a linha toda.
+ */
+// receita, planos, CSAT e taxa sempre aparecem (apagados quando sem dado); a receita gerada, só com o dado
+const quantos = computed(() => 4 + (props.gerada ? 1 : 0))
+const GRADE: Record<number, string> = {
+  2: 'lg:grid-cols-2',
+  3: 'lg:grid-cols-3',
+  4: 'lg:grid-cols-4',
+  5: 'lg:grid-cols-6 lg:[&>*]:col-span-2 lg:[&>*:nth-last-child(-n+2)]:col-span-3',
+}
+const grade = computed(() => GRADE[quantos.value] ?? 'lg:grid-cols-3')
+
 const CARTAO = 'flex min-w-0 flex-col gap-1 rounded-cartao p-4 sm:p-5'
 const CHEIO = 'border border-borda bg-superficie shadow-cartao'
 const APAGADO = 'border border-dashed border-borda-forte bg-superficie-2'
 </script>
 
 <template>
-  <section class="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] lg:gap-4" aria-label="Indicadores">
+  <section
+    class="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 min-[420px]:max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 lg:gap-4"
+    :class="grade"
+    aria-label="Indicadores"
+    :data-quantos="quantos"
+  >
     <!-- Receita em risco -->
     <div v-if="semValores" :class="[CARTAO, APAGADO]" data-indicador="receita" data-apagado>
       <h2 class="text-sm font-semibold text-texto-suave">Receita em risco</h2>

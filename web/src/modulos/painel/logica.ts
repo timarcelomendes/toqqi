@@ -178,23 +178,40 @@ export interface PassoInicial {
   acao?: string
   /** "Próximo: …" da linha de primeiros passos. */
   proximo: string
+  /** Um segundo caminho para o mesmo passo (ex.: "Conectar seu sistema" ao lado de "Importar planilha"). */
+  outro?: { para: string; acao: string }
 }
 
-/** Os 4 passos reais vindos da API, com o atalho certo para o perfil de quem vê. */
-export function montarPassos(pp: Partial<Painel['primeiros_passos']> | null | undefined, pode: (p: Permissao) => boolean): PassoInicial[] {
+/**
+ * Os 4 passos reais vindos da API, com o atalho certo para o perfil de quem vê. `admin` (perfil administrador da conta,
+ * o único que abre Integrações): no passo 1, "Conectar seu sistema" é o caminho principal e a planilha vira o segundo,
+ * porque quem usa Bling, Omie ou RD traz os clientes sozinhos e eles continuam chegando (20/12/2026).
+ */
+export function montarPassos(
+  pp: Partial<Painel['primeiros_passos']> | null | undefined,
+  pode: (p: Permissao) => boolean,
+  admin = false,
+): PassoInicial[] {
   const feito = (k: ChavePasso) => !!pp?.[k]
+  const planilha = pode('importacao.usar')
+    ? { para: '/contatos/importar', acao: 'Importar planilha' }
+    : pode('contatos.ver')
+      ? { para: '/contatos', acao: 'Ir para Contatos' }
+      : null
+  const sistema = admin ? { para: '/integracoes', acao: 'Conectar seu sistema' } : null
   return [
     {
       chave: 'contatos',
-      proximo: 'traga sua lista de clientes de uma planilha ou cadastre um por um.',
+      proximo: sistema
+        ? 'conecte seu sistema (Bling, Omie, RD Station…) ou traga uma planilha.'
+        : 'traga sua lista de clientes de uma planilha ou cadastre um por um.',
       titulo: 'Cadastrar seus clientes',
-      descricao: 'Traga sua lista de uma planilha ou cadastre um por um.',
+      descricao: sistema
+        ? 'Conecte seu sistema (Bling, Omie, RD Station e outros) e os clientes chegam sozinhos. Ou traga uma planilha.'
+        : 'Traga sua lista de uma planilha ou cadastre um por um.',
       feito: feito('contatos'),
-      ...(pode('importacao.usar')
-        ? { para: '/contatos/importar', acao: 'Importar planilha' }
-        : pode('contatos.ver')
-          ? { para: '/contatos', acao: 'Ir para Contatos' }
-          : {}),
+      ...(sistema ?? planilha ?? {}),
+      ...(sistema && planilha ? { outro: planilha } : {}),
     },
     {
       chave: 'envios_ligados',

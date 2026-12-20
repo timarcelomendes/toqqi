@@ -36,7 +36,7 @@ function estado(p: PassoInicial): { rotulo: string; tom: 'sucesso' | 'marca' | '
 </script>
 
 <template>
-  <div class="grid grid-cols-1 items-start gap-4 pb-28 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]" data-comece>
+  <div class="grid grid-cols-1 items-start gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]" data-comece>
     <!-- Os 4 passos -->
     <section class="cartao overflow-hidden" aria-labelledby="t-comece">
       <header class="flex flex-col gap-3 border-b border-borda px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
@@ -85,15 +85,21 @@ function estado(p: PassoInicial): { rotulo: string; tom: 'sucesso' | 'marca' | '
               </div>
               <p class="mt-1 text-sm text-texto-suave">{{ p.descricao }}</p>
             </div>
-            <Botao
-              v-if="!p.feito && p.para"
-              :para="p.para"
-              :variante="proximo?.chave === p.chave ? 'primario' : 'secundario'"
-              class="self-start sm:self-auto"
-              :data-acao-passo="p.chave"
-            >
-              {{ p.acao }} <ArrowRight class="size-4" aria-hidden="true" />
-            </Botao>
+            <div v-if="!p.feito && p.para" class="flex flex-col items-start gap-1.5 sm:items-end">
+              <Botao
+                :para="p.para"
+                :variante="proximo?.chave === p.chave ? 'primario' : 'secundario'"
+                :data-acao-passo="p.chave"
+              >
+                {{ p.acao }} <ArrowRight class="size-4" aria-hidden="true" />
+              </Botao>
+              <RouterLink
+                v-if="p.outro"
+                :to="p.outro.para"
+                class="text-sm font-semibold text-marca-texto underline-offset-2 hover:underline"
+                :data-outro-passo="p.chave"
+              >ou {{ p.outro.acao.toLowerCase() }}</RouterLink>
+            </div>
           </div>
         </li>
       </ol>

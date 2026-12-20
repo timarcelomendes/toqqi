@@ -265,7 +265,7 @@ watch(modoExemplo, async (ligado) => {
 
 // ── Primeiros passos ────────────────────────────────────────────────────────
 const ocultos = ref(passosOcultos(sessao.conta?.id))
-const passos = computed(() => montarPassos(painelTela.value?.primeiros_passos, sessao.pode))
+const passos = computed(() => montarPassos(painelTela.value?.primeiros_passos, sessao.pode, sessao.admin))
 const verPassos = computed(() => !!painelTela.value && mostrarPassos(passos.value, ocultos.value))
 const podeReexibirPassos = computed(() => !modoExemplo.value && !!dados.value && ocultos.value && passos.value.some((p) => !p.feito))
 function esconderPassos() {
@@ -474,7 +474,7 @@ onBeforeUnmount(() => {
 
   <div
     v-else-if="painelTela"
-    class="@container flex flex-col gap-4 pb-28 transition-opacity sm:gap-5"
+    class="@container flex flex-col gap-4 transition-opacity sm:gap-5"
     :class="atualizando && !modoExemplo ? 'opacity-60' : ''"
     :aria-busy="(atualizando && !modoExemplo) || undefined"
     :data-modo-exemplo="modoExemplo || undefined"
@@ -499,11 +499,14 @@ onBeforeUnmount(() => {
       @perguntar="perguntarAoToqqiAI"
       @criar-planos="criarPlanos"
     />
-    <ResumoIaExemplo v-if="modoExemplo" :periodo="filtrosNaTela.rotulo" />
-    <CartaoResumoIa v-else :filtros="filtrosResumo" :periodo="filtrosNaTela.rotulo" />
+    <!-- 20/12/2026: primeiro o que pede ação (manchete, indicadores, clientes sumindo); depois o que é para ler (resumo da
+         IA, evolução, temas, comentários e empresas). -->
+    <CartoesIndicadores :atencao="painelTela.atencao" :gerada="gerada" :csat="painelTela.csat" :taxa="painelTela.taxa_resposta" :desativado="modoExemplo" />
     <CartaoCarteiraSaude v-if="!modoExemplo" :grupo-id="filtros.grupo_id" @carregada="carteiraSaude = $event" />
 
-    <CartoesIndicadores :atencao="painelTela.atencao" :gerada="gerada" :csat="painelTela.csat" :taxa="painelTela.taxa_resposta" :desativado="modoExemplo" />
+    <h2 class="mt-3 text-xs font-semibold uppercase tracking-wider text-texto-fraco" data-titulo-leitura>Para entender o período</h2>
+    <ResumoIaExemplo v-if="modoExemplo" :periodo="filtrosNaTela.rotulo" />
+    <CartaoResumoIa v-else :filtros="filtrosResumo" :periodo="filtrosNaTela.rotulo" />
 
     <div class="grid grid-cols-1 items-start gap-4 sm:gap-5 @4xl:grid-cols-[minmax(0,1fr)_minmax(19.5rem,0.5fr)]">
       <section class="cartao flex min-w-0 flex-col gap-3 p-5 sm:p-6" aria-labelledby="t-evolucao">
@@ -534,11 +537,11 @@ onBeforeUnmount(() => {
       <CartaoMovimentacao :movimentacao="painelTela.movimentacao" :desativado="modoExemplo" class="min-w-0" />
     </div>
 
-    <div class="grid grid-cols-1 items-start gap-4 sm:gap-5 @4xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <div class="grid grid-cols-1 items-stretch gap-4 sm:gap-5 @4xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <BlocoTemas :temas="painelTela.temas ?? []" :consulta="consultaNps" :pode-ver-respostas="podeVerRespostas && !modoExemplo" class="min-w-0" />
       <div class="flex min-w-0 flex-col gap-4 sm:gap-5">
         <BlocoTom v-if="painelTela.tom" :tom="painelTela.tom" :texto-anterior="textoAnterior" :desativado="modoExemplo" />
-        <BlocoPalavras :palavras="painelTela.palavras ?? []" :consulta="consultaRespostas" :pode-ver-respostas="podeVerRespostas && !modoExemplo" />
+        <BlocoPalavras class="flex-1" :palavras="painelTela.palavras ?? []" :consulta="consultaRespostas" :pode-ver-respostas="podeVerRespostas && !modoExemplo" />
       </div>
     </div>
 

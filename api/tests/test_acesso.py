@@ -196,9 +196,15 @@ def test_alterar_eu(client):
 
 def test_regras_senha(client):
     r = client.get(f"{API}/auth/regras-senha")
-    assert r.json() == {"minimo": 8, "maximo": 70, "exige": ["maiuscula", "numero", "simbolo"]}
-    for senha in ["Curta@1", "semmaiuscula@1", "SemNumero@", "SemSimbolo1", "A1@" + "x" * 68]:
+    assert r.json() == {"minimo": 8, "maximo": 70, "exige": ["incomum"]}
+    for senha in ["Curta@1", "A1@" + "x" * 68, "12345678", "Senha123", "aaaaaaaaaa", "abcdefgh", "QWERTYUIOP"]:
         r = client.post(f"{API}/auth/cadastro", json={
             "empresa": "Alfa", "nome": "Ana", "email": "ana@alfa.com.br", "senha": senha, "aceite_termos": True})
         assert r.status_code == 422, senha
-        assert r.json()["erro"]["campos"]["senha"].startswith("A senha precisa ter")
+        msg = r.json()["erro"]["campos"]["senha"]
+        assert msg.startswith("A senha precisa ter") or msg.startswith("Essa é uma das senhas mais usadas"), senha
+    # 20/12/2026: sem maiúscula, número ou símbolo, uma senha longa e incomum entra
+    r = client.post(f"{API}/auth/cadastro", json={
+        "empresa": "Alfa", "nome": "Ana", "email": "ana@alfa.com.br",
+        "senha": "girassol na janela", "aceite_termos": True})
+    assert r.status_code in (200, 201), r.text

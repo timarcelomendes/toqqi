@@ -35,11 +35,13 @@ export interface ItemNavegacao {
   contador?: 'pedidosAcesso' | 'feedbackPlataforma'
 }
 
+/**
+ * 20/12/2026 ("não sei se o menu faz sentido"): primeiro o que se usa todo dia (acompanhar e agir), depois o que se
+ * configura de vez em quando (quem recebe, como e com que formulário), e a administração embaixo, com Integrações no
+ * topo (é por ela que o ERP entra).
+ */
 export const navegacaoPrincipal: ItemNavegacao[] = [
   { rotulo: 'Início', para: '/inicio', icone: Home },
-  { rotulo: 'Contatos', para: '/contatos', icone: UsersRound, permissao: 'contatos.ver' },
-  { rotulo: 'Envios', para: '/envios', icone: Send, permissao: 'envios.ver' },
-  { rotulo: 'Formulários', para: '/formularios', icone: FileText, permissao: 'formularios.ver' },
   { rotulo: 'Respostas', para: '/respostas', icone: MessageSquareText, permissao: 'respostas.ver' },
   { rotulo: 'Planos de ação', para: '/planos-de-acao', icone: ClipboardList, permissao: 'acoes.ver' },
   // Etapa 5c: indicações dos promotores e oportunidades de oferta.
@@ -47,10 +49,17 @@ export const navegacaoPrincipal: ItemNavegacao[] = [
   { rotulo: 'Relatórios', para: '/relatorios/empresas', prefixo: '/relatorios', icone: BarChart3, permissao: 'relatorios.ver' },
 ]
 
+/** Grupo "Clientes e pesquisas": a carteira, os envios e os formulários. */
+export const navegacaoPesquisas: ItemNavegacao[] = [
+  { rotulo: 'Contatos', para: '/contatos', icone: UsersRound, permissao: 'contatos.ver' },
+  { rotulo: 'Envios', para: '/envios', icone: Send, permissao: 'envios.ver' },
+  { rotulo: 'Formulários', para: '/formularios', icone: FileText, permissao: 'formularios.ver' },
+]
+
 export const navegacaoAdministracao: ItemNavegacao[] = [
-  { rotulo: 'Equipe', para: '/equipe', icone: Users, permissao: 'equipe.gerenciar', contador: 'pedidosAcesso' },
-  { rotulo: 'Configurações', para: '/configuracoes/empresa', prefixo: '/configuracoes', icone: ShieldCheck, permissao: 'configuracoes.gerenciar' },
   { rotulo: 'Integrações', para: '/integracoes', icone: Plug, admin: true },
+  { rotulo: 'Configurações', para: '/configuracoes/empresa', prefixo: '/configuracoes', icone: ShieldCheck, permissao: 'configuracoes.gerenciar' },
+  { rotulo: 'Equipe', para: '/equipe', icone: Users, permissao: 'equipe.gerenciar', contador: 'pedidosAcesso' },
   { rotulo: 'Assinatura', para: '/assinatura', icone: CreditCard, permissao: 'assinatura.gerenciar' },
   { rotulo: 'Auditoria', para: '/auditoria', icone: History, permissao: 'auditoria.ver' },
   { rotulo: 'Plataforma', para: '/plataforma', icone: Building2, superadmin: true, contador: 'feedbackPlataforma' },

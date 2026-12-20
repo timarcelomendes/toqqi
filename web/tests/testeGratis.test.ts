@@ -92,8 +92,8 @@ describe('CartaoTeste', () => {
 
   it('mostra os dias, o plano e leva aos planos', async () => {
     const w = await montar(['assinatura.gerenciar'], conta())
-    expect(w.text()).toContain('Seu teste grátis vai até 16/10/2026 (faltam 14 dias)')
-    expect(w.text()).toContain('plano Profissional')
+    expect(w.text()).toContain('Teste grátis até 16/10/2026.')
+    expect(w.text()).toContain('Plano Profissional com tudo liberado')
     expect(w.get('a').attributes('href')).toBe('/assinatura')
   })
 
