@@ -3145,7 +3145,10 @@
             "boletim",
             "agente",
             "piloto automático",
-            "mensagem pronta"
+            "mensagem pronta",
+            "você falou, nós fizemos",
+            "avisar o cliente",
+            "aceitar pelo e-mail"
           ],
           "blocos": [
             {
@@ -3153,13 +3156,17 @@
               "texto": "Quando chega uma nota baixa (NPS de 0 a 6 ou CSAT 1 e 2), o Toqqi decide o que fazer: quem fala com o cliente, por onde (WhatsApp do responsável, e-mail ou ligação) e com que mensagem. Ele mostra o porquê (a nota, o comentário, os temas, outras notas baixas e se a empresa está comprando menos) e o valor em jogo, e espera o seu aceite. Nada sai sem você."
             },
             {
+              "tipo": "paragrafo",
+              "texto": "Quando um plano de ação que nasceu de uma resposta é concluído, o Toqqi também decide contar ao cliente o que foi feito (o “você falou, nós fizemos”): escreve a mensagem a partir do comentário e da resolução do plano e manda por e-mail ou pelo WhatsApp do responsável, com o seu aceite. Se você avisar o cliente pela tela do plano, a decisão some sozinha."
+            },
+            {
               "tipo": "lista",
               "itens": [
-                "As decisões aparecem em “Para você decidir”, no Início, e na tela Decisões, as de maior valor primeiro. Quem aceita as decisões também recebe um e-mail quando chegam novas (no máximo a cada 3 horas, das 8h às 20h).",
+                "As decisões aparecem em “Para você decidir”, no Início, e na tela Decisões, as de maior valor primeiro. Quem aceita as decisões também recebe um e-mail quando chegam novas (no máximo a cada 3 horas, das 8h às 20h): toque numa decisão do e-mail para ver a mensagem e aceitar sem entrar no Toqqi. Para ajustar ou recusar, abra no Toqqi.",
                 "Aceitar: no WhatsApp, o responsável recebe a mensagem pronta por e-mail e manda do próprio celular; no e-mail, o Toqqi manda pelo e-mail da sua empresa, no horário de envios; na ligação, o responsável recebe o roteiro e o telefone. O plano de ação do cliente passa para “Em andamento”.",
                 "Ajustar: mude a mensagem, o assunto ou o canal antes de aceitar.",
                 "Recusar: escolha o motivo em um toque. Se quiser, guarde o porquê como regra da casa.",
-                "Cada decisão vale por 2 dias. Depois disso, expira sem sair nada."
+                "A decisão do cliente insatisfeito vale por 2 dias, e a de contar o que foi feito, por 5. Depois disso, expira sem sair nada."
               ]
             },
             {
@@ -3168,11 +3175,11 @@
             },
             {
               "tipo": "paragrafo",
-              "texto": "Depois de umas 20 decisões aceitas sem ajuste, o Toqqi oferece o aceite permanente: ele passa a executar aquele tipo de decisão sem perguntar. Mensagens que falam em desconto, prazo, reembolso ou troca, e contas acima do valor que você definir, continuam esperando você. Sempre valem: quem saiu da lista não recebe mensagem e cada contato recebe no máximo uma mensagem do Toqqi a cada 14 dias."
+              "texto": "Depois de umas 20 decisões aceitas sem ajuste, o Toqqi oferece o aceite permanente: ele passa a executar aquele tipo de decisão sem perguntar. Mensagens que falam em desconto, prazo, reembolso ou troca, e contas acima do valor que você definir, continuam esperando você. Sempre valem: quem saiu da lista não recebe mensagem e cada contato recebe no máximo uma mensagem do Toqqi a cada 14 dias (contar o que foi feito no mesmo plano não entra nessa conta)."
             },
             {
               "tipo": "paragrafo",
-              "texto": "No Boletim, na tela Decisões, você vê quantas decisões foram aceitas, ajustadas e recusadas e o resultado: depois de executada, cada decisão fica 60 dias em observação, e a empresa que volta a comprar (pelas notas fiscais do ERP) conta como recuperada."
+              "texto": "No Boletim, na tela Decisões, você vê quantas decisões foram aceitas, ajustadas e recusadas e o resultado: depois de executada, cada decisão fica 60 dias em observação, e a empresa que volta a comprar (pelas notas fiscais do ERP) conta como recuperada. O resumo semanal e o relatório mensal também trazem o que o Toqqi decidiu e o que deu."
             },
             {
               "tipo": "dica",

@@ -23,7 +23,7 @@ from toqqi.core.db import em_conta, modo_sistema
 from toqqi.core.deps import Contexto
 from toqqi.core.email import Link
 from toqqi.core.errors import AppError, nao_encontrado
-from toqqi.core.filtros import entre_datas
+from toqqi.core.filtros import entre_datas, inicio_do_dia
 from toqqi.core.paginacao import Pagina
 from toqqi.modelos import Conta, Contato, Decisao, Empresa, RegraCasa, Responsavel, Usuario
 from toqqi.modulos.assinatura.regras import liberada
@@ -104,7 +104,7 @@ def item_json(s: Session, x, ctx: Contexto, cfg, agora: datetime) -> dict:
     d: Decisao = x.Decisao
     pendente = d.situacao == "pendente" and d.expira_em > agora
     contato = s.get(Contato, d.contato_id) if pendente and d.contato_id else None
-    canais = geracao.canais_possiveis(s, contato) if pendente else []
+    canais = geracao.canais_possiveis(s, contato, d.tipo) if pendente else []
     return {
         "id": d.id, "camada": d.camada, "camada_rotulo": CAMADAS[d.camada], "tipo": d.tipo,
         "tipo_rotulo": TIPOS[d.tipo]["rotulo"], "titulo": d.titulo, "porque": d.porque, "dados": d.dados,
@@ -233,16 +233,16 @@ def _invalido(campo: str, mensagem: str) -> AppError:
     return AppError(422, "dados_invalidos", "Confira os campos destacados.", {campo: mensagem})
 
 
-def aceitar(ctx: Contexto, decisao_id: int, dados) -> tuple[dict, execucao.Execucao]:
-    """Aceita como o Toqqi decidiu ou com os ajustes (mensagem, assunto, canal). Devolve a decisão e o que sai depois
-    do commit."""
+def aceitar(ctx: Contexto, decisao_id: int, dados, origem: str = "tela") -> tuple[dict, execucao.Execucao]:
+    """Aceita como o Toqqi decidiu ou com os ajustes (mensagem, assunto, canal). `origem`: tela | email (o link do
+    e-mail "Para você decidir"). Devolve a decisão e o que sai depois do commit."""
     with em_conta(ctx.conta_id) as s:
         cfg = configuracao.obter(s, criar=False)
         d = _decisao_para_decidir(s, ctx, decisao_id, cfg)
         agora = relogio.agora()
         contato = s.get(Contato, d.contato_id) if d.contato_id else None
         canal = dados.canal or d.canal
-        if canal != d.canal and canal not in geracao.canais_possiveis(s, contato):
+        if canal != d.canal and canal not in geracao.canais_possiveis(s, contato, d.tipo):
             raise _invalido("canal", "Este canal não serve para este contato.")
         texto = (dados.texto or "").strip()
         conta = s.get(Conta, ctx.conta_id)
@@ -252,7 +252,7 @@ def aceitar(ctx: Contexto, decisao_id: int, dados) -> tuple[dict, execucao.Execu
             if canal == d.canal:
                 texto = d.texto or ""
             else:  # trocou de canal sem escrever: o modelo do canal novo
-                modelo, _ = geracao.modelo_mensagem(canal, responsavel is not None)
+                modelo, _ = geracao.modelo_mensagem(canal, responsavel is not None, d.tipo, d.dados or {})
                 texto = geracao.montar_texto(modelo, geracao.valores(conta.nome, contato, responsavel, empresa))
         if canal in ("whatsapp", "email") and len(texto) < MIN_TEXTO:
             raise _invalido("texto", "Escreva a mensagem (pelo menos uma frase).")
@@ -260,10 +260,11 @@ def aceitar(ctx: Contexto, decisao_id: int, dados) -> tuple[dict, execucao.Execu
             raise _invalido("texto", f"Use no máximo {MAX_TEXTO} caracteres.")
         assunto = d.assunto
         if canal == "email":
-            assunto = (dados.assunto or "").strip() or d.assunto or "Sobre a sua avaliação"
+            assunto = ((dados.assunto or "").strip() or d.assunto
+                       or geracao.ASSUNTO_PADRAO.get(d.tipo, geracao.ASSUNTO_PADRAO[geracao.TIPO]))
         ajustada = texto != (d.texto or "") or canal != d.canal or (canal == "email" and assunto != d.assunto)
         if canal != d.canal:
-            d.titulo = geracao._titulo(canal, responsavel, contato, empresa) if contato else d.titulo
+            d.titulo = geracao._titulo(canal, responsavel, contato, empresa, d.tipo) if contato else d.titulo
         d.canal, d.texto, d.assunto = canal, texto, assunto
         d.ajustada, d.aceite = ajustada, "caso_a_caso"
         d.decidida_por, d.decidida_por_nome, d.decidida_em = ctx.usuario_id, ctx.usuario.get("nome"), agora
@@ -273,7 +274,7 @@ def aceitar(ctx: Contexto, decisao_id: int, dados) -> tuple[dict, execucao.Execu
         execucao_ = execucao.executar(s, d, agora, ctx.email)
         registrar(s, "decisao_aceita", "sucesso",
                   {"decisao": d.id, "tipo": d.tipo, "canal": d.canal, "ajustada": ajustada, "aceite": "caso_a_caso",
-                   "situacao": d.situacao}, usuario_id=ctx.usuario_id)
+                   "situacao": d.situacao, "origem": origem}, usuario_id=ctx.usuario_id)
         s.flush()
         return _uma(s, ctx, d.id, cfg), execucao_
 
@@ -393,6 +394,11 @@ def _contagens(linhas: list) -> dict:
     aceitas = [x for x in linhas if x.aceite is not None]
     fechados = [x for x in linhas if x.resultado]
     recuperados = [x for x in fechados if x.resultado.get("voltou") and not x.resultado.get("perdida")]
+    # o valor conta uma vez por empresa (o retorno ao detrator e o do plano concluído medem a mesma volta)
+    por_empresa: dict = {}
+    for x in recuperados:
+        chave = ("empresa", x.empresa_id) if x.empresa_id is not None else ("decisao", id(x))
+        por_empresa[chave] = max(por_empresa.get(chave, Decimal(0)), Decimal(x.valor_em_jogo or 0))
     return {
         "total": len(linhas),
         "pendentes": situacoes["pendente"],
@@ -410,7 +416,7 @@ def _contagens(linhas: list) -> dict:
             "em_aberto": sum(x.situacao == "executada" and not x.resultado for x in linhas),
             "voltaram": sum(bool(x.resultado.get("voltou")) for x in fechados),
             "recuperados": len(recuperados),
-            "valor_recuperado": sum((Decimal(x.valor_em_jogo or 0) for x in recuperados), Decimal(0)),
+            "valor_recuperado": sum(por_empresa.values(), Decimal(0)),
             "sem_compras": sum(bool(x.resultado.get("sem_compras")) for x in fechados),
         },
     }
@@ -423,7 +429,7 @@ def boletim(ctx: Contexto, de: date | None, ate: date | None) -> dict:
     with em_conta(ctx.conta_id) as s:
         linhas = s.execute(select(Decisao.tipo, Decisao.situacao, Decisao.aceite, Decisao.ajustada,
                                   Decisao.motivo_recusa, Decisao.criada_em, Decisao.decidida_em,
-                                  Decisao.valor_em_jogo, Decisao.resultado)
+                                  Decisao.valor_em_jogo, Decisao.resultado, Decisao.empresa_id)
                            .where(*entre_datas(Decisao.criada_em, de, ate))).all()
     por_tipo = []
     for tipo, info in TIPOS.items():
@@ -431,6 +437,118 @@ def boletim(ctx: Contexto, de: date | None, ate: date | None) -> dict:
         por_tipo.append({"tipo": tipo, "rotulo": info["rotulo"], **_contagens(do_tipo)})
     return {"de": de, "ate": ate, **_contagens(linhas), "por_tipo": por_tipo,
             "motivos_rotulos": MOTIVOS}
+
+
+# ---- prestação de contas (resumo semanal e relatório mensal) ----------------------------------------------------
+
+DIAS_RESULTADO = 90
+MAX_ITENS_PRESTACAO = 5
+
+
+def _plural(n: int, um: str, varios: str) -> str:
+    return f"{n} {um if n == 1 else varios}"
+
+
+def _resultado_curto(resultado: dict | None, situacao: str) -> str:
+    if situacao == "aceita":
+        return "aceita, saindo no horário de envios"
+    if situacao == "falhou":
+        return "não saiu"
+    if not resultado:
+        return "medindo o resultado"
+    if resultado.get("voltou"):
+        voltou = datetime.fromisoformat(resultado["voltou_em"]).astimezone(relogio.FUSO)
+        frase = f"voltou a comprar em {voltou:%d/%m}"
+    elif resultado.get("sem_compras"):
+        frase = "sem notas fiscais para medir"
+    else:
+        frase = "não voltou a comprar em 60 dias"
+    if resultado.get("nota_depois") is not None:
+        frase += f", nota seguinte {resultado['nota_depois']}"
+    return frase
+
+
+def prestacao(s: Session, de: date, ate: date) -> dict | None:
+    """"O que o Toqqi decidiu e o que deu" no período (resumo semanal e relatório mensal), na sessão da conta: as
+    decisões criadas no período e como foram decididas, o resultado das executadas nos 90 dias até o fim do período e
+    as últimas executadas. None quando não há nada a contar."""
+    linhas = s.execute(select(Decisao.situacao, Decisao.aceite, Decisao.ajustada)
+                       .where(*entre_datas(Decisao.criada_em, de, ate))).all()
+    fim = inicio_do_dia(ate + timedelta(days=1))
+    executadas = s.execute(select(Decisao.empresa_id, Decisao.valor_em_jogo, Decisao.resultado, Decisao.dados)
+                           .where(Decisao.situacao == "executada", Decisao.executada_em < fim,
+                                  Decisao.executada_em >= fim - timedelta(days=DIAS_RESULTADO))).all()
+    itens = s.execute(select(Decisao.id, Decisao.tipo, Decisao.canal, Decisao.situacao, Decisao.resultado,
+                             Decisao.executada_em, Decisao.decidida_em, Empresa.nome, Contato.nome)
+                      .outerjoin(Empresa, Empresa.id == Decisao.empresa_id)
+                      .outerjoin(Contato, Contato.id == Decisao.contato_id)
+                      .where(Decisao.situacao.in_(("aceita", "executada", "falhou")),
+                             *entre_datas(Decisao.decidida_em, de, ate))
+                      .order_by(Decisao.decidida_em.desc(), Decisao.id.desc()).limit(MAX_ITENS_PRESTACAO)).all()
+    if not linhas and not executadas and not itens:
+        return None
+    situacoes = Counter(x.situacao for x in linhas)
+    aceitas = [x for x in linhas if x.aceite is not None]
+    fechadas = [x for x in executadas if x.resultado]
+    voltaram = [x for x in fechadas if x.resultado.get("voltou") and not x.resultado.get("perdida")]
+    valor: dict = {}
+    for i, x in enumerate(voltaram):
+        chave = x.empresa_id if x.empresa_id is not None else f"d{i}"
+        valor[chave] = max(valor.get(chave, Decimal(0)), Decimal(x.valor_em_jogo or 0))
+    melhoraram = sum(1 for x in fechadas if x.resultado.get("nota_depois") is not None
+                     and (x.dados or {}).get("nota") is not None
+                     and x.resultado["nota_depois"] > (x.dados or {})["nota"])
+    return {
+        "de": de, "ate": ate, "total": len(linhas), "pendentes": situacoes["pendente"], "aceitas": len(aceitas),
+        "ajustadas": sum(bool(x.ajustada) for x in aceitas),
+        "permanente": sum(x.aceite == "permanente" for x in aceitas),
+        "recusadas": situacoes["recusada"], "expiradas": situacoes["expirada"],
+        "resultados": {"medidas": len(fechadas), "em_aberto": len(executadas) - len(fechadas),
+                       "voltaram": len(voltaram), "valor_recuperado": sum(valor.values(), Decimal(0)),
+                       "melhoraram": melhoraram,
+                       "sem_compras": bool(fechadas) and all(x.resultado.get("sem_compras") for x in fechadas)},
+        "itens": [{"id": x[0], "tipo_rotulo": TIPOS[x[1]]["rotulo"], "canal": CANAIS[x[2]],
+                   "quem": " · ".join(n for n in (x[7], x[8]) if n) or "Cliente",
+                   "data": (x[5] or x[6]).astimezone(relogio.FUSO).date(),
+                   "resultado": _resultado_curto(x[4], x[3])} for x in itens],
+    }
+
+
+def frases_prestacao(p: dict) -> list[str]:
+    """As frases da seção (as mesmas no e-mail e no PDF)."""
+    frases = []
+    if p["total"]:
+        partes = []
+        if p["aceitas"]:
+            extra = [t for t in (_plural(p["ajustadas"], "com ajuste", "com ajustes") if p["ajustadas"] else "",
+                                 f"{p['permanente']} pelo aceite permanente" if p["permanente"] else "") if t]
+            partes.append(_plural(p["aceitas"], "aceita", "aceitas") + (f" ({', '.join(extra)})" if extra else ""))
+        for chave, um, varios in (("recusadas", "recusada", "recusadas"), ("expiradas", "expirada", "expiradas"),
+                                  ("pendentes", "esperando você", "esperando você")):
+            if p[chave]:
+                partes.append(_plural(p[chave], um, varios))
+        juntas = ", ".join(partes[:-1]) + (" e " if len(partes) > 1 else "") + partes[-1] if partes else ""
+        inicio = f"O Toqqi tomou {_plural(p['total'], 'decisão', 'decisões')}"
+        frases.append(inicio + (f": {juntas}." if juntas else "."))
+    r = p["resultados"]
+    if r["medidas"]:
+        if r["sem_compras"]:
+            frase = (f"{_plural(r['medidas'], 'decisão fechou', 'decisões fecharam')} o resultado nos últimos 90 dias, "
+                     "sem notas fiscais do ERP para medir as compras.")
+        else:
+            frase = f"Nos últimos 90 dias, {r['voltaram']} de {r['medidas']} clientes voltaram a comprar"
+            frase += f" ({_reais(r['valor_recuperado'])}/mês recuperados)." if r["valor_recuperado"] else "."
+        if r["melhoraram"]:
+            frase += f" {_plural(r['melhoraram'], 'cliente deu', 'clientes deram')} uma nota melhor depois."
+        frases.append(frase)
+    if r["em_aberto"]:
+        frases.append(f"{_plural(r['em_aberto'], 'decisão ainda está', 'decisões ainda estão')} em medição "
+                      "(o Toqqi acompanha as compras por 60 dias).")
+    return frases
+
+
+def linha_item(x: dict) -> str:
+    return f"{x['quem']} · {x['canal']} em {x['data']:%d/%m} · {x['resultado']}"
 
 
 # ---- aceite permanente (tarefa) -------------------------------------------------------------------------------------
@@ -495,7 +613,8 @@ def _linha_email(x) -> str:
 def avisar_conta(conta_id: int, agora: datetime) -> int:
     """O e-mail "Para você decidir" de uma conta, se há decisões novas e o último saiu há 3 h ou mais. Devolve quantos
     e-mails saíram."""
-    from toqqi.modulos.relatorios.emails import destinatarios
+    from toqqi.modulos.decisoes import link
+    from toqqi.modulos.relatorios.emails import destinatarios_com_id
 
     with em_conta(conta_id) as s:
         conta = s.get(Conta, conta_id)
@@ -513,7 +632,7 @@ def avisar_conta(conta_id: int, agora: datetime) -> int:
                           .where(*_pendentes(agora))
                           .order_by(Decisao.valor_em_jogo.desc().nulls_last(), Decisao.expira_em, Decisao.id)
                           .limit(MAX_LISTA_EMAIL)).all()
-        para = destinatarios(s, "recebe_decisoes", PERMISSAO)
+        para = destinatarios_com_id(s, "recebe_decisoes", PERMISSAO)
         s.execute(update(Decisao).where(Decisao.id.in_(novas)).values(avisada_em=agora))
         cfg.avisado_em = agora
         conta_nome = conta.nome
@@ -521,14 +640,15 @@ def avisar_conta(conta_id: int, agora: datetime) -> int:
         return 0
     assunto = ("1 decisão para você" if n == 1 else f"{n} decisões para você") + (
         f" ({_reais(valor)}/mês em jogo)" if valor else "")
-    paragrafos = [("O Toqqi tomou uma decisão e espera o seu aceite." if n == 1 else
-                   f"O Toqqi tomou {n} decisões e espera o seu aceite.") + " Nada sai sem você.",
-                  *[Link(_linha_email(x), _url(f"/decisoes?abrir={x.id}")) for x in lista]]
-    if n > len(lista):
-        paragrafos.append(f"E mais {n - len(lista)} na tela de decisões.")
-    rodape = (f"Você recebe este e-mail porque aceita as decisões do Toqqi na {conta_nome}. Para parar, desligue em "
-              "Minha conta.", "Minha conta", _url("/minha-conta"))
-    for destino in para:
+    abertura = (("O Toqqi tomou uma decisão e espera o seu aceite." if n == 1 else
+                 f"O Toqqi tomou {n} decisões e espera o seu aceite.") + " Nada sai sem você. Toque numa decisão para "
+                "ver a mensagem e aceitar, sem precisar entrar.")
+    rodape = (f"Você recebe este e-mail porque aceita as decisões do Toqqi na {conta_nome}. Os links são só seus: não "
+              "encaminhe este e-mail. Para parar, desligue em Minha conta.", "Minha conta", _url("/minha-conta"))
+    for usuario_id, destino in para:
+        paragrafos = [abertura, *[Link(_linha_email(x), link.url(conta_id, x.id, usuario_id)) for x in lista]]
+        if n > len(lista):
+            paragrafos.append(f"E mais {n - len(lista)} na tela de decisões.")
         email.enviar(destino, assunto, paragrafos, ("Decidir no Toqqi", _url("/decisoes")), rodape,
                      conta_id=conta_id, tipo="decisao")
     return len(para)

@@ -9,7 +9,9 @@ Aceita (caso a caso, pela tela, ou pelo aceite permanente, pela tarefa), a decis
   tiver) a mensagem pronta com o botão que abre a conversa no WhatsApp dele (wa.me), e a tela mostra o mesmo link para
   quem aceitou. A decisão fica 'executada' na hora.
 - **Ligação:** o responsável recebe o roteiro e o telefone; 'executada' na hora.
-Em todos, a ação do detrator passa de "a fazer" para "em andamento" (o contato começou).
+Em todos, a ação do detrator passa de "a fazer" para "em andamento" (o contato começou). No retorno do plano
+concluído (`retorno_concluido`), o plano fica com o retorno registrado (o texto e a hora, como o "Avisar o cliente" da
+tela do plano): no e-mail, quando o envio entra na fila (e volta atrás se o envio falhar); no WhatsApp, na hora.
 
 Limites duros, conferidos de novo na hora de executar: contato que saiu da lista não recebe mensagem (e-mail nem
 WhatsApp); no máximo 1 mensagem do Toqqi por contato a cada 14 dias; e-mail só com o provedor configurado.
@@ -33,7 +35,7 @@ from toqqi.core.db import em_conta, modo_sistema
 from toqqi.core.ia import cortar
 from toqqi.modelos import Acao, Contato, Decisao, Empresa, NotaFiscal, Responsavel, Resposta
 from toqqi.modulos.decisoes import configuracao
-from toqqi.modulos.decisoes.geracao import contato_recente
+from toqqi.modulos.decisoes.geracao import CONCLUIDO, contato_recente
 from toqqi.modulos.decisoes.regras import JANELA_NOTA_DEPOIS, JANELA_RESULTADO, celular
 from toqqi.modulos.envios.configuracao import na_janela, provedor_ok
 from toqqi.modulos.envios.configuracao import obter as obter_envios
@@ -50,6 +52,7 @@ MSG_SEM_CELULAR = "O contato não tem celular para o WhatsApp."
 MSG_SEM_TELEFONE = "O contato não tem telefone."
 MSG_PROVEDOR = "O envio de e-mails não está configurado."
 MSG_SEM_CONTATO = "O contato foi excluído."
+MSG_JA_AVISADO = "O cliente já foi avisado sobre este plano de ação."
 
 
 @dataclass
@@ -125,6 +128,22 @@ def _andamento(s: Session, d: Decisao, agora: datetime) -> None:
         a.atualizada_em = agora
 
 
+def _efeito_na_acao(s: Session, d: Decisao, agora: datetime) -> None:
+    """Detrator: o plano começa. Plano concluído: o retorno fica registrado no plano."""
+    if d.tipo != CONCLUIDO:
+        _andamento(s, d, agora)
+        return
+    a = s.get(Acao, d.acao_id, with_for_update=True) if d.acao_id else None
+    if a is not None and a.retorno_em is None:
+        a.retorno_texto, a.retorno_em = d.texto, agora
+
+
+def _ja_avisado(s: Session, d: Decisao) -> bool:
+    if d.tipo != CONCLUIDO or d.acao_id is None:
+        return False
+    return s.scalar(select(Acao.retorno_em).where(Acao.id == d.acao_id)) is not None
+
+
 def _telefone_br(telefone: str | None) -> str:
     d = "".join(ch for ch in telefone or "" if ch.isdigit())
     if d.startswith("55") and len(d) in (12, 13):
@@ -169,10 +188,13 @@ def executar(s: Session, d: Decisao, agora: datetime, quem_aceitou_email: str | 
     contato = s.get(Contato, d.contato_id) if d.contato_id else None
     if contato is None:
         return _falhar(d, MSG_SEM_CONTATO)
+    if _ja_avisado(s, d):
+        return _falhar(d, MSG_JA_AVISADO)
     if d.canal in ("whatsapp", "email"):
         if not contato.recebe_pesquisas or esta_descadastrado(s, contato.email, contato.telefone):
             return _falhar(d, MSG_SAIU)
-        if contato_recente(s, contato.id, agora, exceto=d.id):
+        if contato_recente(s, contato.id, agora, exceto=d.id,
+                           acao_id=d.acao_id if d.tipo == CONCLUIDO else None):
             return _falhar(d, MSG_RECENTE)
     if d.canal == "email":
         if not contato.email:
@@ -188,7 +210,7 @@ def executar(s: Session, d: Decisao, agora: datetime, quem_aceitou_email: str | 
         d.executar_em = None
         e = novo_envio(s, contato, "decisao", "automatico" if d.aceite == "permanente" else "manual",
                        decisao_id=d.id, usuario_id=d.decidida_por)
-        _andamento(s, d, agora)
+        _efeito_na_acao(s, d, agora)
         d.atualizada_em = agora
         return Execucao([(e.conta_id, e.id)], [])
     if d.canal == "whatsapp" and celular(contato.telefone) is None:
@@ -197,7 +219,7 @@ def executar(s: Session, d: Decisao, agora: datetime, quem_aceitou_email: str | 
         return _falhar(d, MSG_SEM_TELEFONE)
     aviso = _aviso(s, d, contato, quem_aceitou_email)
     concluir(d, agora)
-    _andamento(s, d, agora)
+    _efeito_na_acao(s, d, agora)
     return Execucao([], [aviso] if aviso else [])
 
 
@@ -209,6 +231,10 @@ def envio_terminou(s: Session, decisao_id: int, erro: str | None) -> None:
     if erro:
         d.situacao, d.erro = "falhou", erro[:500]
         d.atualizada_em = relogio.agora()
+        if d.tipo == CONCLUIDO and d.acao_id is not None:  # o retorno não saiu: o plano volta a poder avisar
+            a = s.get(Acao, d.acao_id, with_for_update=True)
+            if a is not None and a.retorno_texto == d.texto:
+                a.retorno_texto, a.retorno_em = None, None
     else:
         concluir(d, relogio.agora())
 

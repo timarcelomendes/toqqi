@@ -15,6 +15,7 @@ import CartaoDecisao from '@/modulos/decisoes/CartaoDecisao.vue'
 import DecisoesView from '@/modulos/decisoes/DecisoesView.vue'
 import ParaVoceDecidir from '@/modulos/inicio/ParaVoceDecidir.vue'
 import ConfigDecisoesView from '@/modulos/configuracoes/ConfigDecisoesView.vue'
+import DecidirView from '@/modulos/decisoes/DecidirView.vue'
 import { apiFalsa, erro422 } from './apiFalsa'
 
 /** O texto sem o espaço que não quebra (o R$ do Intl). */
@@ -99,6 +100,7 @@ async function montar(componente: Component, caminho = '/'): Promise<VueWrapper>
     routes: [
       { path: '/decisoes', component: DecisoesView },
       { path: '/configuracoes/decisoes', component: ConfigDecisoesView },
+      { path: '/decidir/:token', component: DecidirView },
       { path: '/:qualquer(.*)*', component: componente },
     ],
   })
@@ -361,5 +363,39 @@ describe('configuração', () => {
     await flushPromises()
     expect(w.text()).toContain('Use um número de 1 a 200.')
     expect(chamadas.some((c) => c.metodo === 'PUT')).toBe(false)
+  })
+})
+
+describe('0037: retorno do plano concluído e aceitar pelo e-mail', () => {
+  it('ao aceitar o retorno: o plano fica com o cliente avisado', () => {
+    expect(aoAceitar({ ...decisao({ tipo: 'retorno_concluido', canal: 'email' }) })).toBe(
+      'O Toqqi manda o e-mail para Paula no horário de envios da conta, e o plano de ação fica com o cliente avisado.',
+    )
+  })
+
+  it('o link mostra a decisão e só aceita no botão (sem login)', async () => {
+    const { chamadas } = apiFalsa({
+      'GET /publico/decisoes/:token': () => ({ conta: 'Alfa', usuario: 'Ana', decisao: decisao() }),
+      'POST /publico/decisoes/:token/aceitar': () => ({ conta: 'Alfa', usuario: 'Ana', decisao: EXECUTADA() }),
+    })
+    const w = await montar(DecidirView, '/decidir/abc.def')
+    expect(w.text()).toContain('Ana, o Toqqi decidiu na Alfa:')
+    expect(w.get('[data-titulo]').text()).toBe('Rita manda hoje uma mensagem no WhatsApp para Paula Lima (Atacado Norte)')
+    expect(w.get('[data-texto]').text()).toContain('Olá, Paula!')
+    expect(chamadas.filter((c) => c.metodo === 'POST')).toHaveLength(0)
+    expect(chamadas[0]?.caminho).toBe('/publico/decisoes/abc.def')
+    await w.get('[data-aceitar]').trigger('click')
+    await flushPromises()
+    expect(chamadas.find((c) => c.metodo === 'POST')?.caminho).toBe('/publico/decisoes/abc.def/aceitar')
+    expect(w.get('[data-situacao-texto]').text()).toBe('Pronto. Rita recebeu a mensagem pronta para mandar do WhatsApp.')
+    expect(w.find('[data-abrir-whatsapp]').exists()).toBe(true)
+    expect(w.find('[data-aceitar]').exists()).toBe(false)
+  })
+
+  it('link inválido: explica e leva a entrar', async () => {
+    apiFalsa({})
+    const w = await montar(DecidirView, '/decidir/xyz')
+    expect(w.get('h1').text()).toBe('Link sem validade')
+    expect(w.get('[data-erro-link]').text()).toBe('Não encontrado.')
   })
 })

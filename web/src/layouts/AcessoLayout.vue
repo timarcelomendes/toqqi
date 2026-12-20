@@ -6,7 +6,7 @@ import Marca from '@/components/app/Marca.vue'
 
 const rota = useRoute()
 const largo = computed(() => rota.name === 'termos' || rota.name === 'privacidade')
-const medio = computed(() => rota.name === 'aceite')
+const medio = computed(() => rota.name === 'aceite' || rota.name === 'decidir')
 </script>
 
 <template>

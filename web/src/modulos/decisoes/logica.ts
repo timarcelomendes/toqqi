@@ -42,12 +42,12 @@ export function primeiroNome(nome: string | null | undefined): string {
 }
 
 /** O que acontece ao aceitar, numa frase (o cartão mostra antes dos botões). */
-export function aoAceitar(d: Pick<Decisao, 'canal' | 'responsavel' | 'contato'>): string {
+export function aoAceitar(d: Pick<Decisao, 'canal' | 'responsavel' | 'contato'> & { tipo?: Decisao['tipo'] }): string {
   const resp = d.responsavel
   const nome = resp ? primeiroNome(resp.nome) : ''
   const avisado = !!resp && (resp.tem_email || resp.tem_teams)
   const contato = d.contato ? primeiroNome(d.contato.nome) : 'o cliente'
-  const acao = 'e o plano de ação começa.'
+  const acao = d.tipo === 'retorno_concluido' ? 'e o plano de ação fica com o cliente avisado.' : 'e o plano de ação começa.'
   if (d.canal === 'email') return `O Toqqi manda o e-mail para ${contato} no horário de envios da conta, ${acao}`
   if (d.canal === 'whatsapp') {
     if (avisado) return `${nome} recebe a mensagem pronta e manda do próprio WhatsApp, ${acao}`

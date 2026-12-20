@@ -8,7 +8,7 @@ export type CanalDecisao = 'whatsapp' | 'email' | 'ligacao'
 export type SituacaoDecisao = 'pendente' | 'aceita' | 'recusada' | 'expirada' | 'executada' | 'falhou'
 export type MotivoRecusa = 'ja_resolvido' | 'eu_mesmo' | 'nao_prioridade' | 'texto' | 'cliente_sensivel' | 'outro'
 export type NivelDecisao = 'desligado' | 'caso_a_caso' | 'permanente'
-export type TipoDecisao = 'retorno_detrator' | (string & {})
+export type TipoDecisao = 'retorno_detrator' | 'retorno_concluido' | (string & {})
 
 export interface ResultadoDecisao {
   voltou: boolean
@@ -163,7 +163,20 @@ export interface BoletimDecisoes extends ContagensBoletim {
   motivos_rotulos: Record<MotivoRecusa, string>
 }
 
+/** 0037: a decisão do link do e-mail "Para você decidir" (sem login). */
+export interface DecisaoPeloLink {
+  conta: string
+  /** Primeiro nome de quem recebeu o e-mail. */
+  usuario: string
+  decisao: Decisao
+}
+
+const publico = { autenticar: false, semTratamentoGlobal: true } as const
+const seg = (v: string) => encodeURIComponent(v)
+
 export const decisoesApi = {
+  abrirLink: (token: string) => api.get<DecisaoPeloLink>(`/publico/decisoes/${seg(token)}`, publico),
+  aceitarLink: (token: string) => api.post<DecisaoPeloLink>(`/publico/decisoes/${seg(token)}/aceitar`, {}, publico),
   listar: (aba: 'pendentes' | 'tomadas', pagina = 1, porPagina = 50) =>
     api.get<ListaDecisoes>('/decisoes', { query: { aba, pagina, por_pagina: porPagina } }),
   resumo: () => api.get<ResumoInicioDecisoes>('/decisoes/resumo'),

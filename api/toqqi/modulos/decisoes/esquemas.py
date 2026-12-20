@@ -8,7 +8,7 @@ from toqqi.core.validacao import TextoAte
 
 Canal = Literal["whatsapp", "email", "ligacao"]
 Motivo = Literal["ja_resolvido", "eu_mesmo", "nao_prioridade", "texto", "cliente_sensivel", "outro"]
-Tipo = Literal["retorno_detrator"]
+Tipo = Literal["retorno_detrator", "retorno_concluido"]
 NivelIn = Literal["desligado", "caso_a_caso", "permanente"]
 
 

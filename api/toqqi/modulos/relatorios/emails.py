@@ -73,6 +73,10 @@ def rodape(conta_nome: str) -> tuple[str, str, str]:
 
 
 def destinatarios(s: Session, preferencia: str, permissao: str = "painel.ver") -> list[str]:
+    return [email_ for _, email_ in destinatarios_com_id(s, preferencia, permissao)]
+
+
+def destinatarios_com_id(s: Session, preferencia: str, permissao: str = "painel.ver") -> list[tuple[int, str]]:
     """E-mails de quem recebe: ativo, e-mail confirmado, a permissão (`painel.ver`; 0036: `decisoes.aceitar` no
     e-mail "Para você decidir"; admin sempre) e a preferência ligada.
     Quem retirou o aceite dos termos (e não aceitou de novo) não recebe (docs/api-aceite-lgpd.md §5). Quem ainda não
@@ -84,9 +88,9 @@ def destinatarios(s: Session, preferencia: str, permissao: str = "painel.ver") -
                                              AceiteTermos.revogado_em.is_(None)).exists()
     retirou = select(AceiteTermos.id).where(AceiteTermos.usuario_id == Usuario.id,
                                             AceiteTermos.revogado_em.is_not(None)).exists()
-    return list(s.scalars(select(Usuario.email).where(
+    return [(i, e) for i, e in s.execute(select(Usuario.id, Usuario.email).where(
         Usuario.situacao == "ativo", Usuario.email_confirmado.is_(True), getattr(Usuario, preferencia).is_(True),
-        or_(Usuario.perfil == "admin", pode_ver), or_(em_vigor, ~retirou)).order_by(Usuario.id)))
+        or_(Usuario.perfil == "admin", pode_ver), or_(em_vigor, ~retirou)).order_by(Usuario.id)).all()]
 
 
 def _contas_em_dia() -> list[int]:
@@ -280,6 +284,15 @@ def _conteudo_resumo(s: Session, conta_id: int, semana: date) -> tuple[str, list
             partes = [_quem(a.empresa, a.contato), f"nota {a.nota}" if a.nota is not None else None,
                       a.responsavel or "sem responsável", _prazo_texto(a.prazo, hoje)]
             paragrafos.append(Link(" · ".join(p for p in partes if p), _url(f"/planos-de-acao/{a.id}")))
+    # 2b. o que o Toqqi decidiu e o que deu (0037)
+    from toqqi.modulos.decisoes import servico as decisoes  # import tardio: decisoes importa relatorios.emails
+
+    prest = decisoes.prestacao(s, semana, fim)
+    if prest is not None:
+        paragrafos.append(Titulo("O que o Toqqi decidiu e o que deu"))
+        paragrafos += decisoes.frases_prestacao(prest)
+        for x in prest["itens"]:
+            paragrafos.append(Link(decisoes.linha_item(x), _url(f"/decisoes?abrir={x['id']}")))
     # 3. temas em alta
     paragrafos.append(Titulo("Temas em alta"))
     contagem = picos_mod.contar(s, conta_id, fim)

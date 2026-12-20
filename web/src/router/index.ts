@@ -37,6 +37,8 @@ const rotas: RouteRecordRaw[] = [
       { path: 'confirmar-email', name: 'confirmar-email', component: () => import('@/modulos/acesso/ConfirmarEmailView.vue'), meta: { titulo: 'Confirmar e-mail' } },
       { path: 'esqueci-senha', name: 'esqueci-senha', component: () => import('@/modulos/acesso/EsqueciSenhaView.vue'), meta: { titulo: 'Esqueci a senha', visitante: true } },
       { path: 'redefinir-senha', name: 'redefinir-senha', component: () => import('@/modulos/acesso/RedefinirSenhaView.vue'), meta: { titulo: 'Nova senha' } },
+      // 0037: aceitar uma decisão do Toqqi pelo link do e-mail, sem entrar (logado ou não)
+      { path: 'decidir/:token', name: 'decidir', component: () => import('@/modulos/decisoes/DecidirView.vue'), meta: { titulo: 'Decisão do Toqqi' } },
       { path: 'pedir-acesso', name: 'pedir-acesso', component: () => import('@/modulos/acesso/PedirAcessoView.vue'), meta: { titulo: 'Pedir acesso', visitante: true } },
       { path: 'termos', name: 'termos', component: () => import('@/modulos/geral/DocumentoLegalView.vue'), props: { tipo: 'termos' }, meta: { titulo: 'Termos de uso', ancoras: true } },
       // Aceite dos termos e da política (docs/api-aceite-lgpd.md §3): bloqueia o app até aceitar; fora do AppLayout.

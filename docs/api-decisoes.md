@@ -11,7 +11,7 @@ em jogo (`valor_em_jogo`, o valor mensal da empresa), o canal e a mensagem (`can
 que o Toqqi pesou, até quando vale (`expira_em`) e, depois, quem decidiu, como e o resultado.
 
 - Camadas: `cliente` (todo dia), `semana`, `gestao` (as duas últimas ficam para as próximas entregas).
-- Tipos: `retorno_detrator` (por enquanto o único).
+- Tipos: `retorno_detrator` e, desde a 0037, `retorno_concluido` (§10).
 - Situações: `pendente` → `aceita` (o e-mail ainda vai sair) → `executada`; ou `recusada`, `expirada`, `falhou` (com
   `erro`). Na lista, uma pendente que passou do prazo já aparece como `expirada` (a tarefa grava depois).
 - `aceite`: `caso_a_caso` (alguém aceitou na tela) ou `permanente` (a tarefa aceitou pelo aceite permanente).
@@ -106,3 +106,50 @@ está perdida; o valor recuperado é o valor em jogo.
 
 Depois da `ia`: {expiradas, criadas, textos: {prontas, falharam, limite}, permanentes, agendadas, resultados, emails}.
 Cada passo roda no seu try/except (o que falha vai para Plataforma › Erros como `decisoes.<passo>`).
+
+## 10. Contar ao cliente o que foi feito (`retorno_concluido`, 0037)
+
+O "você falou, nós fizemos" escrito pelo Toqqi. A tarefa olha os planos de ação concluídos nos últimos 3 dias que
+nasceram de uma resposta, com contato, com resolução e sem o retorno enviado (`acoes.retorno_em` vazio); cada um ganha
+uma decisão (uma por plano).
+
+- Canal: e-mail pela plataforma (contato com e-mail e provedor configurado); senão WhatsApp pronto do responsável
+  (celular). Sem os dois, ou com o contato fora da lista, não há decisão. Não há ligação neste tipo.
+- Mensagem: o modelo parte do comentário do cliente e da resolução do plano; com a IA da conta, ela reescreve a partir
+  de `o_que_foi_feito` (a resolução, até 600 caracteres), sem nomes, com as mesmas marcas e regras da §4.
+- O intervalo de 14 dias entre mensagens do Toqqi (§5) não conta as mensagens do mesmo plano (o primeiro contato com o
+  detrator).
+- Ao executar, o plano fica com `retorno_texto` e `retorno_em` (como o "Avisar o cliente" da tela do plano): no
+  e-mail, quando o envio entra na fila (volta atrás se o envio falhar); no WhatsApp, na hora. Se o plano já tem o
+  retorno, a execução falha com "O cliente já foi avisado sobre este plano de ação."
+- Quem avisa o cliente pela tela do plano (`POST /acoes/{id}/retorno`) encerra a decisão pendente desse plano
+  (`recusada`, motivo `eu_mesmo`, "Avisado pela tela do plano.").
+- Vale por 5 dias. O resultado é medido como na §6; no Boletim, o valor recuperado conta uma vez por empresa.
+
+## 11. Aceitar pelo e-mail, sem entrar (0037)
+
+Cada decisão do e-mail "Para você decidir" leva um link só daquela pessoa: `{FRONTEND_URL}/decidir/{token}`. O token
+leva conta, decisão e usuário, assinados com HMAC(JWT_SECRET) ("decisao-aceite|…"); não expira sozinho, mas a cada uso
+o Toqqi confere de novo: a pessoa ativa, a conta liberada, a permissão (`decisoes.aceitar` ou a delegação) e a decisão
+pendente e no prazo.
+
+- `GET /publico/decisoes/{token}` → {conta, usuario (primeiro nome), decisao (o mesmo item da §8)}. Só mostra.
+- `POST /publico/decisoes/{token}/aceitar` → o mesmo, depois de aceitar como o Toqqi decidiu (corpo vazio). A
+  auditoria grava `origem: "email"`. Ajustar e recusar ficam na tela, com login.
+- Link inválido, pessoa inativa, sem permissão ou conta parada: 404 `link_invalido` ("Este link não vale mais…"), sem
+  dizer qual. Decisão já decidida ou expirada: os 409 da §5.
+- Limite por IP: o das páginas públicas (30/minuto). Abrir o link não aceita nada: o leitor de links do provedor de
+  e-mail não decide por ninguém.
+
+## 12. Prestação de contas no resumo semanal e no relatório mensal (0037)
+
+Seção "O que o Toqqi decidiu e o que deu" (`servico.prestacao` e `frases_prestacao`, o mesmo texto nos dois):
+
+- as decisões criadas no período: quantas, aceitas (com ajustes, pelo aceite permanente), recusadas, expiradas e
+  esperando;
+- o resultado das executadas nos 90 dias até o fim do período: quantas fecharam, quantos clientes voltaram a comprar
+  e o valor mensal recuperado (uma vez por empresa), quantos deram nota melhor depois e quantas ainda estão em medição;
+- as últimas 5 decididas (aceitas, executadas ou que falharam) no período: cliente, canal, data e resultado. No
+  e-mail, cada uma leva à decisão no Toqqi; no PDF, uma tabela.
+
+A seção só aparece quando há o que contar.

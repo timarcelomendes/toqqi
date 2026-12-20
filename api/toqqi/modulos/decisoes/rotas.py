@@ -1,14 +1,16 @@
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 
 from toqqi.core.deps import Contexto, requer
 from toqqi.core.filtros import DataFiltro
 from toqqi.core.paginacao import Pagina, pagina
-from toqqi.modulos.decisoes import execucao, servico
+from toqqi.core.rate_limit import LIMITE_PUBLICO_ABRIR, limiter
+from toqqi.modulos.decisoes import execucao, link, servico
 from toqqi.modulos.decisoes.esquemas import AceitarIn, ConfigDecisoesIn, RecusarIn, RegraIn
 
 router = APIRouter(prefix="/decisoes", tags=["decisoes"])
+router_publico = APIRouter(prefix="/publico/decisoes", tags=["publico"])
 LOGADO = requer()
 GESTOR = requer("decisoes.aceitar")
 
@@ -71,3 +73,21 @@ def aceitar(decisao_id: int, tarefas: BackgroundTasks, dados: AceitarIn | None =
 @router.post("/{decisao_id}/recusar")
 def recusar(decisao_id: int, dados: RecusarIn, ctx: Contexto = Depends(LOGADO)):
     return servico.recusar(ctx, decisao_id, dados)
+
+
+# ---- aceitar pelo e-mail, sem entrar (0037) ----------------------------------------------------------------------
+
+@router_publico.get("/{token}")
+@limiter.limit(LIMITE_PUBLICO_ABRIR)
+def abrir_pelo_link(request: Request, token: str):
+    """A decisão do link do e-mail "Para você decidir" (só mostra; aceitar é o POST)."""
+    return link.abrir(token)
+
+
+@router_publico.post("/{token}/aceitar")
+@limiter.limit(LIMITE_PUBLICO_ABRIR)
+def aceitar_pelo_link(request: Request, token: str, tarefas: BackgroundTasks):
+    """Aceita como o Toqqi decidiu, em nome da pessoa do link; a mensagem sai depois da resposta."""
+    resultado, saida = link.aceitar(token)
+    tarefas.add_task(execucao.despachar, saida)
+    return resultado

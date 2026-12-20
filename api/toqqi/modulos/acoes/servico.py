@@ -1,7 +1,7 @@
 """Planos de ação: quadro A fazer → Em andamento → Concluído, lista, criação, edição (mover e concluir),
 exclusão e configuração dos prazos das ações automáticas. Etapa 5d: a ação manual criada a partir de uma resposta pode
 ficar com os passos da IA pendentes (`acoes.passos`); editar ou mover a ação não mexe nos passos."""
-from sqlalchemy import String, and_, case, cast, func, or_, select
+from sqlalchemy import String, and_, case, cast, func, or_, select, update
 from sqlalchemy.orm import Session, aliased
 
 from toqqi.core import relogio
@@ -268,6 +268,18 @@ def salvar_config(ctx: Contexto, dados) -> dict:
 
 # ---- melhoria 4: retorno ao cliente ("você falou, nós fizemos") ------------------------------------
 
+def _encerrar_decisao_retorno(s, ctx: Contexto, acao_id: int) -> None:
+    """Quem avisou o cliente pela tela do plano encerra a decisão do Toqqi de contar o que foi feito (se pendente)."""
+    from toqqi.modelos import Decisao
+
+    agora = relogio.agora()
+    s.execute(update(Decisao).where(Decisao.acao_id == acao_id, Decisao.tipo == "retorno_concluido",
+                                    Decisao.situacao == "pendente")
+              .values(situacao="recusada", motivo_recusa="eu_mesmo", motivo_detalhe="Avisado pela tela do plano.",
+                      decidida_por=ctx.usuario_id, decidida_por_nome=ctx.usuario.get("nome"), decidida_em=agora,
+                      ia_situacao=None, atualizada_em=agora))
+
+
 def enviar_retorno(ctx: Contexto, acao_id: int, texto: str) -> tuple[dict, list]:
     """Manda ao contato da ação concluída o texto escrito por quem tratou (uma vez por ação). Devolve a ação e os
     envios a processar depois do commit."""
@@ -291,6 +303,7 @@ def enviar_retorno(ctx: Contexto, acao_id: int, texto: str) -> tuple[dict, list]
             raise AppError(409, "descadastrado", "O contato saiu da lista e não recebe e-mails da sua empresa.")
         a.retorno_texto, a.retorno_em = texto, relogio.agora()
         e = novo_envio(s, contato, "retorno", "manual", acao_id=a.id, usuario_id=ctx.usuario_id)
+        _encerrar_decisao_retorno(s, ctx, a.id)
         registrar(s, "envio_retorno", "info", {"acao": a.id, "contato": contato.id}, usuario_id=ctx.usuario_id)
         s.flush()
         return _uma(s, a.id), [(e.conta_id, e.id)]

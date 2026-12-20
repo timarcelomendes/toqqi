@@ -14,6 +14,12 @@ TIPOS: dict[str, dict] = {
         "descricao": "Quando chega uma nota baixa (NPS de 0 a 6 ou CSAT 1 e 2), o Toqqi decide quem fala com o "
                      "cliente, por onde e com que mensagem.",
     },
+    "retorno_concluido": {
+        "camada": "cliente",
+        "rotulo": "Contar ao cliente o que foi feito",
+        "descricao": "Quando um plano de ação que nasceu de uma resposta é concluído, o Toqqi escreve o retorno "
+                     "(\"você falou, nós fizemos\") e decide por onde mandar.",
+    },
 }
 CAMADAS = {"cliente": "Cliente", "semana": "Semana", "gestao": "Gestão"}
 
@@ -36,7 +42,8 @@ MOTIVOS = {
 
 CANAIS = {"whatsapp": "WhatsApp do responsável", "email": "E-mail", "ligacao": "Ligação"}
 
-VALIDADE = {"retorno_detrator": timedelta(days=2)}  # depois disso a decisão expira
+# depois disso a decisão expira
+VALIDADE = {"retorno_detrator": timedelta(days=2), "retorno_concluido": timedelta(days=5)}
 JANELA_CANDIDATAS = timedelta(days=3)  # só ações criadas nos últimos 3 dias viram decisão (nada do histórico)
 INTERVALO_CONTATO = timedelta(days=14)  # no máximo 1 mensagem do Toqqi por contato a cada 14 dias
 JANELA_RESULTADO = timedelta(days=60)  # o resultado fecha em 60 dias (voltou a comprar ou não)

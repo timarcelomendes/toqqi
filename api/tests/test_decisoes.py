@@ -2,6 +2,7 @@
 canal escolhido, a mensagem pela IA (sem nomes), aceitar como veio ou ajustando, recusar com motivo e Regra da casa,
 expirar, os limites duros, quem vê e quem aceita (delegação), o aceite permanente, a janela de envios, o resultado
 em reais, o Boletim e o e-mail "Para você decidir"."""
+import re
 from datetime import timedelta
 from urllib.parse import unquote
 
@@ -370,7 +371,7 @@ def test_email_para_voce_decidir(client, cliente, monkeypatch):
     assert r["emails"] == 1
     m, = emails_para("ana@alfa.com.br")
     assert m.assunto == "1 decisão para você (R$ 6.500/mês em jogo)"
-    assert "Rita manda hoje uma mensagem no WhatsApp para Paula Lima" in m.texto and "/decisoes?abrir=" in m.texto
+    assert "Rita manda hoje uma mensagem no WhatsApp para Paula Lima" in m.texto and "/decidir/" in m.texto
     assert "Nada sai sem você." in m.texto
     # outra decisão logo depois: espera 3 h
     outro = criar_contato(client, h, nome="Bruno Dias", telefone="11977776666", empresa_id=cliente["empresa"]["id"])
@@ -391,3 +392,164 @@ def test_link_do_whatsapp_tem_a_mensagem_inteira(client, cliente):
     d = detrator(client, cliente)
     x = client.post(f"{API}/decisoes/{d['id']}/aceitar", headers=cliente["h"]).json()
     assert unquote(x["link_whatsapp"].split("?text=", 1)[1]) == x["texto"]
+
+
+# ---- 0037: contar ao cliente o que foi feito, aceitar pelo e-mail, prestação de contas --------------------------------
+
+def concluir(client, h, acao_id: int, resolucao: str = "Trocamos a transportadora da sua região e o pedido chega "
+             "em 2 dias") -> None:
+    r = client.patch(f"{API}/acoes/{acao_id}", headers=h, json={"situacao": "concluida", "resolucao": resolucao})
+    assert r.status_code == 200, r.text
+
+
+def test_plano_concluido_vira_retorno_por_email(client, cliente):
+    h = cliente["h"]
+    d = detrator(client, cliente)
+    client.post(f"{API}/decisoes/{d['id']}/aceitar", headers=h)  # WhatsApp hoje: o retorno do mesmo plano não espera
+    concluir(client, h, d["acao_id"])
+    assert rodar()["criadas"] == 1
+    r, = lista(client, h)["itens"]
+    assert (r["tipo"], r["canal"], r["tipo_rotulo"]) == ("retorno_concluido", "email",
+                                                         "Contar ao cliente o que foi feito")
+    assert r["titulo"] == "Contar por e-mail a Paula Lima (Atacado Norte) o que foi feito"
+    assert r["porque"].startswith('Plano de ação concluído em ') and "Trocamos a transportadora" in r["porque"]
+    assert [c["valor"] for c in r["canais"]] == ["whatsapp", "email"]  # sem ligação
+    assert r["texto_origem"] == "ia" and "Fizemos isto: Trocamos a transportadora" in r["texto"]
+    assert r["texto"].startswith("Olá, Paula!") and "{" not in r["texto"]
+    enviado = ia_texto.memoria.corpos[-1]["input"][0]["content"]
+    assert '"o_que_foi_feito": "Trocamos a transportadora' in enviado and '"tipo": "retorno_concluido"' in enviado
+    assert "Paula" not in enviado and "Atacado Norte" not in enviado
+    caixa_memoria.clear()
+    client.post(f"{API}/decisoes/{r['id']}/aceitar", headers=h)
+    x = client.get(f"{API}/decisoes/{r['id']}", headers=h).json()
+    assert x["situacao"] == "executada"
+    m, = emails_para("paula@norte.com.br")
+    assert "Fizemos isto" in m.texto
+    acao = client.get(f"{API}/acoes/{d['acao_id']}", headers=h).json()
+    assert acao["situacao"] == "concluida" and acao["retorno_em"] and acao["retorno_texto"] == x["texto"]
+    assert rodar()["criadas"] == 0  # um retorno por plano
+
+
+def test_retorno_sem_ia_usa_o_modelo_e_whatsapp_sem_email(client, cliente, dono):
+    h = cliente["h"]
+    sql(dono, "update contas set ia_passos_acoes = false where id = :c", c=cliente["conta_id"])
+    so_celular = criar_contato(client, h, nome="Bruno Dias", telefone="11977776666",
+                               empresa_id=cliente["empresa"]["id"])
+    responder_convite(client, h, so_celular["id"], 3, comentario="Faltou produto")
+    rodar()
+    d = lista(client, h)["itens"][0]
+    client.post(f"{API}/decisoes/{d['id']}/recusar", headers=h, json={"motivo": "eu_mesmo"})
+    concluir(client, h, d["acao_id"], "Repusemos o estoque do item.")
+    rodar()
+    r, = lista(client, h)["itens"]
+    assert (r["tipo"], r["canal"]) == ("retorno_concluido", "whatsapp")
+    assert r["titulo"] == "Rita conta no WhatsApp a Bruno Dias (Atacado Norte) o que foi feito"
+    assert r["texto"] == ("Olá, Bruno! Aqui é Rita, da Alfa Distribuidora. Sobre o que você contou na nossa pesquisa: "
+                          "Repusemos o estoque do item. Obrigado por nos ajudar a melhorar!")
+    x = client.post(f"{API}/decisoes/{r['id']}/aceitar", headers=h).json()
+    assert x["situacao"] == "executada" and x["link_whatsapp"].startswith("https://wa.me/5511977776666")
+    assert client.get(f"{API}/acoes/{d['acao_id']}", headers=h).json()["retorno_em"]
+
+
+def test_avisar_pela_tela_do_plano_encerra_a_decisao(client, cliente):
+    h = cliente["h"]
+    d = detrator(client, cliente)
+    client.post(f"{API}/decisoes/{d['id']}/recusar", headers=h, json={"motivo": "eu_mesmo"})
+    concluir(client, h, d["acao_id"])
+    rodar()
+    r, = lista(client, h)["itens"]
+    resp = client.post(f"{API}/acoes/{d['acao_id']}/retorno", headers=h, json={"texto": "Olá! Resolvemos o atraso."})
+    assert resp.status_code == 200, resp.text
+    x = client.get(f"{API}/decisoes/{r['id']}", headers=h).json()
+    assert (x["situacao"], x["motivo_recusa"], x["decidida_por"]) == ("recusada", "eu_mesmo", "Pessoa")
+    assert lista(client, h)["resumo"]["pendentes"] == 0
+
+
+def _token(texto: str) -> str:
+    return re.search(r"/decidir/([A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+)", texto).group(1)
+
+
+def test_aceitar_pelo_link_do_email(client, cliente, dono):
+    h = cliente["h"]
+    responder_convite(client, h, cliente["contato"]["id"], 2, comentario="Atrasou")
+    caixa_memoria.clear()
+    rodar()
+    m, = emails_para("ana@alfa.com.br")
+    token = _token(m.texto)
+    # abrir só mostra
+    r = client.get(f"{API}/publico/decisoes/{token}")
+    assert r.status_code == 200, r.text
+    corpo = r.json()
+    assert (corpo["conta"], corpo["usuario"]) == ("Alfa Distribuidora", "Pessoa")
+    assert corpo["decisao"]["situacao"] == "pendente" and corpo["decisao"]["pode_aceitar"]
+    assert lista(client, h)["resumo"]["pendentes"] == 1
+    # assinatura mexida
+    falso = token[:-2] + ("AA" if not token.endswith("AA") else "BB")
+    assert client.get(f"{API}/publico/decisoes/{falso}").status_code == 404
+    assert client.post(f"{API}/publico/decisoes/{falso}/aceitar").status_code == 404
+    caixa_memoria.clear()
+    r = client.post(f"{API}/publico/decisoes/{token}/aceitar")
+    assert r.status_code == 200, r.text
+    x = r.json()["decisao"]
+    assert (x["situacao"], x["decidida_por"], x["aceite"]) == ("executada", "Pessoa", "caso_a_caso")
+    assert emails_para("rita@alfa.com.br")  # a Rita recebe a mensagem pronta para o WhatsApp
+    r = client.post(f"{API}/publico/decisoes/{token}/aceitar")
+    assert (r.status_code, r.json()["erro"]["codigo"]) == (409, "ja_decidida")
+    eventos = client.get(f"{API}/auditoria", headers=h, params={"grupo": "decisoes"}).json()["itens"]
+    assert eventos[0]["detalhe"]["origem"] == "email"
+    # quem foi bloqueado não usa mais o link
+    sql(dono, "update usuarios set situacao = 'bloqueado' where email = 'ana@alfa.com.br'")
+    assert client.get(f"{API}/publico/decisoes/{token}").status_code == 404
+
+
+def test_link_de_quem_perdeu_a_permissao(client, cliente, admin, dono):
+    h = cliente["h"]
+    g = membro(client, h, "gil@alfa.com.br", "gestor")
+    responder_convite(client, h, cliente["contato"]["id"], 2)
+    caixa_memoria.clear()
+    rodar()
+    m, = emails_para("gil@alfa.com.br")
+    token = _token(m.texto)
+    sql(dono, "delete from perfil_permissoes where conta_id = :c and perfil = 'gestor' and permissao = "
+              "'decisoes.aceitar'", c=cliente["conta_id"])
+    assert client.get(f"{API}/publico/decisoes/{token}").status_code == 404
+    assert client.post(f"{API}/publico/decisoes/{token}/aceitar").status_code == 404
+    assert g
+
+
+def test_prestacao_de_contas_no_resumo_semanal_e_no_mensal(client, cliente, dono, monkeypatch):
+    from toqqi.core.db import em_conta
+    from toqqi.modulos.decisoes import servico as decisoes
+    from toqqi.modulos.relatorios import emails as rel_emails
+    from toqqi.modulos.relatorios import mensal
+
+    h = cliente["h"]
+    d = detrator(client, cliente)
+    client.post(f"{API}/decisoes/{d['id']}/aceitar", headers=h)
+    outro = criar_contato(client, h, nome="Bruno Dias", email="bruno@norte.com.br",
+                          empresa_id=cliente["empresa"]["id"])
+    responder_convite(client, h, outro["id"], 1)
+    rodar()
+    segunda_ = lista(client, h)["itens"][0]
+    client.post(f"{API}/decisoes/{segunda_['id']}/recusar", headers=h, json={"motivo": "nao_prioridade"})
+    sql(dono, """insert into notas_fiscais (conta_id, provedor, chave, cliente_externo, empresa_id, valor, emitida_em)
+                 values (:c, 'bling', 'n1', 'bling:1', :e, 1200, :quando)""",
+        c=cliente["conta_id"], e=cliente["empresa"]["id"], quando=segunda(10, mais_dias=3))
+    fixar_relogio(monkeypatch, segunda(10, mais_dias=4))
+    rodar()
+    dia = segunda(10).date()
+    with em_conta(cliente["conta_id"]) as s:
+        p = decisoes.prestacao(s, dia, dia + timedelta(days=6))
+        assunto, paragrafos = rel_emails._conteudo_resumo(s, cliente["conta_id"], dia)
+    assert (p["total"], p["aceitas"], p["recusadas"]) == (2, 1, 1)
+    assert p["resultados"]["voltaram"] == 1 and p["resultados"]["valor_recuperado"] == 6500
+    frases = decisoes.frases_prestacao(p)
+    assert frases[0] == "O Toqqi tomou 2 decisões: 1 aceita e 1 recusada."
+    assert frases[1] == "Nos últimos 90 dias, 1 de 1 clientes voltaram a comprar (R$ 6.500/mês recuperados)."
+    texto = " ".join(str(getattr(x, "texto", x)) for x in paragrafos)
+    assert "O que o Toqqi decidiu e o que deu" in texto and "voltou a comprar em" in texto
+    pdf = mensal.pdf_da_conta(cliente["conta_id"], dia.replace(day=1))
+    from pypdf import PdfReader
+    import io
+    lido = " ".join(" ".join((pg.extract_text() or "").split()) for pg in PdfReader(io.BytesIO(pdf)).pages)
+    assert "O que o Toqqi decidiu e o que deu" in lido and "Paula Lima" in lido

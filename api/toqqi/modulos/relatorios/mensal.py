@@ -398,6 +398,23 @@ def gerar_pdf(conta_nome: str, inicio: date, fim: date, p: dict) -> bytes:
         bloco += [Spacer(1, 4), _tabela(linhas, [largura * x for x in (0.46, 0.14, 0.14, 0.26)])]
     hist.append(KeepTogether(bloco))
 
+    # o que o Toqqi decidiu e o que deu (0037)
+    dec = p.get("decisoes")
+    if dec:
+        from toqqi.modulos.decisoes.servico import frases_prestacao
+
+        bloco = [Paragraph("O que o Toqqi decidiu e o que deu", e["secao"])]
+        bloco += [Paragraph(_seguro(f), e["base"]) for f in frases_prestacao(dec)]
+        if dec["itens"]:
+            linhas = [[Paragraph(f"<b>{t}</b>", e["celula"]) for t in ("Cliente", "Decisão", "Canal", "Resultado")]]
+            for x in dec["itens"]:
+                linhas.append([Paragraph(_seguro(x["quem"], 60), e["celula"]),
+                               Paragraph(_seguro(x["tipo_rotulo"], 50), e["celula"]),
+                               Paragraph(f"{_seguro(x['canal'])} em {x['data']:%d/%m}", e["celula"]),
+                               Paragraph(_seguro(x["resultado"], 80), e["celula"])])
+            bloco += [Spacer(1, 4), _tabela(linhas, [largura * x for x in (0.28, 0.26, 0.18, 0.28)])]
+        hist.append(KeepTogether(bloco))
+
     # comentários
     # detratores e insatisfeitos primeiro (o que pede ação), depois os mais recentes (a ordem do painel)
     comentarios = sorted(p["comentarios"], key=lambda c: c.get("grupo") not in ("detrator", "insatisfeito"))[:MAX_COMENTARIOS]
@@ -418,10 +435,18 @@ def gerar_pdf(conta_nome: str, inicio: date, fim: date, p: dict) -> bytes:
     return buf.getvalue()
 
 
+def _decisoes(s, inicio: date, fim: date) -> dict | None:
+    """"O que o Toqqi decidiu e o que deu" no mês (0037)."""
+    from toqqi.modulos.decisoes import servico as decisoes  # import tardio: decisoes importa relatorios.emails
+
+    return decisoes.prestacao(s, inicio, fim)
+
+
 def pdf_da_conta(conta_id: int, inicio: date) -> bytes:
+    p, fim = dados_do_mes(conta_id, inicio)
     with em_conta(conta_id) as s:
         conta_nome = s.get(Conta, conta_id).nome
-    p, fim = dados_do_mes(conta_id, inicio)
+        p = {**p, "decisoes": _decisoes(s, inicio, fim)}
     return gerar_pdf(conta_nome, inicio, fim, p)
 
 
@@ -452,6 +477,7 @@ def enviar_conta(conta_id: int, inicio: date) -> dict | None:
         if relatorio_id is None:
             return None  # já saiu neste mês
         para = destinatarios(s, "recebe_relatorio_mensal")
+        p = {**p, "decisoes": _decisoes(s, inicio, fim)}
     conteudo = gerar_pdf(conta_nome, inicio, fim, p)
     titulo = nome_mes(inicio)
     nps = p["nps"]["valor"]
