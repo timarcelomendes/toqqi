@@ -141,3 +141,5 @@ details[open] .mais{transform:rotate(45deg)}
 @media (max-width:520px){
   .heroi-botoes>.btn{flex:1 1 100%;justify-content:center}
 }
+/* Celular: campo com menos de 16px faz o iPhone dar zoom ao tocar (a página passa a andar para os lados). */
+@media (pointer:coarse){input:not([type=checkbox],[type=radio],[type=range]),select,textarea{font-size:16px!important}}

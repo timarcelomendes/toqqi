@@ -211,3 +211,14 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Celular (iPhone): o Safari dá zoom sozinho ao tocar num campo com letra menor que 16px e a página fica maior que a
+   tela, andando para os lados a qualquer toque. Em telas de toque, os campos ficam com 16px. Fora de @layer para
+   valer sobre as classes de tamanho (text-sm, text-[0.95rem]). */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], [type='button'], [type='submit']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
