@@ -781,7 +781,7 @@
             {
               "tipo": "lista",
               "itens": [
-                "O menu tem cinco seções, e as telas de cada uma aparecem em abas no topo: Início (Visão geral, Decisões e Planos de ação), Clientes (Contatos e Respostas), Pesquisas (Envios e Formulários), Resultados (Relatórios e Crescimento).",
+                "O menu tem cinco seções, e as telas de cada uma aparecem em abas no topo: Início (Visão geral, Decisões e Planos de ação), Clientes (Contatos, Respostas e Crescimento), Pesquisas (Envios e Formulários), Resultados (Relatórios).",
                 "Ajustes, embaixo: Configurações, Integrações, Equipe, Assinatura e Auditoria. Cada tela só aparece para quem tem a permissão.", "O Início abre simples: as decisões do Toqqi, três números e o que mudou. O painel completo, com todos os gráficos, fica em “Ver painel completo”; ali dá para deixar o Início abrir sempre nele.",
                 "Ajuda: no rodapé da barra, acima de “Recolher menu”. Ela abre nas Jornadas: onde fica, como fazer e o resultado de cada funcionalidade. Use o campo “Buscar na ajuda” para achar um assunto.",
                 "Feedback: logo abaixo de Ajuda. Para contar à equipe Toqqi um erro, uma ideia, uma melhoria ou um elogio, e acompanhar as respostas.",
@@ -3481,7 +3481,7 @@
             },
             {
               "tipo": "paragrafo",
-              "texto": "O menu Crescimento aparece para quem tem a permissão “Ver indicações e oportunidades”. Para registrar uma indicação, mudar a situação dela ou registrar uma oferta, é preciso “Tratar indicações e registrar ofertas”. O CSV pede também “Exportar dados do painel”."
+              "texto": "Crescimento fica em Clientes e aparece para quem tem a permissão “Ver indicações e oportunidades”. Para registrar uma indicação, mudar a situação dela ou registrar uma oferta, é preciso “Tratar indicações e registrar ofertas”. O CSV pede também “Exportar dados do painel”."
             }
           ]
         },

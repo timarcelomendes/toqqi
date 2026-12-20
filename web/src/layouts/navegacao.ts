@@ -94,9 +94,10 @@ export const secoes: Secao[] = [
     paginas: [pagina('/inicio'), pagina('/decisoes'), pagina('/planos-de-acao')],
     rotulosAba: { '/inicio': 'Visão geral' },
   },
-  { rotulo: 'Clientes', icone: UsersRound, paginas: [pagina('/contatos'), pagina('/respostas')] },
+  // Crescimento (indicações, ofertas e depoimentos dos clientes satisfeitos) é ação sobre clientes, não relatório
+  { rotulo: 'Clientes', icone: UsersRound, paginas: [pagina('/contatos'), pagina('/respostas'), pagina('/crescimento/indicacoes')] },
   { rotulo: 'Pesquisas', icone: Send, paginas: [pagina('/envios'), pagina('/formularios')] },
-  { rotulo: 'Resultados', icone: BarChart3, paginas: [pagina('/relatorios/empresas'), pagina('/crescimento/indicacoes')] },
+  { rotulo: 'Resultados', icone: BarChart3, paginas: [pagina('/relatorios/empresas')] },
   {
     rotulo: 'Ajustes',
     icone: Settings,
