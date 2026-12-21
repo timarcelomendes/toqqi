@@ -175,3 +175,19 @@ def test_bling_token_recusado_diz_o_motivo(monkeypatch):
     with _pytest.raises(_bling.ErroBling) as e:
         _bling.renovar("r")
     assert e.value.motivo is None
+
+
+def test_volta_sem_codigo_traz_o_motivo_do_bling(client, admin, falso):
+    """21/12/2026: o Bling voltou sem código e a tela dizia "cancelada". Agora só "negado" para access_denied (ou nada);
+    outro erro volta como erro, com o motivo do Bling."""
+    url = client.post(f"{API}/integracoes/conectores/bling/autorizar", headers=admin["h"]).json()["url"]
+    state = parse_qs(urlparse(url).query)["state"][0]
+
+    def volta(**p):
+        r = client.get(f"{API}/publico/conectores/bling/retorno", params={"state": state, **p}, follow_redirects=False)
+        return parse_qs(urlparse(r.headers["location"]).query)
+
+    assert volta()["resultado"] == ["negado"]
+    assert volta(error="access_denied")["resultado"] == ["negado"]
+    q = volta(error="invalid_scope", error_description="escopo não liberado")
+    assert q["resultado"] == ["erro"] and q["motivo"] == ["invalid_scope: escopo não liberado"]

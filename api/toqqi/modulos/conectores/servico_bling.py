@@ -18,6 +18,7 @@ import threading
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
+from urllib.parse import urlencode
 
 import httpx
 import jwt
@@ -101,8 +102,9 @@ def autorizar(ctx: Contexto) -> dict:
     return {"url": bling.url_autorizar(state)}
 
 
-def _volta(resultado: str) -> str:
-    return f"{config().FRONTEND_URL.rstrip('/')}/integracoes?aba=crm&conector=bling&resultado={resultado}"
+def _volta(resultado: str, motivo: str | None = None) -> str:
+    base = f"{config().FRONTEND_URL.rstrip('/')}/integracoes?aba=crm&conector=bling&resultado={resultado}"
+    return f"{base}&{urlencode({'motivo': motivo[:160]})}" if motivo else base
 
 
 def _volta_loja(**params: str) -> str:
@@ -142,7 +144,8 @@ def _gravar_conector(conta_id: int, usuario_id: int | None, tokens: dict, empres
         registrar(s, "conector_ligado", "info", {"provedor": PROVEDOR, "origem": origem}, usuario_id=usuario_id)
 
 
-def retorno(codigo: str | None, state: str | None, depois: Depois | None = None) -> str:
+def retorno(codigo: str | None, state: str | None, depois: Depois | None = None, erro: str | None = None,
+            erro_descricao: str | None = None) -> str:
     """Endereço do site para onde o navegador volta. Começou no Toqqi (com `state`): Integrações com
     `resultado=ok|movido|erro|negado|plano` (movido: a empresa do Bling estava em outra conta e passou para esta). Começou na loja do Bling (sem `state` do Toqqi): /conectar/bling com
     o código da instalação (`instalacao=`) ou `resultado=erro|negado`. Conectado, a primeira sincronização é agendada
@@ -154,6 +157,11 @@ def retorno(codigo: str | None, state: str | None, depois: Depois | None = None)
     if dados.get("p") != PROVEDOR:
         return _instalacao_da_loja(codigo)
     if not codigo:
+        # 21/12/2026: o Bling voltou sem código; "negado" só quando a pessoa cancelou (access_denied ou nada)
+        log.warning("Bling (conta %s): voltou sem código: %s %s", dados.get("c"), (erro or "-")[:80],
+                    (erro_descricao or "")[:200])
+        if erro and erro != "access_denied":
+            return _volta("erro", motivo=f"{erro}: {erro_descricao}" if erro_descricao else erro)
         return _volta("negado")
     with em_conta(int(dados["c"])) as s:
         if s.scalar(select(Conta.situacao)) == gratis.GRATIS:

@@ -159,10 +159,13 @@ def desconectar_bling(ctx: Contexto = Depends(requer_admin)):
 
 
 @router_publico.get("/bling/retorno")
-def retorno_bling(tarefas: BackgroundTasks, code: str | None = None, state: str | None = None):
+def retorno_bling(tarefas: BackgroundTasks, code: str | None = None, state: str | None = None,
+                  error: str | None = None, error_description: str | None = None):
     """Volta da autorização no Bling: troca o código pelos tokens, devolve o navegador ao site e, conectado, começa a
-    trazer os clientes em segundo plano."""
-    return RedirectResponse(servico_bling.retorno(code, state, tarefas.add_task), status_code=303)
+    trazer os clientes em segundo plano. Sem código, o motivo que o Bling mandar (`error`) vai para o log e para a
+    tela."""
+    return RedirectResponse(servico_bling.retorno(code, state, tarefas.add_task, erro=error,
+                                                  erro_descricao=error_description), status_code=303)
 
 
 @router_publico.post("/bling/aviso")

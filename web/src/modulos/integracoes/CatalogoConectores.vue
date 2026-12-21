@@ -75,11 +75,15 @@ const rota = useRoute()
 const router = useRouter()
 onMounted(() => {
   carregar()
-  const { conector, resultado, ...resto } = rota.query
+  const { conector, resultado, motivo, ...resto } = rota.query
   if (conector === 'bling' && resultado) {
     if (resultado === 'ok') avisar.sucesso('Bling conectado. Os clientes do Bling já estão chegando, em segundo plano.')
     else if (resultado === 'movido') avisar.sucesso('Bling conectado. Ele estava ligado a outra conta do Toqqi e passou para esta.')
-    else avisar.erro(MENSAGENS_BLING[String(resultado)] ?? 'Não conseguimos conectar o Bling. Tente de novo.')
+    else {
+      const texto = MENSAGENS_BLING[String(resultado)] ?? 'Não conseguimos conectar o Bling. Tente de novo.'
+      // 21/12/2026: o motivo que o Bling mandou na volta (error/error_description), para não ficar no escuro
+      avisar.erro(typeof motivo === 'string' && motivo ? `${texto} O Bling disse: ${motivo}` : texto)
+    }
     router.replace({ query: resto })
     const item = ITENS.find((i) => i.chave === 'bling')
     if (item) abrir(item)
