@@ -152,3 +152,26 @@ def test_bling_recusado_pede_para_reconectar():
     assert servico_bling._json(c)["reconectar"] is False
     c.erro = None
     assert servico_bling._json(c)["reconectar"] is False
+
+
+def test_bling_token_recusado_diz_o_motivo(monkeypatch):
+    """21/12/2026: chave do app errada (invalid_client) é outro problema que código recusado."""
+    import httpx as _httpx
+    import pytest as _pytest
+
+    from toqqi.modulos.conectores import bling as _bling
+
+    def resposta(status, corpo):
+        return lambda *a, **k: _httpx.Response(status, json=corpo, request=_httpx.Request("POST", "https://x"))
+
+    monkeypatch.setattr(_bling.httpx, "post", resposta(401, {"error": "invalid_client"}))
+    with _pytest.raises(_bling.ErroBling) as e:
+        _bling.trocar_codigo("abc")
+    assert e.value.motivo == "chaves"
+    monkeypatch.setattr(_bling.httpx, "post", resposta(400, {"error": "invalid_grant"}))
+    with _pytest.raises(_bling.ErroBling) as e:
+        _bling.trocar_codigo("abc")
+    assert e.value.motivo == "codigo" and "Conecte de novo" in str(e.value)
+    with _pytest.raises(_bling.ErroBling) as e:
+        _bling.renovar("r")
+    assert e.value.motivo is None

@@ -5,6 +5,7 @@ assinatura `X-Bling-Signature-256` (HMAC-SHA256 do corpo com o client secret do 
 import base64
 import hashlib
 import hmac
+import logging
 import re
 import time
 from datetime import date, datetime, timedelta, timezone
@@ -15,6 +16,8 @@ import httpx
 from toqqi.core.config import config
 from toqqi.core.relogio import FUSO
 
+log = logging.getLogger("toqqi.conectores.bling")
+
 TEMPO = httpx.Timeout(20.0, connect=10.0)
 POR_PAGINA = 100
 PAUSA = 0.35  # o Bling aceita 3 pedidos por segundo
@@ -22,7 +25,12 @@ ESPERAS_LIMITE = (1.0, 2.0, 4.0)  # quando o Bling pede pausa (429): esperas ant
 
 
 class ErroBling(Exception):
-    """Falha ao falar com o Bling (mensagem pronta para a tela)."""
+    """Falha ao falar com o Bling (mensagem pronta para a tela). `motivo`: "chaves" quando o Bling não reconhece o
+    aplicativo do Toqqi (client id/secret do ambiente); "codigo" quando recusou o código da autorização."""
+
+    def __init__(self, mensagem: str, motivo: str | None = None):
+        super().__init__(mensagem)
+        self.motivo = motivo
 
 
 def disponivel() -> bool:
@@ -48,7 +56,23 @@ def _tokens(corpo: dict) -> dict:
     except httpx.HTTPError:
         raise ErroBling("Não conseguimos falar com o Bling. Tente de novo em instantes.")
     if r.status_code >= 400:
-        raise ErroBling("O Bling recusou a autorização. Conecte de novo.")
+        # 21/12/2026: o motivo do Bling vai para o log (sem tokens nem chaves), para separar chave do app errada de
+        # código ou refresh token recusado.
+        try:
+            corpo_erro = r.json()
+        except ValueError:
+            corpo_erro = {}
+        erro = corpo_erro.get("error") if isinstance(corpo_erro, dict) else None
+        if isinstance(erro, dict):  # a API v3 às vezes manda {"error": {"type", "message", "description"}}
+            tipo, detalhe = str(erro.get("type") or ""), str(erro.get("description") or erro.get("message") or "")
+        else:
+            tipo, detalhe = str(erro or ""), str((corpo_erro or {}).get("error_description") or "")
+        log.warning("Bling recusou o token (%s, %s): %s %s", corpo.get("grant_type"), r.status_code, tipo,
+                    detalhe[:200])
+        if tipo == "invalid_client" or r.status_code == 401 and corpo.get("grant_type") == "authorization_code":
+            raise ErroBling("O Bling não reconheceu o aplicativo do Toqqi.", motivo="chaves")
+        raise ErroBling("O Bling recusou a autorização. Conecte de novo.",
+                        motivo="codigo" if corpo.get("grant_type") == "authorization_code" else None)
     d = r.json()
     expira = datetime.now(timezone.utc) + timedelta(seconds=int(d.get("expires_in") or 3600) - 60)
     return {"access": d["access_token"], "refresh": d.get("refresh_token"), "expira": expira.isoformat()}

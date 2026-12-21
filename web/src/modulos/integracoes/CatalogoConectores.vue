@@ -37,6 +37,7 @@ const ITENS: Item[] = [
 const MENSAGENS_BLING: Record<string, string> = {
   negado: 'A autorização no Bling foi cancelada.',
   plano: 'O Plano Grátis não inclui os conectores. Assine um plano para conectar o Bling.',
+  chaves: 'O Bling não reconheceu o aplicativo do Toqqi. Confira o Client ID e o Client Secret do app no Render.',
 }
 
 const emit = defineEmits<{ irParaApi: [] }>()

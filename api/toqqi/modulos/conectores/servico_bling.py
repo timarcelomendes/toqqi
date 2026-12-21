@@ -161,8 +161,9 @@ def retorno(codigo: str | None, state: str | None, depois: Depois | None = None)
     try:
         tokens = bling.trocar_codigo(codigo)
         empresa_bling = bling.empresa(tokens)
-    except bling.ErroBling:
-        return _volta("erro")
+    except bling.ErroBling as e:
+        log.warning("Bling (conta %s): a volta da autorização não deu: %s", dados.get("c"), e)
+        return _volta("chaves" if e.motivo == "chaves" else "erro")
     movidas = _tirar_de_outras_contas(empresa_bling, int(dados["c"]))
     _gravar_conector(int(dados["c"]), dados.get("u"), tokens, empresa_bling, "toqqi")
     _agendar_primeira(int(dados["c"]), dados.get("u"), depois)
