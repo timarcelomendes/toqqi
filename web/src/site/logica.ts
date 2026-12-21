@@ -41,40 +41,6 @@ export function temSessao(bruto: string | null, agora = Date.now()): boolean {
   }
 }
 
-export interface FalaConversa {
-  pergunta: string
-  status: string[]
-  consultou: string
-  resposta: string
-}
-
-/** A conversa de exemplo do ToqqiAI (dados fictícios, os mesmos do resto da página). */
-export const CONVERSA: FalaConversa[] = [
-  {
-    pergunta: 'Por que o NPS caiu em setembro?',
-    status: ['Consultando a evolução mensal…', 'Lendo os comentários de setembro…'],
-    consultou: 'Consultou: evolução mensal · comentários',
-    resposta:
-      'O NPS de setembro foi 14, contra 43 em julho. A queda vem quase toda de Prazo e entrega: 6 reclamações entre 28 e 30/09, todas citando a transportadora nova.',
-  },
-  {
-    pergunta: 'Quais clientes grandes estão em risco?',
-    status: ['Buscando as empresas…', 'Conferindo os indicadores…'],
-    consultou: 'Consultou: empresas · indicadores',
-    resposta:
-      'Duas empresas acima da mediana de valor têm NPS negativo: Pequi Marista (R$ 52.000/mês, com o Felipe) e Embalagens Meia Ponte (R$ 31.200/mês, com a Carla). A Embalagens deu nota 4 e reclamou da entrega.',
-  },
-  {
-    pergunta: 'Como mudo o prazo dos planos de ação?',
-    status: ['Procurando na Ajuda…'],
-    consultou: 'Consultou: Ajuda',
-    resposta:
-      'Em Configurações › Planos de ação, no campo “Prazo para tratar”, informe os dias de detrator, neutro e promotor (de 1 a 90) e clique em “Salvar alterações”. O botão “Prazos automáticos”, na tela Planos de ação, leva direto até lá.',
-  },
-]
-
-export const COTA_EXEMPLO = 500
-
 // ── Números dos planos (etapa 5g) ───────────────────────────────────────────
 // O HTML traz os padrões do código (para buscadores e quem não roda JavaScript); depois de abrir, o site busca
 // GET /publico/planos e troca cada `<span data-p="{chave}">` pelo valor de agora (Plataforma › Parâmetros).
@@ -166,14 +132,4 @@ export function textoNumeroSite(chave: string, valor: unknown, maiuscula = false
   if (chave.startsWith('whatsapp.franquia.') && valor === null) return maiuscula ? 'Sem franquia' : 'sem franquia'
   if (typeof valor !== 'number' || !Number.isInteger(valor) || valor < 0) return null
   return fmtInteiro.format(valor)
-}
-
-/** O "Restam N" da conversa: a cota do Profissional menos as perguntas respondidas (nunca negativo). */
-export function restamNaConversa(cota: number, respondidas: number): number {
-  return Math.max(0, cota - respondidas)
-}
-
-/** O "Restam N" da conversa parada (a do HTML, com as 3 perguntas já respondidas). */
-export function restamParado(cota: number): number {
-  return restamNaConversa(cota, CONVERSA.length)
 }

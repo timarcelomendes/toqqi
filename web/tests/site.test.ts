@@ -2,13 +2,10 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  CONVERSA,
   PADROES_SITE,
   TEMPO_PLANOS_MS,
   formatarReais,
   proximoPasso,
-  restamNaConversa,
-  restamParado,
   temSessao,
   textoNumeroSite,
   valorContador,
@@ -133,14 +130,6 @@ describe('números dos planos (etapa 5g)', () => {
       expect(textoNumeroSite(chave, v), `${chave} ${String(v)}`).toBeNull()
     }
   })
-  it('"Restam" da conversa: a cota menos as respondidas (parada, as 3 do HTML), nunca negativo', () => {
-    expect(restamParado(500)).toBe(497)
-    expect(restamParado(800)).toBe(797)
-    expect(restamParado(2)).toBe(0)
-    expect(restamNaConversa(800, 1)).toBe(799)
-    expect(restamNaConversa(0, 1)).toBe(0)
-    expect(TEMPO_PLANOS_MS).toBe(5000)
-  })
 })
 
 describe('index.html', () => {
@@ -151,18 +140,11 @@ describe('index.html', () => {
     expect(corpo).toContain('href="/privacidade"')
     expect(corpo).not.toMatch(/\{\{|<sc-|_blob|#comecar"|\[[A-Z ÃÇ]{4,}\]|fonts\.googleapis/)
   })
-  it('a conversa parada é a mesma da animação', () => {
-    for (const f of CONVERSA) {
-      expect(corpo).toContain(f.pergunta)
-      expect(corpo).toContain(f.resposta.replace(/&/g, '&amp;'))
-    }
-  })
-  // Etapa 5g: cada número é um <span data-p="{chave}"> com o padrão do código (o site.ts troca pelo de agora).
   it('cada data-p traz o padrão do código, no formato da página', () => {
     document.body.innerHTML = corpo.replace(/<script[\s\S]*?<\/script>/g, '')
     const marcados = Array.from(document.querySelectorAll<HTMLElement>('[data-p]'))
     // Plano Grátis: + 21 (o topo, o "tudo incluído", o cartão do Grátis, a coluna da tabela, a nota, a dúvida e o fim)
-    expect(marcados).toHaveLength(62)
+    expect(marcados).toHaveLength(61)
     for (const el of marcados) {
       const chave = el.dataset.p!
       expect(chave in PADROES_SITE, chave).toBe(true)
@@ -180,7 +162,6 @@ describe('index.html', () => {
     expect(marcados.filter(doGratis).map((el) => `${el.dataset.p}=${el.textContent}`)).toEqual([
       'gratis.contatos=100',
       'gratis.envios_mes=200',
-      'gratis.usuarios=1',
       // o cartão
       'gratis.contatos=100',
       'gratis.envios_mes=200',
@@ -200,6 +181,8 @@ describe('index.html', () => {
       'gratis.envios_dia=100',
       'gratis.contatos=100',
       'gratis.envios_mes=200',
+      'gratis.usuarios=1',
+      // 20/12/2026: "O que vem em todos os planos?" (o antigo "tudo incluído")
       'gratis.usuarios=1',
       'gratis.contatos=100',
     ])
@@ -265,7 +248,6 @@ describe('index.html', () => {
       'Grátis para usar com até 100 contatos, sem prazo e sem cartão. Os primeiros 14 dias têm todos os recursos do plano completo.',
       'No Grátis, saem até 100 e-mails de pesquisa por dia, dentro do limite do mês.',
       'Base de R$ 99 por mês.',
-      'Restam 497 de 500 perguntas no mês',
       'Contatos ativos1.500',
       '100/mês',
       '2.000/mês',
@@ -274,7 +256,7 @@ describe('index.html', () => {
     }
   })
   it('a descrição para redes sociais não cita os dias (robô não roda script); o fim do teste leva ao Grátis (sem os 90 dias)', () => {
-    expect(html).toContain('<meta property="og:description" content="Pesquisa de NPS e CSAT por e-mail e WhatsApp, comentários lidos por IA e planos de ação. Teste grátis, sem cartão, e plano Grátis depois." />')
+    expect(html).toContain('<meta property="og:description" content="Ligado ao seu ERP, o Toqqi pergunta aos clientes, entende as respostas e decide o que fazer. Você aceita e vê em reais o que voltou. Teste grátis, sem cartão, e plano Grátis depois." />')
     expect(html.slice(0, html.indexOf('<body>'))).not.toContain('14 dias')
     const texto = corpo.replace(/<[^>]+>/g, '')
     expect(texto).toContain(
@@ -384,8 +366,7 @@ describe('comportamento da página', () => {
     expect(n['ia.cota.teste']).toEqual(['40'])
     expect(n['ia.teto.teste']).toEqual(['800'])
     expect(n['ia.analises.detalhado']).toEqual(['4'])
-    // A conversa: "de 800" (a cota do Profissional) e a contagem a partir dela.
-    expect(n['ia.cota.profissional']).toEqual(['800', '800', '800'])
+    expect(n['ia.cota.profissional']).toEqual(['800', '800'])
     const texto = (sel: string) => (document.querySelector(sel)!.textContent ?? '').replace(/\s+/g, ' ').trim()
     expect(texto('[data-nota-teste]')).toBe(
       'No teste grátis valem 40 perguntas ao ToqqiAI e até 800 comentários lidos pela IA.',
@@ -408,26 +389,6 @@ describe('comportamento da página', () => {
     )
   })
 
-  it('a conversa animada passa a contar da cota nova (e recomeça nela a cada volta)', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(PLANOS_NOVOS), { status: 200 })))
-    await import('@/site/site')
-    const restam = document.querySelector('[data-restam]')!
-    await vi.advanceTimersByTimeAsync(600)
-    expect(restam.textContent).toBe('800')
-    await vi.advanceTimersByTimeAsync(20000)
-    expect(Number(restam.textContent)).toBeLessThan(800)
-    expect(Number(restam.textContent)).toBeGreaterThanOrEqual(797)
-  })
-
-  it('com movimento reduzido, a conversa parada mostra a cota nova menos as 3 perguntas', async () => {
-    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }))
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(PLANOS_NOVOS), { status: 200 })))
-    await import('@/site/site')
-    await vi.advanceTimersByTimeAsync(10)
-    expect(document.querySelector('[data-restam]')!.textContent).toBe('797')
-    expect(document.querySelector('[data-p="ia.cota.profissional"]')!.closest('div')!.textContent!.replace(/\s+/g, ' ')).toContain('Restam 797 de 800 perguntas no mês')
-  })
-
   it('se a API falha, os números do HTML ficam', async () => {
     const fetch = vi.fn(async () => new Response(JSON.stringify({ erro: { codigo: 'muitas_tentativas', mensagem: 'x' } }), { status: 429 }))
     vi.stubGlobal('fetch', fetch)
@@ -435,7 +396,6 @@ describe('comportamento da página', () => {
     await vi.advanceTimersByTimeAsync(10)
     expect(fetch).toHaveBeenCalledTimes(1)
     expect(numeros()).toEqual(antes())
-    expect(document.querySelector('[data-restam]')!.textContent).toBe('500')
   })
 
   it('se a API demora mais de 5 s, desiste e os números do HTML ficam (mesmo que a resposta chegue depois)', async () => {
@@ -459,7 +419,6 @@ describe('comportamento da página', () => {
     expect(abortado).toBe(true)
     await vi.advanceTimersByTimeAsync(2000)
     expect(numeros()).toEqual(antes())
-    expect(document.querySelector('[data-restam]')!.textContent).toBe('497')
   })
 
   it('resposta com valores estranhos troca só o que serve', async () => {
@@ -480,12 +439,14 @@ describe('comportamento da página', () => {
     const cena = (n: number) => document.getElementById(`cena-${n}`)!
     expect(cena(1).hidden).toBe(false)
     expect(cena(2).hidden).toBe(true)
-    botoes[2]!.click()
-    expect(cena(3).hidden).toBe(false)
-    expect(botoes[2]!.getAttribute('aria-pressed')).toBe('true')
+    // 20/12/2026: três passos (conecte, o Toqqi pergunta e entende, você decide)
+    expect(botoes).toHaveLength(3)
+    botoes[1]!.click()
+    expect(cena(2).hidden).toBe(false)
+    expect(botoes[1]!.getAttribute('aria-pressed')).toBe('true')
     expect(cena(1).hidden).toBe(true)
     vi.advanceTimersByTime(5500)
-    expect(cena(4).hidden).toBe(false)
+    expect(cena(3).hidden).toBe(false)
     vi.advanceTimersByTime(5500)
     expect(cena(1).hidden).toBe(false)
   })
@@ -510,16 +471,4 @@ describe('comportamento da página', () => {
     expect(entrar.getAttribute('href')).toBe('/inicio')
   })
 
-  it('a conversa é digitada, respondida e a cota desce', async () => {
-    await import('@/site/site')
-    const restam = document.querySelector('[data-restam]')!
-    const lista = document.querySelector('[data-msgs]')!
-    await vi.advanceTimersByTimeAsync(600)
-    expect(lista.children.length).toBe(0)
-    expect(restam.textContent).toBe('500')
-    await vi.advanceTimersByTimeAsync(20000)
-    expect(lista.textContent).toContain(CONVERSA[0]!.pergunta)
-    expect(lista.textContent).toContain(CONVERSA[0]!.resposta)
-    expect(Number(restam.textContent)).toBeLessThan(500)
-  })
 })
