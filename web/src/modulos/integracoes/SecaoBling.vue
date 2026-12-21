@@ -125,15 +125,23 @@ onBeforeUnmount(() => espera && clearTimeout(espera))
     </template>
 
     <template v-else-if="estado">
-      <p class="text-sm text-texto">
+      <template v-if="estado.reconectar">
+        <p class="text-sm text-texto"><strong class="text-atencao">A conexão caiu</strong><template v-if="estado.sincronizado_em"> · última sincronização em {{ formatarDataHora(estado.sincronizado_em) }}</template></p>
+        <Alerta tom="atencao" data-reconectar-bling>
+          O Bling não aceita mais a autorização do Toqqi (ela venceu ou foi retirada no Bling), então clientes e notas
+          pararam de chegar. Conecte de novo: suas escolhas abaixo continuam valendo.
+          <div class="mt-3"><Botao :carregando="ocupado === 'conectar'" @click="conectar">Conectar de novo</Botao></div>
+        </Alerta>
+      </template>
+      <p v-else class="text-sm text-texto">
         <strong class="text-sucesso">Conectado</strong>
         <template v-if="estado.sincronizando"> · sincronizando…</template>
         <template v-else-if="estado.sincronizado_em"> · última sincronização em {{ formatarDataHora(estado.sincronizado_em) }}</template>
         <template v-else> · ainda não sincronizado</template>
       </p>
-      <Alerta v-if="estado.erro" tom="atencao">{{ estado.erro }}</Alerta>
+      <Alerta v-if="estado.erro && !estado.reconectar" tom="atencao">{{ estado.erro }}</Alerta>
       <p v-if="estado.resumo && !estado.sincronizando" class="text-sm text-texto-suave">
-        Na última vez: {{ formatarNumero(estado.resumo.empresas_novas) }} empresas e {{ formatarNumero(estado.resumo.contatos_novos) }} contatos novos;
+        Na última vez: {{ formatarNumero(estado.resumo.empresas_novas) }} {{ estado.resumo.empresas_novas === 1 ? 'empresa' : 'empresas' }} e {{ formatarNumero(estado.resumo.contatos_novos) }} {{ estado.resumo.contatos_novos === 1 ? 'contato novo' : 'contatos novos' }};
         {{ formatarNumero(estado.resumo.contatos_existentes) }} já estavam no Toqqi<template v-if="estado.resumo.inativos">; {{ estado.resumo.inativos }} inativos ignorados</template>.
         <template v-if="estado.resumo.cortado"> Ainda há clientes no Bling: sincronize de novo para continuar.</template>
         <template v-if="estado.resumo.limite_do_plano"> Parou no limite de contatos do seu plano.</template>
@@ -146,7 +154,7 @@ onBeforeUnmount(() => espera && clearTimeout(espera))
         {{ formatarNumero(estado.notas_importadas) }} {{ estado.notas_importadas === 1 ? 'nota dos últimos 12 meses entrou' : 'notas dos últimos 12 meses entraram' }} no valor mensal das empresas.
       </p>
       <div class="flex flex-wrap gap-2">
-        <Botao :carregando="!!estado.sincronizando" @click="sincronizar">Sincronizar agora</Botao>
+        <Botao v-if="!estado.reconectar" :carregando="!!estado.sincronizando" @click="sincronizar">Sincronizar agora</Botao>
         <Botao variante="perigo-suave" :carregando="ocupado === 'desconectar'" @click="desconectar">Desconectar</Botao>
       </div>
     </template>

@@ -80,7 +80,9 @@ def _json(c: Conector | None) -> dict:
     return {**base, "conectado": True, "pesquisar_ao_faturar": bool(o.get("pesquisar_ao_faturar")),
             "dias_apos_nota": int(o.get("dias_apos_nota") or 0), "notas_importadas": o.get("notas_importadas"),
             "sincronizando": _em_andamento(o), "sincronizado_em": c.sincronizado_em, "resumo": c.resumo,
-            "erro": c.erro, "conectado_em": c.criado_em}
+            "erro": c.erro, "conectado_em": c.criado_em,
+            # 21/12/2026: o Bling recusou os tokens (vencidos, app trocado, acesso revogado): só conectar de novo resolve
+            "reconectar": bool(c.erro and "Conecte de novo" in c.erro)}
 
 
 def ver(ctx: Contexto) -> dict:

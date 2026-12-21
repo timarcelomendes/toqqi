@@ -58,6 +58,8 @@ export interface ConectorBling {
   sincronizado_em?: string | null
   resumo?: (ResumoSincronizacao & { inativos: number }) | null
   erro?: string | null
+  /** 21/12/2026: o Bling recusou os tokens; só conectar de novo resolve. */
+  reconectar?: boolean
 }
 
 /** Um passo do teste de homologação do Bling. `intervalo_ms`: desde o fim do pedido anterior (o Bling aceita até 2 s). */

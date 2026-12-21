@@ -139,3 +139,16 @@ def test_token_vencido_e_renovado(client, dono, admin, falso, monkeypatch):
     assert falso["renovou"] == 1
     assert client.delete(f"{API}/integracoes/conectores/bling", headers=h).status_code == 204
     assert sql(dono, "select count(*) from conectores")[0][0] == 0
+
+
+def test_bling_recusado_pede_para_reconectar():
+    """21/12/2026: com o erro de autorização recusada, a tela recebe `reconectar` (e não só o texto do erro)."""
+    from toqqi.modelos import Conector
+    from toqqi.modulos.conectores import servico_bling
+
+    c = Conector(conta_id=1, provedor="bling", opcoes={}, erro="O Bling recusou a autorização. Conecte de novo.")
+    assert servico_bling._json(c)["reconectar"] is True
+    c.erro = "O Bling pediu uma pausa (limite de pedidos). Tente de novo em alguns minutos."
+    assert servico_bling._json(c)["reconectar"] is False
+    c.erro = None
+    assert servico_bling._json(c)["reconectar"] is False
