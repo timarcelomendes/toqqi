@@ -59,8 +59,9 @@ TRAVADA = timedelta(hours=2)  # "sincronizando" mais velho que isso: o processo 
 Depois = Callable[..., None]  # agenda para depois da resposta (BackgroundTasks.add_task)
 
 
-def _obter(s) -> Conector | None:
-    return s.scalar(select(Conector).where(Conector.provedor == PROVEDOR))
+def _obter(s, travar: bool = False) -> Conector | None:
+    q = select(Conector).where(Conector.provedor == PROVEDOR)
+    return s.scalar(q.with_for_update() if travar else q)
 
 
 def _tokens(c: Conector) -> dict | None:
@@ -223,13 +224,21 @@ def _tokens_validos(conta_id: int) -> dict:
         tokens = _tokens(c) if c else None
     if not tokens:
         raise bling.ErroBling("O Bling não está conectado.")
-    if bling.vencido(tokens):
-        novos = bling.renovar(tokens["refresh"])
-        tokens = {**novos, "refresh": novos.get("refresh") or tokens["refresh"]}
-        with em_conta(conta_id) as s:
-            c = _obter(s)
-            if c:
-                c.token_cifrado = cifrar(json.dumps(tokens))
+    if not bling.vencido(tokens):
+        return tokens
+    # O Bling troca o refresh token a cada renovação: duas renovações ao mesmo tempo (o aviso e a rodada diária, por
+    # exemplo) gastariam o mesmo refresh token, e a segunda derrubaria a conexão. A linha do conector fica travada
+    # enquanto renova, e quem chega depois lê os tokens que o primeiro já salvou.
+    with em_conta(conta_id) as s:
+        c = _obter(s, travar=True)
+        atuais = _tokens(c) if c else None
+        if not atuais:
+            raise bling.ErroBling("O Bling não está conectado.")
+        if not bling.vencido(atuais):
+            return atuais
+        novos = bling.renovar(atuais["refresh"])
+        tokens = {**novos, "refresh": novos.get("refresh") or atuais["refresh"]}
+        c.token_cifrado = cifrar(json.dumps(tokens))
     return tokens
 
 

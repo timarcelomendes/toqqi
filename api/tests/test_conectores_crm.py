@@ -282,13 +282,13 @@ class _Resp:
 
 
 def test_pipedrive_cliente_pagina_e_usa_o_cabecalho(monkeypatch):
+    """Organizações e pessoas pela API v2 (as rotas v1 estão sem suporte desde 01/08/2026), com cursor."""
     import httpx
 
     pedidos = []
     paginas = [{"success": True, "data": [{"id": 1, "name": "A"}, {"id": 2, "name": "B"}],
-                "additional_data": {"pagination": {"more_items_in_collection": True, "next_start": 2}}},
-               {"success": True, "data": [{"id": 3, "name": "C"}],
-                "additional_data": {"pagination": {"more_items_in_collection": False}}}]
+                "additional_data": {"next_cursor": "c2"}},
+               {"success": True, "data": [{"id": 3, "name": "C"}], "additional_data": {"next_cursor": None}}]
 
     def pedir(metodo, url, params=None, json=None, timeout=None, headers=None):
         pedidos.append((metodo, url, params, headers))
@@ -296,14 +296,37 @@ def test_pipedrive_cliente_pagina_e_usa_o_cabecalho(monkeypatch):
 
     monkeypatch.setattr(httpx, "request", pedir)
     assert [o["nome"] for o in pipedrive.empresas(TOKEN, 10)] == ["A", "B", "C"]
-    assert [p[2]["start"] for p in pedidos] == [0, 2]
-    assert pedidos[0][1] == "https://api.pipedrive.com/v1/organizations" and pedidos[0][3]["x-api-token"] == TOKEN
+    assert [p[2].get("cursor") for p in pedidos] == [None, "c2"] and pedidos[0][2]["limit"] == 500
+    assert pedidos[0][1] == "https://api.pipedrive.com/api/v2/organizations" and pedidos[0][3]["x-api-token"] == TOKEN
     assert TOKEN not in pedidos[0][1] and "api_token" not in pedidos[0][2]  # o token nunca vai no endereço
     monkeypatch.setattr(httpx, "request", lambda *a, **k: _Resp(401, {"success": False}))
     with pytest.raises(pipedrive.ErroPipedrive, match="recusou o token"):
         pipedrive.conferir_token(TOKEN)
     monkeypatch.setattr(httpx, "request", lambda *a, **k: _Resp(200, {"success": True, "data": {"id": 99}}))
     assert pipedrive.criar_webhook(TOKEN, "https://x") == "99"
+
+
+def test_pipedrive_pessoas_do_negocio_pela_v2(monkeypatch):
+    import httpx
+
+    pedidos = []
+    pessoa_v2 = {"id": 7, "name": "Paula", "org_id": 3,
+                 "emails": [{"value": "x@a.com", "primary": False}, {"value": "paula@a.com", "primary": True}],
+                 "phones": [{"value": "11999990000", "primary": True}]}
+
+    def pedir(metodo, url, params=None, json=None, timeout=None, headers=None):
+        pedidos.append((url, params))
+        if url.endswith("/organizations/3"):
+            return _Resp(200, {"success": True, "data": {"id": 3, "name": "Norte"}})
+        return _Resp(200, {"success": True, "data": [pessoa_v2], "additional_data": {"next_cursor": None}})
+
+    monkeypatch.setattr(httpx, "request", pedir)
+    assert pipedrive.pessoas_do_negocio(TOKEN, "55") == [
+        {"id": "7", "nome": "Paula", "email": "paula@a.com", "telefone": "11999990000", "empresa_id": "3",
+         "empresa_nome": None}]
+    assert pedidos[0] == ("https://api.pipedrive.com/api/v2/persons", {"deal_id": "55", "limit": 500})
+    assert pipedrive.organizacao(TOKEN, "3") == {"id": "3", "nome": "Norte"}
+    assert pedidos[1][0] == "https://api.pipedrive.com/api/v2/organizations/3"
 
 
 def test_hubspot_cliente_busca_os_ganhos(monkeypatch):
@@ -329,3 +352,32 @@ def test_hubspot_cliente_busca_os_ganhos(monkeypatch):
     monkeypatch.setattr(httpx, "request", lambda *a, **k: _Resp(403, {}))
     with pytest.raises(hubspot.ErroHubspot, match="escopos"):
         hubspot.conferir_token(TOKEN)
+
+
+# ---- sincronização diária (20/12/2026: Omie, RD, Pipedrive e HubSpot, uma vez por dia) --------------------------------
+
+def test_sincronizacao_diaria_dos_crms(client, dono, admin, pd, monkeypatch):
+    from datetime import timedelta
+
+    from toqqi.core import relogio
+    from toqqi.modulos.conectores import diaria
+
+    assert _conectar(client, admin["h"], "pipedrive").status_code == 200
+    agora = relogio.agora()
+    # nunca sincronizou: sincroniza sozinho, sem usuário, e traz os contatos
+    assert diaria.sincronizar_diaria(agora) == {"feitas": 1, "falharam": 0, "adiadas": 0}
+    assert sql(dono, "select count(*) from contatos where codigo_externo like 'pd:%'")[0][0] == 2
+    # menos de 24 h depois: nada a fazer
+    assert diaria.sincronizar_diaria(agora + timedelta(hours=3)) == {"feitas": 0, "falharam": 0, "adiadas": 0}
+    # o token caiu: a tentativa falha, guarda o erro e só volta 24 h depois da tentativa
+    def recusar(token, maximo):
+        raise pipedrive.ErroPipedrive("O Pipedrive recusou o token.")
+
+    monkeypatch.setattr(pipedrive, "empresas", recusar)
+    depois = agora + timedelta(hours=25)
+    assert diaria.sincronizar_diaria(depois) == {"feitas": 0, "falharam": 1, "adiadas": 0}
+    assert diaria.sincronizar_diaria(depois + timedelta(hours=1)) == {"feitas": 0, "falharam": 0, "adiadas": 0}
+    assert sql(dono, "select erro from conectores where provedor = 'pipedrive'")[0][0]
+    # no Plano Grátis não há integrações
+    sql(dono, "update contas set situacao = 'gratis'")
+    assert diaria.sincronizar_diaria(depois + timedelta(days=3)) == {"feitas": 0, "falharam": 0, "adiadas": 0}

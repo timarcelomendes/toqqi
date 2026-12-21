@@ -71,12 +71,14 @@ def _ia() -> dict:
 
 def _conectores() -> dict:
     """Tarefa `conectores`: a nota de volta ao CRM (RD, Pipedrive, HubSpot), a sincronização diária do Bling, que roda
-    em segundo plano ({bling: {iniciadas}}), as pesquisas adiadas das notas fiscais e o valor mensal pelas notas
-    ({notas: {enviadas, descartadas, empresas_atualizadas}}) e o valor das notas do Bling que chegaram sem ele, lido
+    em segundo plano ({bling: {iniciadas}}), a dos outros conectores ({diaria: {feitas, falharam, adiadas}}), as
+    pesquisas adiadas das notas fiscais e o valor mensal pelas notas ({notas: {enviadas, descartadas,
+    empresas_atualizadas}}) e o valor das notas do Bling que chegaram sem ele, lido
     no detalhe de cada uma ({notas_valores: {lidas, completadas, removidas}}, 0035)."""
-    from toqqi.modulos.conectores import notas, servico_bling
+    from toqqi.modulos.conectores import diaria, notas, servico_bling
 
     return {**conectores.devolver_notas(), "bling": servico_bling.sincronizar_diaria(),
+            "diaria": diaria.sincronizar_diaria(),  # Omie, RD, Pipedrive e HubSpot, uma vez por dia (20/12/2026)
             "notas": {**notas.enviar_adiadas(), **notas.recalcular_diario()},
             "notas_valores": servico_bling.completar_valores_todas()}
 

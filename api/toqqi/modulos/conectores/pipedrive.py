@@ -1,10 +1,17 @@
-"""Cliente da API v1 do Pipedrive (https://api.pipedrive.com/v1), com o token de API pessoal do cliente no cabeçalho
-`x-api-token`. Só o que o conector usa: conferir o token, listar organizações e pessoas (páginas de 500), as pessoas de
-um negócio, cadastrar/remover o webhook de negócios (versão 2.0) e anotar no negócio. A leitura dos campos é tolerante
-(e-mail e telefone vêm em lista de {value, primary}; `org_id` vem como número ou como {value, name})."""
+"""Cliente da API do Pipedrive, com o token de API pessoal do cliente no cabeçalho `x-api-token`. Só o que o conector
+usa: conferir o token, listar organizações e pessoas (páginas de 500), as pessoas de um negócio, cadastrar/remover o
+webhook de negócios (versão 2.0) e anotar no negócio.
+
+Organizações e pessoas vão pela API v2 (/api/v2/...): as rotas v1 equivalentes estão sem suporte desde 01/08/2026 e
+podem sair sem aviso (changelog do Pipedrive, "Deprecated API v1 endpoints are now out of support"). Na v2 a lista
+pagina por cursor (`cursor` → `additional_data.next_cursor`), as pessoas de um negócio vêm de /persons?deal_id= e
+`org_id` é só o número. Usuário, webhooks e anotações continuam na v1, fora da lista de rotas descontinuadas. A
+leitura dos campos é tolerante (e-mail e telefone vêm em lista de {value, primary}; `org_id` vem como número ou, na
+v1, como {value, name})."""
 import httpx
 
 BASE = "https://api.pipedrive.com/v1"
+BASE_V2 = "https://api.pipedrive.com/api/v2"
 TEMPO = httpx.Timeout(20.0, connect=10.0)
 POR_PAGINA = 500
 
@@ -13,9 +20,10 @@ class ErroPipedrive(Exception):
     """Falha ao falar com o Pipedrive (mensagem pronta para a tela)."""
 
 
-def _pedir(metodo: str, caminho: str, token: str, params: dict | None = None, json: dict | None = None) -> dict:
+def _pedir(metodo: str, caminho: str, token: str, params: dict | None = None, json: dict | None = None,
+           base: str = BASE) -> dict:
     try:
-        r = httpx.request(metodo, f"{BASE}{caminho}", params=params, json=json, timeout=TEMPO,
+        r = httpx.request(metodo, f"{base}{caminho}", params=params, json=json, timeout=TEMPO,
                           headers={"x-api-token": token, "Accept": "application/json"})
     except httpx.TimeoutException:
         raise ErroPipedrive("O Pipedrive demorou para responder. Tente de novo em instantes.")
@@ -42,10 +50,12 @@ def conferir_token(token: str) -> None:
     _pedir("GET", "/users/me", token)
 
 
-def _paginas(caminho: str, token: str, maximo: int):
-    inicio, total = 0, 0
+def _paginas(caminho: str, token: str, maximo: int, params: dict | None = None):
+    """Lista da API v2, por cursor."""
+    cursor, total = None, 0
     while total < maximo:
-        dados = _pedir("GET", caminho, token, {"start": inicio, "limit": POR_PAGINA})
+        dados = _pedir("GET", caminho, token,
+                       {**(params or {}), "limit": POR_PAGINA, **({"cursor": cursor} if cursor else {})}, base=BASE_V2)
         itens = dados.get("data") or []
         for item in itens:
             if isinstance(item, dict):
@@ -53,10 +63,9 @@ def _paginas(caminho: str, token: str, maximo: int):
                 total += 1
                 if total >= maximo:
                     return
-        pag = ((dados.get("additional_data") or {}).get("pagination") or {})
-        if not itens or not pag.get("more_items_in_collection"):
+        cursor = (dados.get("additional_data") or {}).get("next_cursor")
+        if not itens or not cursor:
             return
-        inicio = pag.get("next_start") or inicio + len(itens)
 
 
 def empresas(token: str, maximo: int):
@@ -69,18 +78,20 @@ def contatos(token: str, maximo: int):
         yield pessoa(p)
 
 
+MAX_PESSOAS_NEGOCIO = 100
+
+
 def pessoas_do_negocio(token: str, deal_id: str) -> list[dict]:
-    dados = _pedir("GET", f"/deals/{deal_id}/persons", token)
-    return [pessoa(p) for p in (dados.get("data") or []) if isinstance(p, dict)]
+    return [pessoa(p) for p in _paginas("/persons", token, MAX_PESSOAS_NEGOCIO, {"deal_id": deal_id})]
 
 
 def uma_pessoa(token: str, person_id: str) -> dict | None:
-    dados = _pedir("GET", f"/persons/{person_id}", token).get("data")
+    dados = _pedir("GET", f"/persons/{person_id}", token, base=BASE_V2).get("data")
     return pessoa(dados) if isinstance(dados, dict) else None
 
 
 def organizacao(token: str, org_id: str) -> dict | None:
-    dados = _pedir("GET", f"/organizations/{org_id}", token).get("data")
+    dados = _pedir("GET", f"/organizations/{org_id}", token, base=BASE_V2).get("data")
     return {"id": ident(dados), "nome": dados.get("name")} if isinstance(dados, dict) else None
 
 
@@ -119,7 +130,8 @@ def primeiro(lista) -> str | None:
 def pessoa(p: dict) -> dict:
     org = p.get("org_id")
     return {"id": ident(p.get("id")), "nome": p.get("name"),
-            "email": primeiro(p.get("emails") or p.get("email")), "telefone": primeiro(p.get("phones") or p.get("phone")),
+            "email": primeiro(p.get("emails") or p.get("email")),
+            "telefone": primeiro(p.get("phones") or p.get("phone")),
             "empresa_id": ident(org), "empresa_nome": org.get("name") if isinstance(org, dict) else None}
 
 

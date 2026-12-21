@@ -321,6 +321,7 @@ def test_rota_interna_de_tarefas(client, monkeypatch):
                         "lembretes": {"contas": 0, "enviados": 0, "ignorados": 0},
                         "webhooks": {"entregues": 0, "falharam": 0},
                         "conectores": {"anotadas": 0, "falharam": 0, "negocios_hubspot": 0, "bling": {"iniciadas": 0},
+                                       "diaria": {"feitas": 0, "falharam": 0, "adiadas": 0},
                                        "notas": {"enviadas": 0, "descartadas": 0, "empresas_atualizadas": 0},
                                        "notas_valores": {"lidas": 0, "completadas": 0, "removidas": 0}},
                         "ia": {"analisadas": 0, "falharam": 0, "limite": 0,

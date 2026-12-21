@@ -18,6 +18,7 @@ from toqqi.core.relogio import FUSO
 TEMPO = httpx.Timeout(20.0, connect=10.0)
 POR_PAGINA = 100
 PAUSA = 0.35  # o Bling aceita 3 pedidos por segundo
+ESPERAS_LIMITE = (1.0, 2.0, 4.0)  # quando o Bling pede pausa (429): esperas antes de tentar de novo; depois, erro
 
 
 class ErroBling(Exception):
@@ -68,18 +69,29 @@ def vencido(tokens: dict) -> bool:
         return True
 
 
-def pedir(tokens: dict, caminho: str, params: dict | None = None) -> dict:
-    """GET na API v3 com o access token (quem chama renova antes, se `vencido`)."""
+def _espera(r: httpx.Response, padrao: float) -> float:
     try:
-        r = httpx.get(f"{config().BLING_API_URL}{caminho}", params=params, timeout=TEMPO,
-                      headers={"Authorization": f"Bearer {tokens['access']}"})
-    except httpx.HTTPError:
-        raise ErroBling("Não conseguimos falar com o Bling. Tente de novo em instantes.")
+        return min(max(float(r.headers.get("Retry-After") or padrao), 0.0), 10.0)
+    except ValueError:
+        return padrao
+
+
+def pedir(tokens: dict, caminho: str, params: dict | None = None) -> dict:
+    """GET na API v3 com o access token (quem chama renova antes, se `vencido`). Quando o Bling pede pausa (429),
+    espera e tenta de novo até 3 vezes (o Retry-After, se vier, até 10 s); depois, erro."""
+    for tentativa in range(len(ESPERAS_LIMITE) + 1):
+        try:
+            r = httpx.get(f"{config().BLING_API_URL}{caminho}", params=params, timeout=TEMPO,
+                          headers={"Authorization": f"Bearer {tokens['access']}"})
+        except httpx.HTTPError:
+            raise ErroBling("Não conseguimos falar com o Bling. Tente de novo em instantes.")
+        if r.status_code != 429:
+            break
+        if tentativa == len(ESPERAS_LIMITE):
+            raise ErroBling("O Bling pediu uma pausa (limite de pedidos). Tente de novo em alguns minutos.")
+        time.sleep(_espera(r, ESPERAS_LIMITE[tentativa]))
     if r.status_code == 401:
         raise ErroBling("O Bling recusou o acesso. Conecte de novo.")
-    if r.status_code == 429:
-        time.sleep(1)
-        return pedir(tokens, caminho, params)
     if r.status_code == 404:
         return {}
     if r.status_code >= 400:
