@@ -3,7 +3,6 @@ import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   PADROES_SITE,
-  TEMPO_PLANOS_MS,
   formatarReais,
   proximoPasso,
   temSessao,
