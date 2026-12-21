@@ -4,11 +4,16 @@
    nunca apaga nem sobrescreve, e para no limite de contatos do plano;
 2. com "Pesquisar quando um pedido for faturado", recebe o aviso do Omie (o cliente cadastra o endereço mostrado pelo
    Toqqi no portal do desenvolvedor do Omie, nos eventos de pedido faturado ou nota autorizada) e manda a pesquisa NPS
-   aos contatos ativos daquele cliente, pelas regras do disparo por evento da integração.
+   aos contatos ativos daquele cliente, pelas regras do disparo por evento da integração;
+3. (21/12/2026) a cada sincronização (o botão ou a diária, `diaria.py`), traz as NF-e de saída emitidas no Omie
+   (`importar_notas`): na primeira vez, as dos últimos 12 meses; depois, desde a última leitura (com 3 dias de folga,
+   para pegar o cancelamento). Valem para o valor mensal automático das empresas (`notas.py`), como no Bling. A leitura
+   não depende do aviso (o formato do aviso de nota do Omie não é documentado); a nota cancelada sai.
 As chaves e o segredo do endereço ficam cifrados; a busca do aviso é pelo hash do segredo."""
 import json
+import logging
 import secrets
-from datetime import timedelta
+from datetime import date, timedelta
 from types import SimpleNamespace
 
 from sqlalchemy import false, select
@@ -22,7 +27,7 @@ from toqqi.core.deps import Contexto
 from toqqi.core.errors import AppError, erro_do_banco
 from toqqi.core.segredos import cifrar, decifrar
 from toqqi.core.texto import telefone_canonico
-from toqqi.modelos import Conector, Conta, Contato, Empresa
+from toqqi.modelos import Conector, Conta, Contato, Empresa, NotaFiscal
 from toqqi.modulos.conectores import notas, omie
 from toqqi.modulos.conectores.servico import _existe, _hash, _texto
 from toqqi.modulos.empresas.desfecho import marcar
@@ -35,6 +40,10 @@ PROVEDOR = "omie"
 RECURSO = "O conector do Omie"
 MAX_CLIENTES = 5000
 MAX_CONTATOS_AVISO = 5
+PAGINAS_NOTAS = 10  # por sincronização (100 notas cada); o histórico grande continua na seguinte
+FOLGA_NOTAS = timedelta(days=3)
+
+log = logging.getLogger("toqqi.conectores.omie")
 
 
 def _url_aviso(segredo: str) -> str:
@@ -61,7 +70,8 @@ def _json(c: Conector | None) -> dict:
             "dias_apos_nota": int((c.opcoes or {}).get("dias_apos_nota") or 0),
             "url_aviso": _url_aviso(chaves["segredo"]) if chaves.get("segredo") else None,
             "eventos": list(omie.TOPICOS_PESQUISA), "sincronizado_em": c.sincronizado_em, "resumo": c.resumo,
-            "erro": c.erro, "conectado_em": c.criado_em}
+            "erro": c.erro, "conectado_em": c.criado_em,
+            "notas_ate": (c.opcoes or {}).get("notas_ate"), "notas_lendo": "notas_lendo" in (c.opcoes or {})}
 
 
 def _erro(e: omie.ErroOmie) -> AppError:
@@ -184,8 +194,75 @@ def sincronizar(ctx: Contexto) -> dict:
             r["contatos_novos"] += 1
         c = _obter(s)
         c.sincronizado_em, c.resumo, c.erro = relogio.agora(), r, None
+    r.update(importar_notas(ctx.conta_id, chaves))
+    with em_conta(ctx.conta_id) as s:
+        c = _obter(s)
+        if c is not None:
+            c.resumo = r
+            if r.get("notas_erro"):
+                c.erro = f"Clientes sincronizados, mas as notas não vieram: {r['notas_erro']}"[:300]
         registrar(s, "conector_sincronizado", "info", {"provedor": PROVEDOR, **r}, usuario_id=ctx.usuario_id)
     return r
+
+
+# ---- notas fiscais (valor mensal automático) --------------------------------------------------------
+
+def importar_notas(conta_id: int, chaves: dict, paginas: int | None = None) -> dict:
+    """Lê até `paginas` páginas de NF-e e grava as novas; a cancelada sai. O estado fica em `opcoes`: `notas_lendo`
+    ({de, ate, pagina}) enquanto a janela não termina; `notas_ate` quando terminou. Falha do Omie não levanta (fica
+    em `notas_erro`; a leitura continua de onde parou na próxima). Devolve {notas_novas, notas_lendo, notas_erro?}."""
+    hoje = relogio.hoje()
+    with em_conta(conta_id) as s:
+        c = _obter(s)
+        if c is None:
+            return {}
+        opcoes = dict(c.opcoes or {})
+    estado = opcoes.get("notas_lendo")
+    if not estado:
+        ate_antes = opcoes.get("notas_ate")
+        de = (date.fromisoformat(ate_antes) - FOLGA_NOTAS) if ate_antes else hoje - timedelta(days=365)
+        estado = {"de": de.isoformat(), "ate": hoje.isoformat(), "pagina": 1}
+    de, ate, pagina = date.fromisoformat(estado["de"]), date.fromisoformat(estado["ate"]), int(estado["pagina"])
+    r = {"notas_novas": 0, "notas_lendo": True}
+    terminou = False
+    try:
+        for _ in range(paginas or PAGINAS_NOTAS):
+            itens, total = omie.pagina_notas(chaves, de, ate, pagina)
+            r["notas_novas"] += _gravar_notas(conta_id, itens)
+            if not itens or pagina >= total:
+                terminou = True
+                break
+            pagina += 1
+    except omie.ErroOmie as e:
+        r["notas_erro"] = str(e)[:200]
+    with em_conta(conta_id) as s:
+        c = _obter(s)
+        if c is not None:
+            novas = {k: v for k, v in (c.opcoes or {}).items() if k != "notas_lendo"}
+            if terminou:
+                novas["notas_ate"] = ate.isoformat()
+            else:
+                novas["notas_lendo"] = {"de": de.isoformat(), "ate": ate.isoformat(), "pagina": pagina}
+            c.opcoes = novas
+    r["notas_lendo"] = not terminou
+    notas.atualizar_conta(conta_id)
+    return r
+
+
+def _gravar_notas(conta_id: int, itens: list[dict]) -> int:
+    novas = 0
+    with em_conta(conta_id) as s:
+        for item in itens:
+            n = omie.nota_da_lista(item)
+            if n is None:
+                continue
+            if n["cancelada"]:
+                s.execute(NotaFiscal.__table__.delete().where(NotaFiscal.provedor == PROVEDOR,
+                                                              NotaFiscal.chave == n["chave"]))
+                continue
+            novas += notas.registrar(s, provedor=PROVEDOR, chave=n["chave"], cliente_externo=f"omie:{n['cliente']}",
+                                     emitida_em=n["emitida_em"], valor=n["valor"], numero=n["numero"])
+    return novas
 
 
 def receber_aviso(segredo: str, corpo: dict) -> list:
@@ -257,3 +334,29 @@ def receber_aviso(segredo: str, corpo: dict) -> list:
             if c:
                 c.erro = f"Pedido faturado sem pesquisa: {erros[0]}"[:300]
     return envios
+
+
+def continuar_notas_todas() -> dict:
+    """Tarefa `conectores`: continua o histórico das notas que ficou no meio (`notas_lendo`), sem sincronizar os
+    clientes de novo, fora do Plano Grátis. Uma conta grande termina os 12 meses em algumas rodadas. {contas, novas}."""
+    with modo_sistema() as s:
+        linhas = s.execute(select(Conector.conta_id, Conector.token_cifrado).join(Conta, Conta.id == Conector.conta_id)
+                           .where(Conector.provedor == PROVEDOR, Conta.situacao != gratis.GRATIS,
+                                  Conector.opcoes.has_key("notas_lendo"))  # noqa: W601
+                           .order_by(Conector.conta_id)).all()
+    r = {"contas": 0, "novas": 0}
+    for conta_id, cifrado in linhas[:5]:
+        try:
+            chaves = json.loads(decifrar(cifrado) or "null")
+        except ValueError:
+            chaves = None
+        if not chaves:
+            continue
+        try:
+            parcial = importar_notas(conta_id, chaves)
+        except Exception:  # noqa: BLE001 - uma conta com problema não para as outras
+            log.exception("Omie (conta %s): erro ao continuar as notas.", conta_id)
+            continue
+        r["contas"] += 1
+        r["novas"] += parcial.get("notas_novas", 0)
+    return r

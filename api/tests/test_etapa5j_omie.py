@@ -22,7 +22,7 @@ CLIENTES = [
 
 @pytest.fixture
 def falso(monkeypatch):
-    estado = {"ok": True, "consultas": []}
+    estado = {"ok": True, "consultas": [], "notas": [], "pedidos_notas": []}
 
     def conferir(chaves):
         if not estado["ok"]:
@@ -35,7 +35,19 @@ def falso(monkeypatch):
     monkeypatch.setattr(omie, "conferir", conferir)
     monkeypatch.setattr(omie, "clientes", lambda chaves, maximo: iter(CLIENTES))
     monkeypatch.setattr(omie, "cliente", cliente)
+
+    def pagina_notas(chaves, de, ate, pagina):  # 2 por página
+        estado["pedidos_notas"].append((de, ate, pagina))
+        todas = estado["notas"]
+        return todas[(pagina - 1) * 2:pagina * 2], max(1, -(-len(todas) // 2))
+
+    monkeypatch.setattr(omie, "pagina_notas", pagina_notas)
     return estado
+
+
+def _nf(nid, cliente, valor, emissao, **ide):
+    return {"ide": {"nNF": str(nid), "dEmi": emissao, "tpNF": "1", "tpAmb": "1", "finNFe": "1", **ide},
+            "compl": {"nIdNF": nid}, "nfDestInt": {"nCodCli": cliente}, "total": {"ICMSTot": {"vNF": valor}}}
 
 
 @pytest.fixture
@@ -68,7 +80,8 @@ def test_sincronizar(client, dono, admin, falso):
     r = client.post(f"{API}/integracoes/conectores/omie/sincronizar", headers=h)
     assert r.status_code == 200, r.text
     assert r.json() == {"empresas_novas": 3, "empresas_existentes": 0, "contatos_novos": 2, "contatos_existentes": 0,
-                        "sem_email_ou_telefone": 1, "inativos": 1, "limite_do_plano": False, "cortado": False}
+                        "sem_email_ou_telefone": 1, "inativos": 1, "limite_do_plano": False, "cortado": False,
+                        "notas_novas": 0, "notas_lendo": False}
     linhas = sql(dono, "select c.nome, c.email, c.telefone, e.nome, e.documento from contatos c "
                        "join empresas e on e.id = c.empresa_id order by c.nome")
     assert [tuple(x)[:2] + (tuple(x)[3], tuple(x)[4]) for x in linhas] == [
@@ -143,3 +156,59 @@ def test_pedido_faturado_adiado(client, dono, admin, falso, monkeypatch):
     assert [m.para for m in caixa_memoria[antes:]] == ["compras@azul.com.br"]
     # reconectar (trocar as chaves) não perde o atraso
     assert _conectar(client, h).json()["dias_apos_nota"] == 3
+
+
+def test_notas_do_omie_dao_o_valor_mensal(client, dono, admin, falso, monkeypatch):
+    """21/12/2026: as NF-e de saída dos últimos 12 meses entram ao sincronizar e dão o valor mensal automático; a
+    entrada, a de teste e a devolução não contam; a cancelada sai; o histórico grande continua na tarefa."""
+    from datetime import date, timedelta
+
+    from toqqi import tarefas
+    from toqqi.core import relogio
+    from toqqi.modulos.conectores import servico_omie
+
+    h = admin["h"]
+    _conectar(client, h)
+    hoje = relogio.hoje()
+    dia = (hoje - timedelta(days=100)).strftime("%d/%m/%Y")
+    falso["notas"] = [_nf(1, 101, "1500.00", dia), _nf(2, 101, "1500.00", dia), _nf(3, 101, "999", dia, tpNF="0"),
+                      _nf(4, 101, "999", dia, tpAmb="2"), _nf(5, 101, "999", dia, finNFe="4"), _nf(6, 0, "999", dia)]
+    monkeypatch.setattr(servico_omie, "PAGINAS_NOTAS", 2)  # 3 páginas: a última fica para a tarefa
+    r = client.post(f"{API}/integracoes/conectores/omie/sincronizar", headers=h).json()
+    assert (r["notas_novas"], r["notas_lendo"]) == (2, True)
+    assert falso["pedidos_notas"][0] == (hoje - timedelta(days=365), hoje, 1)
+    # 3000 em ~4 meses (100 dias) → 750 por mês
+    assert sql(dono, "select valor_mensal::text, valor_mensal_auto from empresas where codigo_externo = 'omie:101'"
+               )[0] == ("750.00", True)
+    assert tarefas.executar("conectores")["conectores"]["omie_notas"] == {"contas": 1, "novas": 0}
+    assert sql(dono, "select opcoes->>'notas_ate', opcoes ? 'notas_lendo' from conectores where provedor = 'omie'"
+               )[0] == (hoje.isoformat(), False)
+    # depois: só desde a última leitura (com folga), e a nota cancelada sai
+    falso["pedidos_notas"].clear()
+    falso["notas"] = [_nf(2, 101, "1500.00", dia, dCan=dia)]
+    r = client.post(f"{API}/integracoes/conectores/omie/sincronizar", headers=h).json()
+    assert falso["pedidos_notas"] == [(hoje - timedelta(days=3), hoje, 1)] and r["notas_lendo"] is False
+    assert sql(dono, "select count(*) from notas_fiscais where provedor = 'omie'")[0][0] == 1
+    assert sql(dono, "select valor_mensal::text from empresas where codigo_externo = 'omie:101'")[0][0] == "375.00"
+    assert isinstance(hoje, date)
+
+
+def test_notas_do_omie_falha_nao_derruba_os_clientes(client, dono, admin, falso, monkeypatch):
+    h = admin["h"]
+    _conectar(client, h)
+
+    def recusar(*a):
+        raise omie.ErroOmie("O Omie pediu uma pausa (limite de consumo da API). Tente de novo em 1 minuto.")
+
+    monkeypatch.setattr(omie, "pagina_notas", recusar)
+    r = client.post(f"{API}/integracoes/conectores/omie/sincronizar", headers=h)
+    assert r.status_code == 200 and r.json()["contatos_novos"] == 2 and r.json()["notas_lendo"] is True
+    assert "as notas não vieram" in client.get(f"{API}/integracoes/conectores", headers=h).json()["omie"]["erro"]
+
+
+def test_nota_da_lista_le_os_campos_do_omie():
+    n = omie.nota_da_lista(_nf(77, 9, "1234,5", "05/03/2026"))
+    assert n["chave"] == "nfe:77" and n["cliente"] == "9" and str(n["valor"]) == "1234.50"
+    assert n["emitida_em"].date().isoformat() == "2026-03-05" and n["cancelada"] is False
+    sem_id = _nf(0, 9, "10", "05/03/2026", serie="2", mod="55") | {"compl": {}}
+    assert omie.nota_da_lista(sem_id)["chave"] == "nfe:55-2-0"

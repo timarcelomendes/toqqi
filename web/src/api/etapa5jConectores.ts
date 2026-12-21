@@ -37,8 +37,11 @@ export interface ConectorOmie {
   url_aviso?: string | null
   eventos?: string[]
   sincronizado_em?: string | null
-  resumo?: (ResumoSincronizacao & { inativos: number }) | null
+  resumo?: (ResumoSincronizacao & { inativos: number; notas_novas?: number; notas_lendo?: boolean }) | null
   erro?: string | null
+  /** 21/12/2026: até que dia as NF-e do Omie já foram lidas (null = ainda não) e se o histórico está no meio. */
+  notas_ate?: string | null
+  notas_lendo?: boolean
 }
 
 export interface ConectorBling {

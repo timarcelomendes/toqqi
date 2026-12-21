@@ -6,7 +6,7 @@ import { onMounted, ref } from 'vue'
 import { conectoresApi, mensagemDoErro, type ConectorOmie } from '@/api'
 import { avisar } from '@/composables/avisos'
 import { confirmar } from '@/composables/confirmacao'
-import { formatarDataHora } from '@/utils/datas'
+import { formatarData, formatarDataHora } from '@/utils/datas'
 import { formatarNumero } from '@/utils/formatos'
 import Alerta from '@/components/ui/Alerta.vue'
 import Botao from '@/components/ui/Botao.vue'
@@ -130,7 +130,7 @@ onMounted(carregar)
         <div><dt class="font-semibold text-texto">Clientes</dt><dd class="text-texto-suave">“Sincronizar agora” traz os clientes ativos do Omie: cada um vira uma empresa (nome fantasia, CNPJ ou CPF) com um contato (e-mail e telefone do cadastro). Nunca apaga nem muda o que já existe aqui, e respeita o limite de contatos do plano.</dd></div>
         <div><dt class="font-semibold text-texto">Pesquisa no pedido faturado</dt><dd class="text-texto-suave">Com o endereço do Toqqi cadastrado nos webhooks do aplicativo no Omie, o cliente de cada pedido faturado (ou nota autorizada) recebe a pesquisa NPS, uma vez por pedido: na hora ou alguns dias depois, como você escolher.</dd></div>
         <div><dt class="font-semibold text-texto">Segurança</dt><dd class="text-texto-suave">O App Key e o App Secret ficam cifrados. O endereço do aviso tem um segredo da sua conta; avisos de outro aplicativo são ignorados.</dd></div>
-        <div><dt class="font-semibold text-texto">Ainda não faz</dt><dd class="text-texto-suave">Não traz o valor mensal pelo faturamento e não devolve a nota ao Omie.</dd></div>
+        <div><dt class="font-semibold text-texto">Notas e valor mensal</dt><dd class="text-texto-suave">A cada sincronização (e sozinho, uma vez por dia) o Toqqi lê as NF-e de venda emitidas no Omie: na primeira vez, as dos últimos 12 meses. Com elas, cada empresa ganha o valor mensal pelo faturamento, a base da receita em risco. A nota cancelada sai da conta. As notas de serviço (NFS-e) ainda não entram.</dd></div>
       </dl>
     </details>
     <Alerta v-if="erroCarga" tom="erro">{{ erroCarga }} <button type="button" class="link" @click="carregar">Tentar de novo</button></Alerta>
@@ -174,22 +174,40 @@ onMounted(carregar)
         {{ formatarNumero(estado.resumo.contatos_existentes) }} já estavam no Toqqi<template v-if="estado.resumo.inativos">; {{ estado.resumo.inativos }} clientes inativos ignorados</template><template v-if="estado.resumo.sem_email_ou_telefone">; {{ estado.resumo.sem_email_ou_telefone }} sem e-mail nem telefone</template>.
         <template v-if="estado.resumo.limite_do_plano"> Parou no limite de contatos do seu plano.</template>
       </p>
+      <p class="text-sm text-texto-suave" data-notas-omie>
+        <template v-if="estado.notas_lendo">Trazendo as notas dos últimos 12 meses: continua sozinho nas próximas horas.</template>
+        <template v-else-if="estado.notas_ate">Notas fiscais lidas até {{ formatarData(estado.notas_ate) }}.</template>
+        <template v-else>As notas fiscais entram na primeira sincronização.</template>
+        <template v-if="estado.resumo?.notas_novas"> Na última vez, {{ formatarNumero(estado.resumo.notas_novas) }} notas novas.</template>
+      </p>
       <div class="rounded-xl border border-borda p-4">
         <Interruptor v-model="pesquisar" rotulo="Pesquisar quando um pedido for faturado" descricao="O cliente recebe a pesquisa NPS pelas regras de envio da conta (descadastro, descanso e canal)." @update:model-value="alterar" />
         <QuandoPesquisar v-if="pesquisar" v-model="dias" class="mt-4" evento="nota do pedido" @escolher="alterarDias" />
       </div>
       <div v-if="pesquisar && estado.url_aviso" class="flex flex-col gap-2 rounded-xl bg-superficie-2 p-4 text-sm" data-url-aviso-omie>
-        <p class="font-semibold text-texto">Cadastre este endereço nos webhooks do aplicativo no Omie</p>
-        <p class="text-texto-suave">
-          Na Área do Desenvolvedor do Omie (developer.omie.com.br), em Aplicativos, clique no aplicativo da sua empresa e em
-          “Adicionar novo webhook”. Cole o endereço, ligue os eventos {{ (estado.eventos ?? []).join(', ') }} e clique em
-          “Salvar”.
-        </p>
+        <p class="font-semibold text-texto">Para a pesquisa sair no faturamento, cadastre este endereço no Omie</p>
         <div class="flex items-center gap-2">
           <code class="min-w-0 flex-1 truncate rounded-lg border border-borda bg-superficie px-3 py-2 text-xs">{{ estado.url_aviso }}</code>
           <BotaoCopiar :texto="estado.url_aviso" rotulo="Copiar endereço" />
         </div>
-        <p class="text-xs text-texto-fraco">O endereço tem um segredo da sua conta: não compartilhe.</p>
+        <!-- Caminho conferido na Central de Ajuda do Omie em 21/12/2026 ("Utilizando os Webhooks no Omie"): só o perfil
+             administrador vê os webhooks, e eles valem para as sessões novas do Omie. -->
+        <ol class="flex list-decimal flex-col gap-1.5 pl-5 text-texto-suave" data-passos-webhook-omie>
+          <li>Copie o endereço acima.</li>
+          <li>
+            Entre no Omie com um usuário administrador e, em outra aba, abra a Área do Desenvolvedor:
+            <a href="https://developer.omie.com.br" target="_blank" rel="noopener noreferrer" class="link">developer.omie.com.br</a>.
+          </li>
+          <li>Clique em <strong>Aplicativos</strong> e no nome do aplicativo da sua empresa: abrem as credenciais e os webhooks dele.</li>
+          <li>Clique em <strong>Adicionar novo webhook</strong> e cole o endereço.</li>
+          <li>Ligue os eventos {{ (estado.eventos ?? []).join(', ') }}.</li>
+          <li>Desça até o fim da página e clique em <strong>Salvar</strong>. O Omie manda um aviso de teste, e o Toqqi responde que recebeu.</li>
+          <li>Recarregue a página do Omie: o webhook só vale para as sessões abertas depois de salvar.</li>
+        </ol>
+        <p class="text-xs text-texto-fraco">
+          O endereço tem um segredo da sua conta: não compartilhe. O webhook serve só para a pesquisa; as notas e o valor
+          mensal vêm sem ele.
+        </p>
       </div>
       <div class="flex flex-wrap gap-2">
         <Botao :carregando="ocupado === 'sincronizar'" :desabilitado="ocupado !== null && ocupado !== 'sincronizar'" @click="sincronizar">Sincronizar agora</Botao>

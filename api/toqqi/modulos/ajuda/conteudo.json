@@ -3835,6 +3835,7 @@
               "itens": [
                 "Sincronizar agora: cada cliente ativo do Omie vira uma empresa (nome fantasia, CNPJ ou CPF) com um contato (o e-mail e o telefone do cadastro). Nunca apaga nem muda quem já está no Toqqi, e para no limite de contatos do plano.",
                 "Pesquisar quando um pedido for faturado: copie o endereço mostrado pelo Toqqi; na Área do Desenvolvedor do Omie, em Aplicativos, clique no aplicativo da empresa e em “Adicionar novo webhook”, cole o endereço, ligue os eventos de pedido faturado e nota autorizada e salve. O cliente do pedido recebe a pesquisa NPS, uma vez por pedido, pelas regras de envio da conta.",
+                "Notas fiscais: a cada sincronização (e sozinho, uma vez por dia), o Toqqi lê as NF-e de venda emitidas no Omie, na primeira vez as dos últimos 12 meses. Com elas, cada empresa ganha o valor mensal pelo faturamento; a nota cancelada sai da conta. Não precisa do webhook. As notas de serviço (NFS-e) ainda não entram.",
                 "Desconectar apaga as chaves; remova também o webhook no Omie."
               ]
             }

@@ -47,10 +47,29 @@ describe('Integrações › Omie', () => {
     expect(w.text()).not.toContain('Configurações › Integrações')
   })
 
-  it('o webhook: Aplicativos › o aplicativo › “Adicionar novo webhook”, os eventos e “Salvar”', async () => {
+  it('o webhook, passo a passo (Central de Ajuda do Omie, 21/12/2026): Aplicativos › o aplicativo › “Adicionar novo webhook”, os eventos, “Salvar” e recarregar', async () => {
     const w = await abrir(conectado)
-    expect(texto(w.get('[data-url-aviso-omie]').findAll('p')[1]!.element)).toBe(
-      'Na Área do Desenvolvedor do Omie (developer.omie.com.br), em Aplicativos, clique no aplicativo da sua empresa e em “Adicionar novo webhook”. Cole o endereço, ligue os eventos VendaProduto.Faturada, NFe.NotaAutorizada e clique em “Salvar”.',
-    )
+    const passos = w.findAll('[data-passos-webhook-omie] > li').map((li) => texto(li.element))
+    expect(passos).toEqual([
+      'Copie o endereço acima.',
+      'Entre no Omie com um usuário administrador e, em outra aba, abra a Área do Desenvolvedor: developer.omie.com.br.',
+      'Clique em Aplicativos e no nome do aplicativo da sua empresa: abrem as credenciais e os webhooks dele.',
+      'Clique em Adicionar novo webhook e cole o endereço.',
+      'Ligue os eventos VendaProduto.Faturada, NFe.NotaAutorizada.',
+      'Desça até o fim da página e clique em Salvar. O Omie manda um aviso de teste, e o Toqqi responde que recebeu.',
+      'Recarregue a página do Omie: o webhook só vale para as sessões abertas depois de salvar.',
+    ])
+    expect(w.get('[data-passos-webhook-omie] a').attributes('target')).toBe('_blank')
+  })
+
+  it('as notas: o histórico no meio, lidas até um dia, ou ainda não', async () => {
+    let w = await abrir({ ...conectado, notas_lendo: true })
+    expect(texto(w.get('[data-notas-omie]').element)).toContain('Trazendo as notas dos últimos 12 meses')
+    w.unmount()
+    w = await abrir({ ...conectado, notas_ate: '2026-12-20', resumo: { empresas_novas: 0, contatos_novos: 0, contatos_existentes: 3, inativos: 0, sem_email_ou_telefone: 0, limite_do_plano: false, notas_novas: 12 } })
+    expect(texto(w.get('[data-notas-omie]').element)).toBe('Notas fiscais lidas até 20/12/2026. Na última vez, 12 notas novas.')
+    w.unmount()
+    w = await abrir(conectado)
+    expect(texto(w.get('[data-notas-omie]').element)).toBe('As notas fiscais entram na primeira sincronização.')
   })
 })
