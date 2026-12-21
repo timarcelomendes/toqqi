@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import IconeToqqiAI from '@/components/app/IconeToqqiAI.vue'
 
-/** As formas do símbolo, iguais às de design-system/marca/toqqi-simbolo.svg e de Marca.vue. */
+/** As formas do símbolo, iguais às de design-system/marca/toqqi-simbolo.svg. */
 function formas(svg: Element) {
   return {
     circulos: [...svg.querySelectorAll('circle')].map((c) => [c.getAttribute('cx'), c.getAttribute('cy'), c.getAttribute('r')]),
