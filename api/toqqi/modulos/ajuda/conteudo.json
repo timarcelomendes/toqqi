@@ -781,8 +781,8 @@
             {
               "tipo": "lista",
               "itens": [
-                "O menu tem cinco seções, e as telas de cada uma aparecem em abas no topo: Início (Visão geral, Decisões e Planos de ação), Clientes (Contatos, Respostas e Crescimento), Pesquisas (Envios e Formulários), Resultados (Relatórios).",
-                "Ajustes, embaixo: Configurações, Integrações, Equipe, Assinatura e Auditoria. Cada tela só aparece para quem tem a permissão.", "O Início abre simples: as decisões do Toqqi, três números e o que mudou. O painel completo, com todos os gráficos, fica em “Ver painel completo”; ali dá para deixar o Início abrir sempre nele.",
+                "O menu segue o ciclo do Toqqi, e as telas de cada parte aparecem em abas no topo: Ouvir (Respostas, Envios e Formulários), Entender (Painel e Relatórios), Agir (Hoje, Todas as decisões e Planos de ação), Resultado e, depois, Clientes (Contatos e Crescimento). Embaixo do nome fica o número de agora: quantos respondem, o que mais pesa, quanto está em jogo e quanto voltou.",
+                "Ajustes, embaixo: Configurações, Integrações, Equipe, Assinatura e Auditoria. Cada tela só aparece para quem tem a permissão.", "O Início mostra uma decisão por vez, com o motivo e a mensagem pronta. O painel com todos os gráficos fica em Entender, na aba Painel. No fim do Início, “Abrir sempre no painel completo” troca a tela de abertura.",
                 "Ajuda: no rodapé da barra, acima de “Recolher menu”. Ela abre nas Jornadas: onde fica, como fazer e o resultado de cada funcionalidade. Use o campo “Buscar na ajuda” para achar um assunto.",
                 "Feedback: logo abaixo de Ajuda. Para contar à equipe Toqqi um erro, uma ideia, uma melhoria ou um elogio, e acompanhar as respostas.",
                 "Menu da sua conta: no topo da tela, com “Minha conta” e “Sair”.",
@@ -3162,7 +3162,7 @@
             {
               "tipo": "lista",
               "itens": [
-                "As decisões aparecem em “Para você decidir”, no Início, e na tela Decisões, as de maior valor primeiro. Quem aceita as decisões também recebe um e-mail quando chegam novas (no máximo a cada 3 horas, das 8h às 20h): toque numa decisão do e-mail para ver a mensagem e aceitar sem entrar no Toqqi. Para ajustar ou recusar, abra no Toqqi.",
+                "As decisões aparecem no Início, uma por vez, e na tela “Todas as decisões”, as de maior valor primeiro. No Início, toque no que está destacado na frase para mudar quem fala, quando e por onde; a mensagem acompanha. Se deixar para amanhã ou para segunda, dá para desfazer até a hora de sair. Quem aceita as decisões também recebe um e-mail quando chegam novas (no máximo a cada 3 horas, das 8h às 20h): toque numa decisão do e-mail para ver a mensagem e aceitar sem entrar no Toqqi. Para ajustar ou recusar, abra no Toqqi.",
                 "Aceitar: no WhatsApp, o responsável recebe a mensagem pronta por e-mail e manda do próprio celular; no e-mail, o Toqqi manda pelo e-mail da sua empresa, no horário de envios; na ligação, o responsável recebe o roteiro e o telefone. O plano de ação do cliente passa para “Em andamento”.",
                 "Ajustar: mude a mensagem, o assunto ou o canal antes de aceitar.",
                 "Recusar: escolha o motivo em um toque. Se quiser, guarde o porquê como regra da casa.",

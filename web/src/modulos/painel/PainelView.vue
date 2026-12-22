@@ -62,6 +62,8 @@ const cadastros = useCadastrosStore()
 const assistente = useAssistenteStore()
 const rota = useRoute()
 const router = useRouter()
+/** /painel ou /inicio (quem prefere o Início no completo). */
+const caminho = rota.path
 
 const primeiroNome = computed(() => sessao.usuario?.nome?.split(' ')[0] ?? '')
 
@@ -121,7 +123,7 @@ watch(
 watch(
   () => rota.query,
   (q) => {
-    if (rota.path !== '/inicio') return
+    if (rota.path !== caminho) return
     if (escrito !== null && filtrosDoEndereco(q) === escrito) return
     escrito = null
     const novos = filtrosDaConsulta(q)

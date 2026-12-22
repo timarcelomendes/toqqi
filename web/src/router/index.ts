@@ -48,12 +48,17 @@ const rotas: RouteRecordRaw[] = [
       { path: 'privacidade', name: 'privacidade', component: () => import('@/modulos/geral/DocumentoLegalView.vue'), props: { tipo: 'privacidade' }, meta: { titulo: 'Política de privacidade', ancoras: true } },
     ],
   },
+  // 0038: ligar o ciclo em 3 escolhas, sem o menu em volta
+  { path: '/comecar', name: 'comecar', component: () => import('@/modulos/comecar/ComecarView.vue'), meta: { titulo: 'Começar', logado: true, admin: true } },
   {
     path: '/',
     component: () => import('@/layouts/AppLayout.vue'),
     meta: { logado: true },
     children: [
       { path: 'inicio', name: 'inicio', component: () => import('@/modulos/inicio/InicioView.vue'), meta: { titulo: 'Início' } },
+      // 0038: o painel com todos os gráficos (Entender) e quanto voltou (Resultado)
+      { path: 'painel', name: 'painel', component: () => import('@/modulos/painel/PainelView.vue'), meta: { titulo: 'Painel', permissao: 'painel.ver' } },
+      { path: 'resultado', name: 'resultado', component: () => import('@/modulos/resultado/ResultadoView.vue'), meta: { titulo: 'Resultado', permissao: 'decisoes.aceitar' } },
       // 0036: o Toqqi decide, o gestor dá o aceite. Sem permissão na rota: quem recebeu a decisão delegada também abre
       // (a API mostra só o que a pessoa pode ver).
       { path: 'decisoes', name: 'decisoes', component: () => import('@/modulos/decisoes/DecisoesView.vue'), meta: { titulo: 'Decisões do Toqqi' } },

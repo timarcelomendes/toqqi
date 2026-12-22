@@ -10,6 +10,7 @@ import { usarFeedback } from '@/composables/feedback'
 import { textoAtencao, textoNovidades } from '@/modulos/feedback/logica'
 import logo from '@/assets/logo.svg'
 import Marca from '@/components/app/Marca.vue'
+import { usarCiclo } from '@/composables/ciclo'
 import { filtrarSecoes, itemAtivo, navegacaoRodape, paginaAtiva, type ItemNavegacao, type SecaoVisivel } from './navegacao'
 
 /** `recolhivel`: barra fixa do computador, que pode ficar só com os ícones. A gaveta do celular fica sempre aberta. */
@@ -25,7 +26,7 @@ function ativoNa(i: ItemNavegacao, isActive: boolean) {
   return itemAtivo(i, rota.path, rota.query, isActive)
 }
 
-// 20/12/2026: 5 seções pelo dia do gestor (as páginas de cada uma viram abas no topo da tela, AbasSecao); Ajustes e
+// 22/12/2026: o ciclo do Toqqi e os clientes (as páginas de cada uma viram abas no topo da tela, AbasSecao); Ajustes e
 // Plataforma embaixo.
 const visiveis = computed(() => filtrarSecoes(sessao.pode, sessao.superadmin, sessao.admin))
 const principais = computed(() => visiveis.value.filter((s) => !s.rodape))
@@ -45,11 +46,14 @@ const pedidos = usarPedidosAcesso()
 const feedback = usarFeedback()
 // 0036: as decisões do Toqqi esperando aceite (ao lado de Decisões), no mesmo ritmo.
 const decisoes = usarDecisoes()
+// 0038: o número de cada etapa do ciclo, embaixo do nome.
+const ciclo = usarCiclo()
 watch(
   () => rota.fullPath,
   () => {
     void pedidos.atualizar(sessao.pode('equipe.gerenciar'))
     if (sessao.pode('decisoes.aceitar')) void decisoes.atualizar()
+    void ciclo.atualizar()
     void feedback.atualizarNovidades()
     void feedback.atualizarAtencao(sessao.superadmin)
   },
@@ -105,12 +109,15 @@ const classeDica =
       :class="compacto ? 'overflow-visible' : 'overflow-y-auto'"
     >
       <ul class="flex flex-col gap-0.5" data-grupo-menu="principal">
-        <li v-for="sec in principais" :key="sec.rotulo">
+        <li v-for="(sec, i) in principais" :key="sec.rotulo" class="relative" :class="!sec.etapa && principais[i - 1]?.etapa ? 'mt-3 border-t border-borda pt-3' : ''">
+          <!-- a linha que liga uma etapa do ciclo à seguinte -->
+          <span v-if="sec.etapa && principais[i + 1]?.etapa" class="absolute -bottom-2.5 z-[1] h-4 w-px bg-borda-forte" :class="compacto ? 'left-1/2' : 'left-[1.375rem]'" aria-hidden="true" />
           <RouterLink v-slot="{ href, navigate }" :to="destino(sec)" custom>
             <a :href="href" :class="classes(secaoAtiva(sec))" :aria-current="secaoAtiva(sec) ? 'page' : undefined" data-secao-menu @click="(e) => { navigate(e); $emit('navegou') }">
               <component :is="sec.icone" class="size-5 shrink-0" aria-hidden="true" />
               <span :class="compacto ? 'sr-only' : 'flex-1'">
                 {{ sec.rotulo }}<span v-if="contagemSecao(sec) > 0" class="sr-only">, {{ textoContagemSecao(sec) }}</span>
+                <span v-if="!compacto && sec.etapa && ciclo.textos.value[sec.etapa]" class="block text-xs font-medium tabular-nums text-texto-suave" :data-numero-ciclo="sec.etapa">{{ ciclo.textos.value[sec.etapa] }}</span>
               </span>
               <span
                 v-if="contagemSecao(sec) > 0 && !compacto"

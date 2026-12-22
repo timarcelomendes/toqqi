@@ -8,7 +8,8 @@ from toqqi.core.validacao import TextoAte
 
 Canal = Literal["whatsapp", "email", "ligacao"]
 Motivo = Literal["ja_resolvido", "eu_mesmo", "nao_prioridade", "texto", "cliente_sensivel", "outro"]
-Tipo = Literal["retorno_detrator", "retorno_concluido"]
+Tipo = Literal["retorno_detrator", "retorno_concluido", "queda_compras"]
+Quando = Literal["agora", "amanha", "segunda"]
 NivelIn = Literal["desligado", "caso_a_caso", "permanente"]
 
 
@@ -38,11 +39,13 @@ Regra = Annotated[str | None, BeforeValidator(_texto_regra)]
 
 
 class AceitarIn(BaseModel):
-    """Aceitar como o Toqqi decidiu (corpo vazio) ou ajustar antes: a mensagem, o assunto do e-mail, o canal. `regra`:
-    guardar o que mudou como regra da casa."""
+    """Aceitar como o Toqqi decidiu (corpo vazio) ou ajustar antes: a mensagem, o assunto do e-mail, o canal, quem fala
+    e quando. `regra`: guardar o que mudou como regra da casa."""
     texto: Annotated[str, Field(max_length=1500)] | None = None
     assunto: TextoAte(150) = None
     canal: Canal | None = None
+    responsavel_id: int | None = None  # quem fala com o cliente (só quem aceita todas as decisões troca)
+    quando: Quando = "agora"
     regra: Regra = None
 
 

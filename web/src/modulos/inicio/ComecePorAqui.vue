@@ -37,6 +37,14 @@ function estado(p: PassoInicial): { rotulo: string; tom: 'sucesso' | 'marca' | '
 
 <template>
   <div class="grid grid-cols-1 items-start gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]" data-comece>
+    <!-- 0038: o caminho curto, para o administrador -->
+    <section v-if="sessao.admin" class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-3xl bg-slate-900 px-6 py-6 text-white dark:bg-superficie-2 lg:col-span-2" aria-labelledby="t-comecar-curto" data-comecar-curto>
+      <div class="max-w-2xl">
+        <h2 id="t-comecar-curto" class="text-xl font-extrabold tracking-tight sm:text-2xl">Ligue tudo em 3 escolhas</h2>
+        <p class="mt-1 leading-relaxed text-slate-300">Seus clientes, a pergunta e para onde vão as decisões. Com as notas fiscais, eu já mostro quem está comprando menos.</p>
+      </div>
+      <Botao para="/comecar" tamanho="lg">Começar</Botao>
+    </section>
     <!-- Os 4 passos -->
     <section class="cartao overflow-hidden" aria-labelledby="t-comece">
       <header class="flex flex-col gap-3 border-b border-borda px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">

@@ -66,7 +66,9 @@ export function situacaoTexto(d: Decisao, agora: Date = new Date()): string {
       return `Vale até ${quando(d.expira_em, agora)}`
     case 'aceita':
       return d.executar_em
-        ? `Aceita${por}. O e-mail sai ${quando(d.executar_em, agora)}, quando abre o horário de envios.`
+        ? d.canal !== 'email'
+          ? `Aceita${por}. ${d.canal === 'whatsapp' ? 'A mensagem' : 'O roteiro'} sai ${quando(d.executar_em, agora)}.`
+          : `Aceita${por}. O e-mail sai ${quando(d.executar_em, agora)}, quando abre o horário de envios.`
         : `Aceita${por}. Enviando…`
     case 'executada':
       return `Aceita${por}${em}${d.ajustada ? ', com ajustes' : ''}.`

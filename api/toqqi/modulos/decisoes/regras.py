@@ -20,6 +20,12 @@ TIPOS: dict[str, dict] = {
         "descricao": "Quando um plano de ação que nasceu de uma resposta é concluído, o Toqqi escreve o retorno "
                      "(\"você falou, nós fizemos\") e decide por onde mandar.",
     },
+    "queda_compras": {
+        "camada": "cliente",
+        "rotulo": "Cliente que parou de comprar",
+        "descricao": "Quando as notas fiscais do seu ERP mostram que um cliente parou, ou está comprando bem menos que "
+                     "o normal dele, o Toqqi decide quem fala com ele, por onde e com que mensagem.",
+    },
 }
 CAMADAS = {"cliente": "Cliente", "semana": "Semana", "gestao": "Gestão"}
 
@@ -43,7 +49,11 @@ MOTIVOS = {
 CANAIS = {"whatsapp": "WhatsApp do responsável", "email": "E-mail", "ligacao": "Ligação"}
 
 # depois disso a decisão expira
-VALIDADE = {"retorno_detrator": timedelta(days=2), "retorno_concluido": timedelta(days=5)}
+VALIDADE = {"retorno_detrator": timedelta(days=2), "retorno_concluido": timedelta(days=5),
+            "queda_compras": timedelta(days=5)}
+MAX_QUEDAS_POR_DIA = 5  # as de maior valor primeiro: a primeira leitura não enche a fila
+INTERVALO_QUEDA = timedelta(days=45)  # a mesma empresa não volta por queda nas compras antes disso
+LER_COMPRAS_A_CADA = timedelta(hours=20)
 JANELA_CANDIDATAS = timedelta(days=3)  # só ações criadas nos últimos 3 dias viram decisão (nada do histórico)
 INTERVALO_CONTATO = timedelta(days=14)  # no máximo 1 mensagem do Toqqi por contato a cada 14 dias
 JANELA_RESULTADO = timedelta(days=60)  # o resultado fecha em 60 dias (voltou a comprar ou não)

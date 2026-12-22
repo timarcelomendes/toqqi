@@ -147,7 +147,7 @@ describe('textos', () => {
     expect(situacaoTexto(decisao({ situacao: 'recusada', decidida_por: 'Ana', decidida_em: '2099-01-01T14:00:00Z', motivo_rotulo: 'Já foi resolvido' }), agora)).toBe(
       'Recusada por Ana em 01/01: Já foi resolvido.',
     )
-    expect(situacaoTexto(decisao({ situacao: 'aceita', decidida_por: 'Ana', executar_em: '2099-01-02T11:00:00Z' }), agora)).toBe(
+    expect(situacaoTexto(decisao({ canal: 'email', situacao: 'aceita', decidida_por: 'Ana', executar_em: '2099-01-02T11:00:00Z' }), agora)).toBe(
       'Aceita por Ana. O e-mail sai amanhã às 08:00, quando abre o horário de envios.',
     )
     expect(situacaoTexto(decisao({ situacao: 'expirada' }), agora)).toBe('Expirou sem decisão.')

@@ -8,7 +8,7 @@ export type CanalDecisao = 'whatsapp' | 'email' | 'ligacao'
 export type SituacaoDecisao = 'pendente' | 'aceita' | 'recusada' | 'expirada' | 'executada' | 'falhou'
 export type MotivoRecusa = 'ja_resolvido' | 'eu_mesmo' | 'nao_prioridade' | 'texto' | 'cliente_sensivel' | 'outro'
 export type NivelDecisao = 'desligado' | 'caso_a_caso' | 'permanente'
-export type TipoDecisao = 'retorno_detrator' | 'retorno_concluido' | (string & {})
+export type TipoDecisao = 'retorno_detrator' | 'retorno_concluido' | 'queda_compras' | (string & {})
 
 export interface ResultadoDecisao {
   voltou: boolean
@@ -19,6 +19,25 @@ export interface ResultadoDecisao {
   sem_compras: boolean
 }
 
+/** 0038: as compras da empresa por mês (até 6), o normal dela e o que ela costuma ter comprado até este dia do mês. */
+export interface GraficoCompras {
+  meses: { mes: string; valor: number }[]
+  normal: number
+  normal_ate_hoje: number
+  ate: string
+  ultima_em: string
+}
+
+/** A mensagem pronta de um canal e as outras versões dela. */
+export interface MensagemPronta {
+  original: string
+  assunto: string | null
+  curta?: string
+  formal?: string
+}
+
+export type QuandoDecisao = 'agora' | 'amanha' | 'segunda'
+
 export interface Decisao {
   id: number
   camada: 'cliente' | 'semana' | 'gestao'
@@ -26,6 +45,8 @@ export interface Decisao {
   tipo: TipoDecisao
   tipo_rotulo: string
   titulo: string
+  /** 0038: o caso numa frase (o que aconteceu com o cliente). */
+  manchete?: string
   porque: string
   dados: Record<string, unknown>
   valor_em_jogo: number | null
@@ -33,6 +54,11 @@ export interface Decisao {
   canal_rotulo: string
   /** Os canais que servem para o contato (para ajustar), só nas pendentes. */
   canais: { valor: CanalDecisao; rotulo: string }[]
+  /** 0038: por canal que serve, só nas pendentes. */
+  mensagens?: Partial<Record<CanalDecisao, MensagemPronta>>
+  grafico?: GraficoCompras | null
+  /** Aceita para depois e ainda não saiu. */
+  pode_desfazer?: boolean
   texto: string | null
   assunto: string | null
   texto_origem: 'modelo' | 'ia'
@@ -77,12 +103,16 @@ export interface ListaDecisoes extends Pagina<Decisao> {
 
 export interface ResumoInicioDecisoes extends ResumoDecisoes {
   proximas: Decisao[]
+  /** Quem pode falar com o cliente (só para quem aceita todas as decisões). */
+  responsaveis?: { id: number; nome: string; tem_email: boolean }[]
 }
 
 export interface AceitarDecisao {
   texto?: string
   assunto?: string
   canal?: CanalDecisao
+  responsavel_id?: number
+  quando?: QuandoDecisao
   /** Guardar o que mudou como regra da casa. */
   regra?: string
 }
@@ -163,6 +193,46 @@ export interface BoletimDecisoes extends ContagensBoletim {
   motivos_rotulos: Record<MotivoRecusa, string>
 }
 
+/** 0038: o ciclo em números; cada parte vem null para quem não pode ver. */
+export interface CicloToqqi {
+  ouvir: { percentual: number | null; responderam: number; convidados: number } | null
+  entender: { motivos: { chave: string; rotulo: string; reclamacoes: number; pct: number }[] } | null
+  nps: { mes: string; nps: number | null; total: number }[] | null
+  agir: { pendentes: number; valor_em_jogo: number }
+  resultado: { clientes: number; valor: number; por_mes: { mes: string; valor: number }[] } | null
+}
+
+export interface ResultadoToqqi {
+  valor: number
+  clientes: number
+  por_mes: { mes: string; valor: number }[]
+  voltaram: {
+    decisao_id: number
+    tipo_rotulo: string
+    valor: number
+    voltou_em: string
+    conversa_em: string
+    empresa: { id: number; nome: string }
+  }[]
+  medindo: number
+  executadas: number
+  pendentes: number
+  tem_notas: boolean
+  comparacao: Record<'com' | 'sem', { total: number; voltaram: number }> | null
+  plano_mensal: number | null
+}
+
+export interface AchadosToqqi {
+  empresas: number
+  notas: number
+  /** Clientes com histórico para comparar. */
+  comparaveis: number
+  motivo: 'sem_notas' | 'notas_paradas' | 'queda_geral' | null
+  clientes: number
+  valor: number
+  maiores: { empresa: { id: number; nome: string }; sinal: 'parou' | 'caiu'; valor: number; dias: number }[]
+}
+
 /** 0037: a decisão do link do e-mail "Para você decidir" (sem login). */
 export interface DecisaoPeloLink {
   conta: string
@@ -182,6 +252,10 @@ export const decisoesApi = {
   resumo: () => api.get<ResumoInicioDecisoes>('/decisoes/resumo'),
   obter: (id: number) => api.get<Decisao>(`/decisoes/${id}`),
   aceitar: (id: number, dados: AceitarDecisao = {}) => api.post<Decisao>(`/decisoes/${id}/aceitar`, dados),
+  desfazer: (id: number) => api.post<Decisao>(`/decisoes/${id}/desfazer`, {}),
+  ciclo: () => api.get<CicloToqqi>('/decisoes/ciclo'),
+  resultado: () => api.get<ResultadoToqqi>('/decisoes/resultado'),
+  achados: () => api.get<AchadosToqqi>('/decisoes/achados'),
   recusar: (id: number, dados: RecusarDecisao) => api.post<Decisao>(`/decisoes/${id}/recusar`, dados),
   configuracao: () => api.get<ConfigDecisoes>('/decisoes/configuracao'),
   salvarConfiguracao: (dados: SalvarConfigDecisoes) => api.put<ConfigDecisoes>('/decisoes/configuracao', dados),

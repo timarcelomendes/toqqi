@@ -11,6 +11,21 @@ export function formatarMoeda(v: number | string | null | undefined, vazio = '�
   return Number.isFinite(n) ? fmtMoeda.format(n) : vazio
 }
 
+const fmtInteiro = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
+/** R$ 31.200, sem centavos: para valores grandes, onde centavo é ruído. */
+export function moedaInteira(v: number | string | null | undefined): string {
+  return fmtInteiro.format(Math.round(Number(v ?? 0) || 0))
+}
+
+/** R$ 18,7 mil ou R$ 1,2 mi (rótulos de gráfico); até R$ 999, inteiro. */
+export function moedaCurta(v: number | string | null | undefined): string {
+  const n = Number(v ?? 0) || 0
+  const uma = (x: number) => x.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
+  if (Math.abs(n) >= 999_950) return `R$\u00a0${uma(n / 1_000_000)}\u00a0mi`
+  if (Math.abs(n) >= 1000) return `R$\u00a0${uma(n / 1000)}\u00a0mil`
+  return moedaInteira(n)
+}
+
 /** 1.250,00 (para o campo, sem "R$"). */
 export function formatarDecimal(v: number | string | null | undefined): string {
   if (v === null || v === undefined || v === '') return ''

@@ -8,11 +8,13 @@ import {
   FileText,
   History,
   Home,
+  LayoutDashboard,
   MessageSquareText,
   Plug,
   Send,
   ShieldCheck,
   Sprout,
+  TrendingUp,
   Building2,
   Settings,
   Users,
@@ -46,6 +48,8 @@ export const navegacaoPrincipal: ItemNavegacao[] = [
   { rotulo: 'Início', para: '/inicio', icone: Home },
   // 0036: as decisões do Toqqi que esperam o aceite (o número ao lado)
   { rotulo: 'Decisões', para: '/decisoes', icone: Scale, permissao: 'decisoes.aceitar', contador: 'decisoes' },
+  { rotulo: 'Resultado', para: '/resultado', icone: TrendingUp, permissao: 'decisoes.aceitar' },
+  { rotulo: 'Painel', para: '/painel', icone: LayoutDashboard, permissao: 'painel.ver' },
   { rotulo: 'Respostas', para: '/respostas', icone: MessageSquareText, permissao: 'respostas.ver' },
   { rotulo: 'Planos de ação', para: '/planos-de-acao', icone: ClipboardList, permissao: 'acoes.ver' },
   // Etapa 5c: indicações dos promotores e oportunidades de oferta.
@@ -53,7 +57,7 @@ export const navegacaoPrincipal: ItemNavegacao[] = [
   { rotulo: 'Relatórios', para: '/relatorios/empresas', prefixo: '/relatorios', icone: BarChart3, permissao: 'relatorios.ver' },
 ]
 
-/** A carteira, os envios e os formulários (no menu, nas seções Clientes e Pesquisas). */
+/** A carteira, os envios e os formulários (no menu, nas seções Clientes e Ouvir). */
 export const navegacaoPesquisas: ItemNavegacao[] = [
   { rotulo: 'Contatos', para: '/contatos', icone: UsersRound, permissao: 'contatos.ver' },
   { rotulo: 'Envios', para: '/envios', icone: Send, permissao: 'envios.ver' },
@@ -69,17 +73,22 @@ export const navegacaoAdministracao: ItemNavegacao[] = [
   { rotulo: 'Plataforma', para: '/plataforma', icone: Building2, superadmin: true, contador: 'feedbackPlataforma' },
 ]
 
-// ── Seções (20/12/2026, "acho o Toqqi burocrático") ─────────────────────────────────────────────────────────────
-// O menu mostra 5 seções, pelo dia do gestor; as páginas de cada uma viram abas no topo da tela (AbasSecao). As listas
-// acima continuam sendo o catálogo das páginas (permissão, prefixo, contador); as seções só as agrupam. Nada sumiu.
+// ── Seções (22/12/2026, "dá pra ser muito melhor") ──────────────────────────────────────────────────────────────
+// O menu é o ciclo do Toqqi, na ordem em que o dinheiro volta: ouvir → entender → agir → resultado, cada um com o número
+// de agora embaixo do nome. Depois, os clientes; Ajustes e Plataforma embaixo. As páginas de cada seção viram abas no
+// topo da tela (AbasSecao). As listas acima continuam sendo o catálogo das páginas (permissão, prefixo, contador).
+
+export type EtapaCiclo = 'ouvir' | 'entender' | 'agir' | 'resultado'
 
 export interface Secao {
   rotulo: string
   icone: Component
   /** As páginas da seção, na ordem das abas. A seção abre na primeira que a pessoa pode ver. */
   paginas: ItemNavegacao[]
-  /** Rótulo da página na aba, quando difere do nome dela no catálogo (ex.: o Início vira "Visão geral"). */
+  /** Rótulo da página na aba, quando difere do nome dela no catálogo (ex.: o Início vira "Hoje"). */
   rotulosAba?: Record<string, string>
+  /** A etapa do ciclo que ela mostra (o número embaixo do nome). */
+  etapa?: EtapaCiclo
   /** Fica embaixo, separada (ajustes e plataforma). */
   rodape?: boolean
 }
@@ -88,16 +97,18 @@ const todas = [...navegacaoPrincipal, ...navegacaoPesquisas, ...navegacaoAdminis
 const pagina = (para: string) => todas.find((i) => i.para === para)!
 
 export const secoes: Secao[] = [
+  { rotulo: 'Ouvir', icone: MessageSquareText, etapa: 'ouvir', paginas: [pagina('/respostas'), pagina('/envios'), pagina('/formularios')] },
+  { rotulo: 'Entender', icone: BarChart3, etapa: 'entender', paginas: [pagina('/painel'), pagina('/relatorios/empresas')] },
   {
-    rotulo: 'Início',
-    icone: Home,
+    rotulo: 'Agir',
+    icone: Scale,
+    etapa: 'agir',
     paginas: [pagina('/inicio'), pagina('/decisoes'), pagina('/planos-de-acao')],
-    rotulosAba: { '/inicio': 'Visão geral' },
+    rotulosAba: { '/inicio': 'Hoje', '/decisoes': 'Todas as decisões' },
   },
+  { rotulo: 'Resultado', icone: TrendingUp, etapa: 'resultado', paginas: [pagina('/resultado')] },
   // Crescimento (indicações, ofertas e depoimentos dos clientes satisfeitos) é ação sobre clientes, não relatório
-  { rotulo: 'Clientes', icone: UsersRound, paginas: [pagina('/contatos'), pagina('/respostas'), pagina('/crescimento/indicacoes')] },
-  { rotulo: 'Pesquisas', icone: Send, paginas: [pagina('/envios'), pagina('/formularios')] },
-  { rotulo: 'Resultados', icone: BarChart3, paginas: [pagina('/relatorios/empresas')] },
+  { rotulo: 'Clientes', icone: UsersRound, paginas: [pagina('/contatos'), pagina('/crescimento/indicacoes')] },
   {
     rotulo: 'Ajustes',
     icone: Settings,

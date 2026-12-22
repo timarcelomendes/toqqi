@@ -7,6 +7,7 @@ decisões da conta. Sem ela, só as dos tipos que o gestor delegou ao responsáv
 empresa (o e-mail do usuário é o do responsável) e pode tratar planos de ação (`acoes.tratar`).
 """
 import logging
+import re
 import statistics
 import time as relogio_real
 from collections import Counter
@@ -27,7 +28,7 @@ from toqqi.core.filtros import entre_datas, inicio_do_dia
 from toqqi.core.paginacao import Pagina
 from toqqi.modelos import Conta, Contato, Decisao, Empresa, RegraCasa, Responsavel, Usuario
 from toqqi.modulos.assinatura.regras import liberada
-from toqqi.modulos.decisoes import configuracao, execucao, geracao
+from toqqi.modulos.decisoes import compras, configuracao, execucao, geracao
 from toqqi.modulos.decisoes.regras import (
     AVISO_A_CADA,
     AVISO_ATE,
@@ -51,6 +52,7 @@ log = logging.getLogger("toqqi.decisoes")
 
 PERMISSAO = "decisoes.aceitar"
 MAX_PROXIMAS = 3
+MAX_RESPONSAVEIS = 50
 MAX_LISTA_EMAIL = 5
 MIN_TEXTO = 10
 DIAS_BOLETIM = 90
@@ -96,6 +98,50 @@ def _consulta():
             .outerjoin(Responsavel, Responsavel.id == Decisao.responsavel_id))
 
 
+def _manchete(d: Decisao, empresa: str | None, contato: str | None, hoje: date) -> str:
+    """O caso numa frase (o título da decisão diz o que fazer; a manchete, o que aconteceu)."""
+    dados, quem = d.dados or {}, empresa or contato or "O cliente"
+    if d.tipo == geracao.QUEDA:
+        if dados.get("sinal") == "caiu" and dados.get("normal"):
+            menos = round(100 * (1 - dados["atual"] / dados["normal"]))
+            return f"{quem} está comprando {menos}% menos."
+        dias = (hoje - date.fromisoformat(dados["ultima_em"])).days if dados.get("ultima_em") else None
+        return f"{quem} não compra há {dias} dias." if dias else f"{quem} parou de comprar."
+    if d.tipo == geracao.CONCLUIDO:
+        return f"O problema de {quem} foi resolvido. Falta contar."
+    c = dados.get("compras") or {}
+    frase = f"{quem} deu nota {dados['nota']}" if dados.get("nota") is not None else f"{quem} está insatisfeito"
+    if c.get("anterior") and c["atual"] < c["anterior"] * 0.8:
+        frase += f" e está comprando {round(100 * (1 - c['atual'] / c['anterior']))}% menos"
+    return frase + "."
+
+
+def _mensagens(s: Session, d: Decisao, contato: Contato, canais: list[str], responsavel: str | None,
+               empresa: str | None) -> dict:
+    """Para cada canal que serve, a mensagem que sai e as outras versões prontas: a tela mostra o texto certo ao trocar
+    de canal, antes de aceitar."""
+    conta_nome = s.scalar(select(Conta.nome).where(Conta.id == d.conta_id))
+    v = {"nome": geracao.primeiro_nome(contato.nome), "empresa": conta_nome or "", "empresa_cliente": empresa or "",
+         "representante": geracao.primeiro_nome(responsavel)}
+    saida = {}
+    for canal in canais:
+        texto, assunto = geracao.modelo_mensagem(canal, bool(responsavel), d.tipo, d.dados or {})
+        extras = geracao.variantes(canal, bool(responsavel), d.tipo, d.dados or {})
+        saida[canal] = {"original": geracao.montar_texto(texto, v), "assunto": assunto,
+                        **{k: geracao.montar_texto(t, v) for k, t in extras.items()}}
+        if canal == d.canal:
+            saida[canal].update(original=d.texto or saida[canal]["original"], assunto=d.assunto or assunto)
+    return saida
+
+
+def _com_graficos(s: Session, itens: list[dict], agora: datetime) -> list[dict]:
+    ids = [i["empresa"]["id"] for i in itens if i["empresa"] and i["situacao"] == "pendente"]
+    por = compras.graficos(s, ids, agora.astimezone(relogio.FUSO).date())
+    for i in itens:
+        i["grafico"] = por.get(i["empresa"]["id"]) if i["empresa"] and i["situacao"] == "pendente" else None
+    return itens
+
+
 def _ref(id_, nome):
     return {"id": id_, "nome": nome} if id_ is not None else None
 
@@ -107,9 +153,12 @@ def item_json(s: Session, x, ctx: Contexto, cfg, agora: datetime) -> dict:
     canais = geracao.canais_possiveis(s, contato, d.tipo) if pendente else []
     return {
         "id": d.id, "camada": d.camada, "camada_rotulo": CAMADAS[d.camada], "tipo": d.tipo,
-        "tipo_rotulo": TIPOS[d.tipo]["rotulo"], "titulo": d.titulo, "porque": d.porque, "dados": d.dados,
+        "tipo_rotulo": TIPOS[d.tipo]["rotulo"], "titulo": d.titulo,
+        "manchete": _manchete(d, x.empresa_nome, x.contato_nome, agora.astimezone(relogio.FUSO).date()),
+        "porque": d.porque, "dados": d.dados,
         "valor_em_jogo": d.valor_em_jogo, "canal": d.canal, "canal_rotulo": CANAIS[d.canal],
         "canais": [{"valor": c, "rotulo": CANAIS[c]} for c in canais],
+        "mensagens": (_mensagens(s, d, contato, canais, x.responsavel_nome, x.empresa_nome) if contato else {}),
         "texto": d.texto, "assunto": d.assunto, "texto_origem": d.texto_origem,
         "escrevendo": d.ia_situacao == "pendente" and pendente,
         "alternativa": d.alternativa, "expira_em": d.expira_em,
@@ -128,6 +177,8 @@ def item_json(s: Session, x, ctx: Contexto, cfg, agora: datetime) -> dict:
         "link_whatsapp": (execucao.link_whatsapp(x.contato_telefone, d.texto)
                           if d.canal == "whatsapp" and d.situacao == "executada" else None),
         "pede_caso_a_caso": texto_pede_caso_a_caso(d.texto, d.assunto) if pendente else False,
+        "pode_desfazer": (d.situacao == "aceita" and d.executar_em is not None and d.executar_em > agora
+                          and _pode_aceitar(ctx, d, cfg, x.responsavel_email)),
         "pode_aceitar": pendente and _pode_aceitar(ctx, d, cfg, x.responsavel_email),
     }
 
@@ -136,7 +187,8 @@ def _uma(s: Session, ctx: Contexto, decisao_id: int, cfg) -> dict:
     x = s.execute(_consulta().where(Decisao.id == decisao_id).execution_options(populate_existing=True)).one_or_none()
     if x is None:
         raise nao_encontrado("Decisão não encontrada.")
-    return item_json(s, x, ctx, cfg, relogio.agora())
+    agora = relogio.agora()
+    return _com_graficos(s, [item_json(s, x, ctx, cfg, agora)], agora)[0]
 
 
 def _vistas(ctx: Contexto, cfg) -> list:
@@ -171,7 +223,8 @@ def listar(ctx: Contexto, aba: str, pg: Pagina) -> dict:
             ordem = [func.coalesce(Decisao.decidida_em, Decisao.atualizada_em).desc(), Decisao.id.desc()]
         total = s.scalar(_consulta().with_only_columns(func.count()).where(*conds))
         linhas = s.execute(_consulta().where(*conds).order_by(*ordem).limit(pg.por_pagina).offset(pg.offset)).all()
-        return {**pg.resultado([item_json(s, x, ctx, cfg, agora) for x in linhas], total),
+        itens = _com_graficos(s, [item_json(s, x, ctx, cfg, agora) for x in linhas], agora)
+        return {**pg.resultado(itens, total),
                 "resumo": _resumo(s, ctx, cfg, agora)}
 
 
@@ -184,7 +237,12 @@ def resumo(ctx: Contexto) -> dict:
         linhas = s.execute(_consulta().where(*_vistas(ctx, cfg), *_pendentes(agora))
                            .order_by(Decisao.valor_em_jogo.desc().nulls_last(), Decisao.expira_em, Decisao.id)
                            .limit(MAX_PROXIMAS)).all() if base["pendentes"] else []
-        return {**base, "proximas": [item_json(s, x, ctx, cfg, agora) for x in linhas]}
+        # quem pode falar com o cliente, para trocar na própria frase da decisão
+        pessoas = s.execute(select(Responsavel.id, Responsavel.nome, Responsavel.email)
+                            .order_by(Responsavel.nome, Responsavel.id).limit(MAX_RESPONSAVEIS)).all() \
+            if linhas and _decide_tudo(ctx) else []
+        return {**base, "proximas": _com_graficos(s, [item_json(s, x, ctx, cfg, agora) for x in linhas], agora),
+                "responsaveis": [{"id": r.id, "nome": r.nome, "tem_email": bool(r.email)} for r in pessoas]}
 
 
 def obter(ctx: Contexto, decisao_id: int) -> dict:
@@ -193,7 +251,8 @@ def obter(ctx: Contexto, decisao_id: int) -> dict:
         x = s.execute(_consulta().where(Decisao.id == decisao_id, *_vistas(ctx, cfg))).one_or_none()
         if x is None:
             raise nao_encontrado("Decisão não encontrada.")
-        return item_json(s, x, ctx, cfg, relogio.agora())
+        agora = relogio.agora()
+        return _com_graficos(s, [item_json(s, x, ctx, cfg, agora)], agora)[0]
 
 
 # ---- aceitar e recusar ----------------------------------------------------------------------------------------------
@@ -248,9 +307,18 @@ def aceitar(ctx: Contexto, decisao_id: int, dados, origem: str = "tela") -> tupl
         conta = s.get(Conta, ctx.conta_id)
         responsavel = s.get(Responsavel, d.responsavel_id) if d.responsavel_id else None
         empresa = s.get(Empresa, d.empresa_id) if d.empresa_id else None
+        antes = responsavel
+        if dados.responsavel_id is not None and dados.responsavel_id != d.responsavel_id:
+            responsavel = s.get(Responsavel, dados.responsavel_id) if _decide_tudo(ctx) else None
+            if responsavel is None:
+                raise _invalido("responsavel_id", "Escolha outra pessoa para falar com o cliente.")
+        trocou = responsavel is not antes
         if not texto:
-            if canal == d.canal:
+            if canal == d.canal and not trocou:
                 texto = d.texto or ""
+            elif canal == d.canal and antes is not None:  # a mesma mensagem, com o nome de quem vai falar
+                texto = re.sub(rf"\b{re.escape(geracao.primeiro_nome(antes.nome))}\b",
+                               lambda _: geracao.primeiro_nome(responsavel.nome), d.texto or "")
             else:  # trocou de canal sem escrever: o modelo do canal novo
                 modelo, _ = geracao.modelo_mensagem(canal, responsavel is not None, d.tipo, d.dados or {})
                 texto = geracao.montar_texto(modelo, geracao.valores(conta.nome, contato, responsavel, empresa))
@@ -262,8 +330,11 @@ def aceitar(ctx: Contexto, decisao_id: int, dados, origem: str = "tela") -> tupl
         if canal == "email":
             assunto = ((dados.assunto or "").strip() or d.assunto
                        or geracao.ASSUNTO_PADRAO.get(d.tipo, geracao.ASSUNTO_PADRAO[geracao.TIPO]))
-        ajustada = texto != (d.texto or "") or canal != d.canal or (canal == "email" and assunto != d.assunto)
-        if canal != d.canal:
+        ajustada = texto != (d.texto or "") or canal != d.canal or trocou or (
+            canal == "email" and assunto != d.assunto)
+        if trocou:
+            d.responsavel_id = responsavel.id
+        if canal != d.canal or trocou:
             d.titulo = geracao._titulo(canal, responsavel, contato, empresa, d.tipo) if contato else d.titulo
         d.canal, d.texto, d.assunto = canal, texto, assunto
         d.ajustada, d.aceite = ajustada, "caso_a_caso"
@@ -271,12 +342,43 @@ def aceitar(ctx: Contexto, decisao_id: int, dados, origem: str = "tela") -> tupl
         d.ia_situacao = None if d.ia_situacao == "pendente" else d.ia_situacao
         d.atualizada_em = agora
         _regra(s, ctx, dados.regra, "ajuste", d)
-        execucao_ = execucao.executar(s, d, agora, ctx.email)
+        d.executar_em = execucao.adiar(dados.quando, agora)
+        if d.executar_em is not None:  # para depois: a tarefa executa na hora marcada (e até lá dá para desfazer)
+            d.situacao, execucao_ = "aceita", execucao.NADA
+        else:
+            execucao_ = execucao.executar(s, d, agora, ctx.email)
         registrar(s, "decisao_aceita", "sucesso",
                   {"decisao": d.id, "tipo": d.tipo, "canal": d.canal, "ajustada": ajustada, "aceite": "caso_a_caso",
                    "situacao": d.situacao, "origem": origem}, usuario_id=ctx.usuario_id)
         s.flush()
         return _uma(s, ctx, d.id, cfg), execucao_
+
+
+def desfazer(ctx: Contexto, decisao_id: int) -> dict:
+    """Volta atrás numa decisão aceita que ainda não saiu (marcada para depois): ela espera o aceite de novo, por pelo
+    menos mais um dia. O texto ajustado fica."""
+    with em_conta(ctx.conta_id) as s:
+        cfg = configuracao.obter(s, criar=False)
+        d = s.get(Decisao, decisao_id, with_for_update=True)
+        email_resp = (s.scalar(select(Responsavel.email).where(Responsavel.id == d.responsavel_id))
+                      if d is not None and d.responsavel_id else None)
+        if d is None or not _pode_aceitar(ctx, d, cfg, email_resp):
+            raise nao_encontrado("Decisão não encontrada.")
+        agora = relogio.agora()
+        if d.situacao != "aceita" or d.executar_em is None or d.executar_em <= agora:
+            raise AppError(409, "ja_saiu", "Esta decisão já saiu: não dá mais para desfazer.")
+        d.situacao, d.executar_em, d.aceite, d.ajustada = "pendente", None, None, False
+        d.decidida_por = d.decidida_por_nome = d.decidida_em = None
+        d.expira_em = max(d.expira_em, agora + timedelta(days=1))
+        d.atualizada_em = agora
+        registrar(s, "decisao_desfeita", "info", {"decisao": d.id, "tipo": d.tipo}, usuario_id=ctx.usuario_id)
+        s.flush()
+        return _uma(s, ctx, d.id, cfg)
+
+
+def achados(ctx: Contexto) -> dict:
+    with em_conta(ctx.conta_id) as s:
+        return compras.achados(s)
 
 
 def recusar(ctx: Contexto, decisao_id: int, dados) -> dict:

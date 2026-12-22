@@ -6,6 +6,7 @@ from toqqi.core.deps import Contexto, requer
 from toqqi.core.filtros import DataFiltro
 from toqqi.core.paginacao import Pagina, pagina
 from toqqi.core.rate_limit import LIMITE_PUBLICO_ABRIR, limiter
+from toqqi.modulos.decisoes import ciclo as ciclo_
 from toqqi.modulos.decisoes import execucao, link, servico
 from toqqi.modulos.decisoes.esquemas import AceitarIn, ConfigDecisoesIn, RecusarIn, RegraIn
 
@@ -56,6 +57,24 @@ def boletim(de: DataFiltro = None, ate: DataFiltro = None, ctx: Contexto = Depen
     return servico.boletim(ctx, de, ate)
 
 
+@router.get("/ciclo")
+def ciclo(ctx: Contexto = Depends(LOGADO)):
+    """Ouvir, entender, agir e resultado, cada um com o seu número (só o que a pessoa pode ver)."""
+    return ciclo_.ciclo(ctx)
+
+
+@router.get("/resultado")
+def resultado(ctx: Contexto = Depends(GESTOR)):
+    """A tela Resultado: quanto voltou por mês, quem voltou e a comparação com e sem conversa."""
+    return ciclo_.resultado(ctx)
+
+
+@router.get("/achados")
+def achados(ctx: Contexto = Depends(GESTOR)):
+    """O dinheiro em jogo que as notas fiscais já mostram, antes de qualquer resposta."""
+    return servico.achados(ctx)
+
+
 @router.get("/{decisao_id}")
 def obter(decisao_id: int, ctx: Contexto = Depends(LOGADO)):
     return servico.obter(ctx, decisao_id)
@@ -68,6 +87,12 @@ def aceitar(decisao_id: int, tarefas: BackgroundTasks, dados: AceitarIn | None =
     resultado, saida = servico.aceitar(ctx, decisao_id, dados or AceitarIn())
     tarefas.add_task(execucao.despachar, saida)
     return resultado
+
+
+@router.post("/{decisao_id}/desfazer")
+def desfazer(decisao_id: int, ctx: Contexto = Depends(LOGADO)):
+    """Volta atrás numa decisão aceita para depois que ainda não saiu."""
+    return servico.desfazer(ctx, decisao_id)
 
 
 @router.post("/{decisao_id}/recusar")

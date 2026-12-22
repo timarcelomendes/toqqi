@@ -23,7 +23,7 @@ está perdida; o valor recuperado é o valor em jogo.
 """
 import logging
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from urllib.parse import quote
 
 from sqlalchemy import func, or_, select
@@ -35,7 +35,8 @@ from toqqi.core.db import em_conta, modo_sistema
 from toqqi.core.ia import cortar
 from toqqi.modelos import Acao, Contato, Decisao, Empresa, NotaFiscal, Responsavel, Resposta
 from toqqi.modulos.decisoes import configuracao
-from toqqi.modulos.decisoes.geracao import CONCLUIDO, contato_recente
+from toqqi.modulos.decisoes.compras import voltou_ao_normal
+from toqqi.modulos.decisoes.geracao import CONCLUIDO, QUEDA, contato_recente
 from toqqi.modulos.decisoes.regras import JANELA_NOTA_DEPOIS, JANELA_RESULTADO, celular
 from toqqi.modulos.envios.configuracao import na_janela, provedor_ok
 from toqqi.modulos.envios.configuracao import obter as obter_envios
@@ -182,6 +183,13 @@ def _aviso(s: Session, d: Decisao, contato: Contato, quem_aceitou_email: str | N
     return Aviso(d.conta_id, para, r.teams_webhook or None, cortar(assunto, 150), [p for p in paragrafos if p], botao)
 
 
+def adiar(quando: str, agora: datetime) -> datetime | None:
+    """A hora de executar quem aceitou para depois: amanhã ou na próxima segunda, às 9h. None = agora."""
+    hoje = agora.astimezone(relogio.FUSO).date()
+    dias = {"amanha": 1, "segunda": 7 - hoje.weekday()}.get(quando)
+    return None if dias is None else datetime.combine(hoje + timedelta(days=dias), time(9), tzinfo=relogio.FUSO)
+
+
 def executar(s: Session, d: Decisao, agora: datetime, quem_aceitou_email: str | None = None) -> Execucao:
     """Executa uma decisão que acabou de ser aceita (ou chegou a hora de executar). Na transação de quem chamou;
     os envios e os avisos saem depois do commit (`despachar`)."""
@@ -312,6 +320,9 @@ def medir(s: Session, d: Decisao, agora: datetime, tem_notas: bool) -> dict | No
         voltou_em = s.scalar(select(func.min(NotaFiscal.emitida_em)).where(
             NotaFiscal.empresa_id == d.empresa_id, NotaFiscal.emitida_em > base,
             NotaFiscal.emitida_em <= base + JANELA_RESULTADO))
+        if voltou_em is not None and d.tipo == QUEDA and (d.dados or {}).get("sinal") == "caiu":
+            # quem só diminuiu continua comprando: "voltou" é chegar perto do normal de novo
+            voltou_em = voltou_ao_normal(s, d.empresa_id, base, base + JANELA_RESULTADO, d.dados.get("normal") or 0)
     if voltou_em is None and (d.conferir_em is None or agora < d.conferir_em):
         return None
     alvo = []

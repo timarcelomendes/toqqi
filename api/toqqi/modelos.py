@@ -1104,6 +1104,7 @@ class DecisoesConfig(Base):
     valor_caso_a_caso: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     max_por_dia: Mapped[int] = mapped_column(SmallInteger, server_default="20")
     avisado_em: Mapped[datetime | None] = mapped_column(TZ)
+    compras_em: Mapped[datetime | None] = mapped_column(TZ)  # 0038: a última leitura das compras (uma por dia)
     atualizado_em: Mapped[datetime] = mapped_column(TZ, server_default=AGORA)
 
 

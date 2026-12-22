@@ -47,11 +47,11 @@ describe('menu lateral recolhível', () => {
     const w = await montar(true)
     expect(botao(w).attributes('aria-expanded')).toBe('true')
     expect(botao(w).text()).toContain('Recolher menu')
-    // 20/12/2026: 5 seções; Respostas fica em Clientes (a seção marcada), Ajustes embaixo
-    const clientes = w.findAll('a').find((a) => a.text().includes('Clientes'))!
-    expect(clientes.find('span').classes()).not.toContain('sr-only')
-    expect(clientes.attributes('aria-current')).toBe('page')
-    expect(w.findAll('[data-secao-menu]').map((a) => a.text())).toEqual(['Início', 'Clientes', 'Pesquisas', 'Resultados', 'Ajustes'])
+    // 22/12/2026: o menu é o ciclo (ouvir, entender, agir, resultado) e os clientes; Respostas fica em Ouvir
+    const ouvir = w.findAll('a').find((a) => a.text().includes('Ouvir'))!
+    expect(ouvir.find('span').classes()).not.toContain('sr-only')
+    expect(ouvir.attributes('aria-current')).toBe('page')
+    expect(w.findAll('[data-secao-menu]').map((a) => a.text())).toEqual(['Ouvir', 'Entender', 'Agir', 'Clientes', 'Ajustes'])
   })
 
   it('recolhido: só ícones, nomes continuam para leitores de tela, dica ao lado, e a escolha fica guardada', async () => {
@@ -60,12 +60,12 @@ describe('menu lateral recolhível', () => {
     expect(botao(w).attributes('aria-expanded')).toBe('false')
     expect(botao(w).find('.sr-only').text()).toBe('Expandir menu')
     expect(localStorage.getItem(CHAVE_MENU_RECOLHIDO)).toBe('1')
-    const clientes = w.findAll('a').find((a) => a.text().includes('Clientes'))!
-    expect(clientes.find('.sr-only').text()).toBe('Clientes')
-    expect(clientes.find('[aria-hidden="true"].pointer-events-none').text()).toBe('Clientes')
+    const ouvir = w.findAll('a').find((a) => a.text().includes('Ouvir'))!
+    expect(ouvir.find('.sr-only').text()).toBe('Ouvir')
+    expect(ouvir.find('[aria-hidden="true"].pointer-events-none').text()).toBe('Ouvir')
     // a seção abre na primeira página que a pessoa pode ver
-    const resultados = w.findAll('a').find((a) => a.text().includes('Resultados'))!
-    expect(resultados.attributes('href')).toBe('/relatorios/empresas')
+    const entender = w.findAll('a').find((a) => a.text().includes('Entender'))!
+    expect(entender.attributes('href')).toBe('/painel')
     // logo compacto
     expect(w.find('a[aria-label="Toqqi, início"] img').exists()).toBe(true)
     await botao(w).trigger('click')
@@ -84,8 +84,8 @@ describe('menu lateral recolhível', () => {
     useMenuLateral().definir(true)
     const w = await montar(false)
     expect(botao(w).exists()).toBe(false)
-    const clientes = w.findAll('a').find((a) => a.text().includes('Clientes'))!
-    expect(clientes.find('span').classes()).not.toContain('sr-only')
+    const ouvir = w.findAll('a').find((a) => a.text().includes('Ouvir'))!
+    expect(ouvir.find('span').classes()).not.toContain('sr-only')
   })
 
   it('sem armazenamento no navegador: funciona do mesmo jeito, só não lembra', async () => {

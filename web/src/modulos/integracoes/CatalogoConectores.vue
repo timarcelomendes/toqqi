@@ -9,6 +9,7 @@ import { conectoresApi, mensagemDoErro } from '@/api'
 import Alerta from '@/components/ui/Alerta.vue'
 import Etiqueta from '@/components/ui/Etiqueta.vue'
 import PainelLateral from '@/components/ui/PainelLateral.vue'
+import { veioDoComecar } from '@/modulos/comecar/logica'
 import LogoParceiro from './LogoParceiro.vue'
 import SecaoBling from './SecaoBling.vue'
 import SecaoCrm from './SecaoCrm.vue'
@@ -83,6 +84,10 @@ onMounted(() => {
       const texto = MENSAGENS_BLING[String(resultado)] ?? 'Não conseguimos conectar o Bling. Tente de novo.'
       // 21/12/2026: o motivo que o Bling mandou na volta (error/error_description), para não ficar no escuro
       avisar.erro(typeof motivo === 'string' && motivo ? `${texto} O Bling disse: ${motivo}` : texto)
+    }
+    if ((resultado === 'ok' || resultado === 'movido') && veioDoComecar()) {
+      router.replace('/comecar') // 0038: a autorização começou no "Começar": continua de lá
+      return
     }
     router.replace({ query: resto })
     const item = ITENS.find((i) => i.chave === 'bling')

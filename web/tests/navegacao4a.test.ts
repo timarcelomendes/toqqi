@@ -34,21 +34,21 @@ describe('menu e rotas da etapa 4a', () => {
 
 describe('menu de 20/12/2026', () => {
   it('o dia a dia primeiro; Contatos, Envios e Formulários em "Clientes e pesquisas"', () => {
-    expect(navegacaoPrincipal.map((i) => i.rotulo)).toEqual(['Início', 'Decisões', 'Respostas', 'Planos de ação', 'Crescimento', 'Relatórios'])
+    expect(navegacaoPrincipal.map((i) => i.rotulo)).toEqual(['Início', 'Decisões', 'Resultado', 'Painel', 'Respostas', 'Planos de ação', 'Crescimento', 'Relatórios'])
     expect(navegacaoPesquisas.map((i) => i.rotulo)).toEqual(['Contatos', 'Envios', 'Formulários'])
   })
 })
 
-describe('20/12/2026: 5 seções no menu, as páginas em abas', () => {
+describe('22/12/2026: o ciclo no menu, as páginas em abas', () => {
   it('cada seção mostra só as páginas que a pessoa pode ver, e some sem nenhuma', async () => {
     const { filtrarSecoes } = await import('@/layouts/navegacao')
     const todas = (p: string) => p !== 'nada'
     expect(filtrarSecoes(todas, false, true).map((s) => [s.rotulo, s.visiveis.length])).toEqual([
-      ['Início', 3], ['Clientes', 3], ['Pesquisas', 2], ['Resultados', 1], ['Ajustes', 5],
+      ['Ouvir', 3], ['Entender', 2], ['Agir', 3], ['Resultado', 1], ['Clientes', 2], ['Ajustes', 5],
     ])
     const vendedor = (p: string) => ['respostas.ver', 'acoes.ver'].includes(p)
     expect(filtrarSecoes(vendedor, false).map((s) => [s.rotulo, s.visiveis.map((i) => i.rotulo)])).toEqual([
-      ['Início', ['Início', 'Planos de ação']], ['Clientes', ['Respostas']],
+      ['Ouvir', ['Respostas']], ['Agir', ['Início', 'Planos de ação']],
     ])
   })
 
@@ -56,11 +56,12 @@ describe('20/12/2026: 5 seções no menu, as páginas em abas', () => {
     const { paginaAtiva, rotuloAba, secoes } = await import('@/layouts/navegacao')
     const sec = (r: string) => secoes.find((s) => s.rotulo === r)!
     expect(paginaAtiva(sec('Clientes'), '/contatos/12', {})?.rotulo).toBe('Contatos')
-    expect(paginaAtiva(sec('Clientes'), '/contatos/importar', { tipo: 'respostas' })?.rotulo).toBe('Respostas')
-    expect(paginaAtiva(sec('Resultados'), '/relatorios/temas', {})?.rotulo).toBe('Relatórios')
+    expect(paginaAtiva(sec('Ouvir'), '/contatos/importar', { tipo: 'respostas' })?.rotulo).toBe('Respostas')
+    expect(paginaAtiva(sec('Entender'), '/relatorios/temas', {})?.rotulo).toBe('Relatórios')
     expect(paginaAtiva(sec('Clientes'), '/crescimento/oportunidades', {})?.rotulo).toBe('Crescimento')
     expect(paginaAtiva(sec('Ajustes'), '/configuracoes/decisoes', {})?.rotulo).toBe('Configurações')
-    expect(paginaAtiva(sec('Início'), '/contatos', {})).toBeNull()
-    expect(rotuloAba(sec('Início'), sec('Início').paginas[0]!)).toBe('Visão geral')
+    expect(paginaAtiva(sec('Agir'), '/contatos', {})).toBeNull()
+    expect(paginaAtiva(sec('Resultado'), '/resultado', {})?.rotulo).toBe('Resultado')
+    expect(rotuloAba(sec('Agir'), sec('Agir').paginas[0]!)).toBe('Hoje')
   })
 })

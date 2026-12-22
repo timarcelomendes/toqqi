@@ -153,3 +153,32 @@ Seção "O que o Toqqi decidiu e o que deu" (`servico.prestacao` e `frases_prest
   e-mail, cada uma leva à decisão no Toqqi; no PDF, uma tabela.
 
 A seção só aparece quando há o que contar.
+
+## 10. Decisões pelas compras (0038)
+
+`queda_compras` ("Cliente que parou de comprar"), sem plano de ação nem resposta: uma vez por dia (`decisoes_config.compras_em`)
+a tarefa lê as notas fiscais do ERP (`modulos/decisoes/compras.py`).
+
+- Compara os últimos 30 dias com a média mensal dos 180 anteriores. Precisa de compras em 3 meses ou mais desse período.
+- **parou:** 30 dias ou mais sem nota e o dobro do intervalo de costume (até 120 dias). Em jogo: o normal por mês.
+- **caiu:** menos de 60% do normal, para quem compra pelo menos a cada 20 dias. Em jogo: o que falta para o normal.
+- **Não conclui nada** com as notas da conta paradas há mais de 7 dias (integração caída) ou quando mais da metade dos
+  clientes (com 6 ou mais) aparece em queda ao mesmo tempo.
+- Até 5 por dia, as de maior valor primeiro. A mesma empresa não volta em 45 dias. Vale 5 dias. Mensagem pronta, sem IA.
+- Resultado: quem **parou** voltou na primeira nota; quem **caiu**, só com 30 dias seguidos somando 80% do normal.
+
+Campos novos nas decisões: `manchete`, `grafico` (só pendentes: `meses`, `normal`, `normal_ate_hoje`, `ate`, `ultima_em`),
+`mensagens` (`{canal: {original, assunto, curta?, formal?}}`) e `pode_desfazer`. O resumo traz `responsaveis`.
+
+`POST /decisoes/{id}/aceitar` aceita também `responsavel_id` (só quem aceita todas as decisões) e `quando`
+(`agora` | `amanha` | `segunda`, às 9h: fica `aceita` com `executar_em`). `POST /decisoes/{id}/desfazer` volta para
+pendente enquanto não saiu; depois, 409 `ja_saiu`.
+
+## 11. O ciclo e o resultado
+
+- `GET /decisoes/ciclo` (logado): `ouvir` (taxa de resposta), `entender` (os motivos das reclamações), `nps` (6 meses),
+  todos dos últimos 90 dias e com `painel.ver`; `agir` (pendentes, valor); `resultado` (com `decisoes.aceitar`).
+- `GET /decisoes/resultado` (`decisoes.aceitar`): valor por mês dos clientes que compraram de novo depois da conversa nos
+  últimos 12 meses (uma vez por empresa), mês a mês, quem voltou, e com × sem conversa na mesma régua (decisões de mais
+  de 60 dias; só com 5 ou mais de cada lado). `plano_mensal` só com `assinatura.gerenciar`.
+- `GET /decisoes/achados` (`decisoes.aceitar`): o dinheiro em jogo que as notas já mostram, antes de qualquer resposta.

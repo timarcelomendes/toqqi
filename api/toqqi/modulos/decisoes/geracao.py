@@ -20,6 +20,10 @@ dois (ou com o contato fora da lista), não há decisão. A mensagem parte do qu
 plano. O intervalo de 14 dias entre mensagens do Toqqi não conta a mensagem do mesmo plano (o primeiro contato com o
 detrator). Vale por 5 dias.
 
+Parou de comprar (`queda_compras`, 0038): uma vez por dia, as notas fiscais do ERP (`compras.quedas`) mostram quem parou
+ou está comprando bem menos. Até 5 por dia, as de maior valor primeiro; a mesma empresa não volta em 45 dias. A mensagem
+é o modelo pronto (sem IA). Vale por 5 dias.
+
 Não gera: conta pausada, tipo desligado, conta não liberada, empresa perdida, contato inativo, contato que já recebeu
 uma mensagem do Toqqi nos últimos 14 dias, e além do máximo de decisões novas por dia da conta.
 
@@ -53,6 +57,7 @@ from toqqi.modelos import (
     Conta,
     Contato,
     Decisao,
+    DecisoesConfig,
     Empresa,
     Formulario,
     IaUsoMensal,
@@ -62,10 +67,14 @@ from toqqi.modelos import (
     Resposta,
 )
 from toqqi.modulos.assinatura.regras import liberada
+from toqqi.modulos.decisoes import compras as compras_
 from toqqi.modulos.decisoes import configuracao
 from toqqi.modulos.decisoes.regras import (
     INTERVALO_CONTATO,
+    INTERVALO_QUEDA,
     JANELA_CANDIDATAS,
+    LER_COMPRAS_A_CADA,
+    MAX_QUEDAS_POR_DIA,
     MAX_TEXTO,
     MAX_TEXTO_WHATSAPP,
     VALIDADE,
@@ -85,6 +94,7 @@ log = logging.getLogger("toqqi.decisoes")
 
 TIPO = "retorno_detrator"
 CONCLUIDO = "retorno_concluido"
+QUEDA = "queda_compras"
 MAX_RESOLUCAO = 600
 MAX_FEITO_WHATSAPP = 300
 BAIXA = ("detrator", "insatisfeito")
@@ -152,11 +162,51 @@ def _modelo_concluido(canal: str, tem_representante: bool, dados: dict) -> tuple
             f"faltar alguma coisa, é só responder este e-mail.\n\n{assinatura}", "O que fizemos com a sua opinião")
 
 
+def _modelo_queda(canal: str, tem_representante: bool, dados: dict) -> tuple[str, str | None]:
+    """Quem parou de comprar, ou está comprando menos: perguntar antes de oferecer."""
+    quem = "Aqui é {representante}, da {empresa}." if tem_representante else "Aqui é da {empresa}."
+    parou = dados.get("sinal") != "caiu"
+    if canal == "ligacao":
+        return ("Roteiro da ligação:\n1. Pergunte se está tudo bem e se mudou algo na operação do cliente.\n2. "
+                + ("Descubra por que os pedidos pararam" if parou else "Descubra por que os pedidos diminuíram")
+                + ": preço, entrega, atendimento ou outro fornecedor.\n3. Combine o próximo pedido, com data."), None
+    falta = ("Senti falta dos seus pedidos e queria saber se está tudo bem por aí." if parou else
+             "Notei que os seus pedidos diminuíram e queria saber se mudou alguma coisa por aí.")
+    if canal == "whatsapp":
+        return f"Olá, {{nome}}! {quem} {falta} Posso ajudar com alguma coisa?", None
+    assinatura = "{representante}, {empresa}" if tem_representante else "Equipe {empresa}"
+    return (f"Olá, {{nome}}!\n\n{falta}\n\nSe algo não saiu como você esperava, quero resolver. Se for só reposição, "
+            "me diga o que precisa. É só responder este e-mail.\n\n" + assinatura, "Está tudo bem por aí?")
+
+
+def variantes(canal: str, tem_representante: bool, tipo: str, dados: dict) -> dict:
+    """As outras versões prontas da mensagem ({curta, formal}, com as marcas); vazio na ligação."""
+    if canal == "ligacao":
+        return {}
+    quem = "{representante}, da {empresa}" if tem_representante else "Aqui é da {empresa}"
+    formal = "Aqui é {representante}, da {empresa}." if tem_representante else "Falamos da {empresa}."
+    if tipo == QUEDA:
+        curta, longa = "Está tudo bem por aí? Senti falta dos seus pedidos.", (
+            "Percebemos uma mudança no ritmo dos seus pedidos e gostaríamos de saber se podemos ajudar. Qual seria o "
+            "melhor momento para conversarmos?")
+        if dados.get("sinal") == "caiu":
+            curta = "Seus pedidos diminuíram. Mudou alguma coisa por aí?"
+    elif tipo == CONCLUIDO:
+        return {}
+    else:
+        curta, longa = "Vi a sua avaliação e quero resolver. Podemos falar hoje?", (
+            "Recebemos a sua avaliação e gostaríamos de entender o ocorrido para resolver. Qual seria o melhor horário "
+            "para conversarmos?")
+    return {"curta": f"Oi, {{nome}}! {quem}. {curta}", "formal": f"Prezado(a) {{nome}}, {formal} {longa}"}
+
+
 def modelo_mensagem(canal: str, tem_representante: bool, tipo: str = TIPO,
                     dados: dict | None = None) -> tuple[str, str | None]:
     """(texto com as marcas, assunto) do modelo pronto, antes da IA."""
     if tipo == CONCLUIDO:
         return _modelo_concluido(canal, tem_representante, dados or {})
+    if tipo == QUEDA:
+        return _modelo_queda(canal, tem_representante, dados or {})
     quem = "Aqui é {representante}, da {empresa}." if tem_representante else "Aqui é da {empresa}."
     if canal == "whatsapp":
         return (f"Olá, {{nome}}! {quem} Vi a sua avaliação e quero entender melhor o que aconteceu para resolver. "
@@ -182,6 +232,10 @@ def _titulo(canal: str, responsavel: Responsavel | None, contato: Contato, empre
         else:
             frase = f"Contar por e-mail a {alvo} o que foi feito"
         return ia.cortar(frase, 200)
+    if tipo == QUEDA:
+        por = {"whatsapp": "pelo WhatsApp", "email": "por e-mail", "ligacao": "por telefone"}[canal]
+        frase = f"{quem} procura {alvo} hoje {por}" if quem and canal != "email" else f"Procurar {alvo} hoje {por}"
+        return ia.cortar(frase, 200)
     if canal == "whatsapp":
         frase = (f"{quem} manda hoje uma mensagem no WhatsApp para {alvo}" if quem
                  else f"Mandar hoje uma mensagem no WhatsApp para {alvo}")
@@ -201,6 +255,8 @@ def _alternativa(canal: str, contato: Contato, descadastrado: bool, tipo: str = 
         return None
     if descadastrado:
         return "Mensagem: o contato saiu da lista de pesquisas, então o Toqqi não manda mensagem, só sugere a ligação."
+    if tipo == QUEDA:
+        return None
     if canal == "whatsapp" and contato.email:
         return ("E-mail: sai pela plataforma sem depender do responsável, mas quem está insatisfeito costuma "
                 "responder menos.")
@@ -418,6 +474,78 @@ def montar_concluido(s: Session, conta: Conta, a: Acao, agora: datetime) -> dict
     }
 
 
+def _porque_queda(q: compras_.Queda, ultima_nota: Resposta | None) -> str:
+    partes = []
+    if q.sinal == "parou":
+        partes.append(f"A última compra foi em {q.ultima_em:%d/%m}, e o costume é comprar a cada "
+                      f"{q.intervalo} {'dia' if q.intervalo == 1 else 'dias'}, cerca de {_reais(q.normal)} por mês.")
+    else:
+        partes.append(f"Nos últimos 30 dias comprou {_reais(q.atual)}. O normal dele é {_reais(q.normal)} por mês.")
+    if ultima_nota is not None:
+        escala = "NPS" if ultima_nota.tipo_nota == "nps" else "CSAT"
+        data = ultima_nota.data_resposta.astimezone(relogio.FUSO)
+        partes.append(f"Na última pesquisa, em {data:%d/%m}, deu nota {ultima_nota.nota} ({escala}).")
+    return ia.cortar(" ".join(partes), 1000)
+
+
+def montar_queda(s: Session, conta: Conta, q: compras_.Queda, agora: datetime) -> dict | None:
+    """Os valores da decisão de quem parou (ou caiu) nas compras, ou None: sem contato com canal, contato que recebeu
+    mensagem há pouco, ou empresa que já teve uma decisão nos últimos 45 dias."""
+    if s.scalar(select(select(Decisao.id).where(Decisao.empresa_id == q.empresa_id,
+                                                Decisao.criada_em >= agora - INTERVALO_QUEDA).exists())):
+        return None
+    ultima = s.scalar(select(Resposta).where(
+        Resposta.empresa_id == q.empresa_id, Resposta.arquivada.is_(False), Resposta.nota.is_not(None),
+        Resposta.data_resposta >= agora - timedelta(days=180))
+        .order_by(Resposta.data_resposta.desc(), Resposta.id.desc()).limit(1))
+    # primeiro quem respondeu por último (é quem fala com a conta), depois os mais antigos
+    contatos = sorted(s.scalars(select(Contato).where(Contato.empresa_id == q.empresa_id, Contato.ativo.is_(True))
+                                .order_by(Contato.id).limit(20)),
+                      key=lambda c: ultima is None or c.id != ultima.contato_id)
+    for contato in contatos:
+        canal, descadastrado = canal_do_contato(s, contato, QUEDA)
+        if canal is not None and (canal == "ligacao" or not contato_recente(s, contato.id, agora)):
+            break
+    else:
+        return None
+    empresa = s.get(Empresa, q.empresa_id)
+    responsavel = s.get(Responsavel, empresa.responsavel_id) if empresa.responsavel_id else None
+    dados = {"sinal": q.sinal, "normal": float(q.normal), "atual": float(q.atual), "dias": q.dias,
+             "ultima_em": q.ultima_em.isoformat(), "intervalo": q.intervalo, "descadastrado": descadastrado,
+             "empresa": empresa.nome, "contato": contato.nome,
+             "responsavel": responsavel.nome if responsavel else None}
+    modelo, assunto = modelo_mensagem(canal, responsavel is not None, QUEDA, dados)
+    texto = montar_texto(modelo, valores(conta.nome, contato, responsavel, empresa))
+    return {
+        "camada": "cliente", "tipo": QUEDA, "acao_id": None, "resposta_id": None, "empresa_id": empresa.id,
+        "contato_id": contato.id, "responsavel_id": empresa.responsavel_id,
+        "titulo": _titulo(canal, responsavel, contato, empresa, QUEDA), "porque": _porque_queda(q, ultima),
+        "dados": dados, "valor_em_jogo": q.valor, "canal": canal, "texto": texto, "assunto": assunto,
+        "texto_original": texto, "texto_origem": "modelo", "ia_situacao": None,
+        "alternativa": _alternativa(canal, contato, descadastrado, QUEDA), "expira_em": agora + VALIDADE[QUEDA],
+        "criada_em": agora, "atualizada_em": agora,
+    }
+
+
+def _ler_compras(s: Session, conta: Conta, cfg, vagas: int, agora: datetime) -> int:
+    """Uma vez por dia, as decisões de quem parou de comprar: até 5, as de maior valor primeiro."""
+    if cfg.compras_em is not None and agora - cfg.compras_em < LER_COMPRAS_A_CADA:
+        return 0
+    if not s.scalar(select(select(NotaFiscal.id).exists())):
+        return 0
+    cfg.compras_em = agora
+    criadas = 0
+    for q in compras_.quedas(s, agora.astimezone(relogio.FUSO).date()).quedas:
+        if criadas >= min(vagas, MAX_QUEDAS_POR_DIA):
+            break
+        valores_ = montar_queda(s, conta, q, agora)
+        if valores_ is not None:
+            s.add(Decisao(**valores_))
+            s.flush()
+            criadas += 1
+    return criadas
+
+
 # ---- gerar (tarefa) -----------------------------------------------------------------------------------
 
 def _filtro_candidatas(tipo: str, agora: datetime) -> list:
@@ -468,16 +596,25 @@ def gerar_conta(conta_id: int) -> int:
                     criadas += 1
                     if criadas >= vagas:
                         break
+        if nivel(cfg, QUEDA) != "desligado" and criadas < vagas:
+            # a linha travada: duas rodadas ao mesmo tempo não leem as compras em dobro
+            criadas += _ler_compras(s, conta, configuracao.obter(s, travar=True), vagas - criadas, agora)
         return criadas
 
 
 def gerar_todas() -> int:
-    """Contas com ação candidata sem decisão (nota baixa recente ou plano concluído sem retorno; a lista vem do modo
+    """Contas com ação candidata sem decisão (nota baixa recente ou plano concluído sem retorno) ou com notas fiscais
+    ainda não lidas hoje (a lista vem do modo
     sistema; cada conta roda em em_conta)."""
     agora = relogio.agora()
     with modo_sistema() as s:
         contas = sorted({c for tipo in MONTAR
-                         for c in s.scalars(select(Acao.conta_id).where(*_filtro_candidatas(tipo, agora)).distinct())})
+                         for c in s.scalars(select(Acao.conta_id).where(*_filtro_candidatas(tipo, agora)).distinct())}
+                        | set(s.scalars(select(NotaFiscal.conta_id)
+                                        .outerjoin(DecisoesConfig, DecisoesConfig.conta_id == NotaFiscal.conta_id)
+                                        .where(or_(DecisoesConfig.compras_em.is_(None),
+                                                   DecisoesConfig.compras_em <= agora - LER_COMPRAS_A_CADA))
+                                        .distinct())))
     total = 0
     for conta_id in contas:
         try:

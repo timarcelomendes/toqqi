@@ -9,7 +9,7 @@ from toqqi.modulos.decisoes.regras import MAX_POR_DIA_PADRAO
 
 def padrao() -> DecisoesConfig:
     return DecisoesConfig(pausado=False, niveis={}, delegar={}, permanente_por={}, valor_caso_a_caso=None,
-                          max_por_dia=MAX_POR_DIA_PADRAO, avisado_em=None)
+                          max_por_dia=MAX_POR_DIA_PADRAO, avisado_em=None, compras_em=None)
 
 
 def obter(s: Session, criar: bool = True, travar: bool = False) -> DecisoesConfig:

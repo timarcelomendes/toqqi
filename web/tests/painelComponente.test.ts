@@ -133,10 +133,9 @@ describe('Início', () => {
     const pedido = chamadas.find((c) => c.caminho === '/painel')
     expect(pedido).toBeTruthy()
     expect(Object.fromEntries(pedido!.url.searchParams)).toEqual({ de: somarDias(HOJE, -89), ate: HOJE, so_ativos: 'true' })
-    // 20/12/2026: o Início abre simples: três números e a frase do que mudou
+    // 22/12/2026: o Início mostra uma decisão por vez; os números do painel ficam em Entender › Painel
     expect(w.find('[data-inicio-simples]').exists()).toBe(true)
-    expect(w.text()).toContain('Receita em risco')
-    expect(w.find('[data-ver-completo]').exists()).toBe(true)
+    expect(w.get('[data-ver-completo]').attributes('href')).toBe('/painel')
   })
 
   it('"Abrir sempre no painel completo": o Início passa a abrir no painel (e volta ao simples pelo link)', async () => {
