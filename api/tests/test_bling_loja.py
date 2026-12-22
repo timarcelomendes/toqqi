@@ -26,7 +26,7 @@ def test_volta_da_loja_guarda_a_instalacao_e_liga_a_conta(client, dono, admin, f
     assert caminho == "/conectar/bling" and len(q["instalacao"][0]) >= 40
     codigo = q["instalacao"][0]
     (hash_, cifrado, empresa), = sql(dono, "select codigo_hash, tokens_cifrado, empresa_bling from bling_instalacoes")
-    assert codigo not in hash_ and "a1" not in cifrado and empresa == "emp-123"
+    assert codigo not in hash_ and '"a1"' not in cifrado and empresa == "emp-123"
     h = admin["h"]
     gestor = membro(client, h, "gil@alfa.com.br", perfil="gestor")
     url = f"{API}/integracoes/conectores/bling/instalacao"

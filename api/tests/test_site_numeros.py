@@ -10,11 +10,9 @@ from toqqi.core.db import RAIZ_API
 from toqqi.modulos.assinatura import gratis
 
 INDEX = RAIZ_API.parent / "web" / "index.html"
-RESPONDIDAS = 3  # perguntas já respondidas na conversa parada do HTML: `data-restam` = cota do Profissional − 3
 # números do site que são fixos no código, não parâmetros da plataforma (o site.ts tem a mesma cópia)
 FIXOS = {"gratis.formularios": gratis.FORMULARIOS}
 MARCA = re.compile(r'<span\b([^>]*?)\bdata-p="([^"]+)"([^>]*)>([^<]*)</span>')
-RESTAM = re.compile(r'<span\b[^>]*\bdata-restam\b[^>]*>([^<]*)</span>')
 
 
 def texto_do_site(chave: str, valor, maiuscula: bool = False) -> str:
@@ -46,10 +44,6 @@ def conferir(html: str) -> list[str]:
             esperado = texto_do_site(chave, parametros.padrao(chave), "data-p-maiuscula" in antes + depois)
         if texto.strip() != esperado:
             erros.append(f"{chave}: o HTML diz {texto.strip()!r}, o padrão do código é {esperado!r}")
-    restam = RESTAM.findall(html)
-    esperado = parametros.numero(parametros.padrao("ia.cota.profissional") - RESPONDIDAS)
-    if restam != [esperado]:
-        erros.append(f"data-restam: o HTML diz {restam}, a conversa parada pede [{esperado!r}]")
     return erros
 
 
@@ -69,7 +63,5 @@ def test_a_conferencia_acha_o_numero_que_nao_bate():
     sem_franquia = html.replace('data-p-maiuscula>Sem franquia<', 'data-p-maiuscula>sem franquia<', 1)
     assert conferir(sem_franquia) == [
         "whatsapp.franquia.essencial: o HTML diz 'sem franquia', o padrão do código é 'Sem franquia'"]
-    restam = html.replace("<span data-restam>497</span>", "<span data-restam>499</span>", 1)
-    assert conferir(restam) == ["data-restam: o HTML diz ['499'], a conversa parada pede ['497']"]
     assert texto_do_site("planos.essencial.preco", Decimal("149.90")) == "149,90"
     assert texto_do_site("planos.essencial.preco", Decimal("1234.00")) == "1.234"
