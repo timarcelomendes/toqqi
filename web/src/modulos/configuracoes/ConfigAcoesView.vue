@@ -13,7 +13,6 @@ import Alerta from '@/components/ui/Alerta.vue'
 import Botao from '@/components/ui/Botao.vue'
 import Carregando from '@/components/ui/Carregando.vue'
 import Interruptor from '@/components/ui/Interruptor.vue'
-import NavConfiguracoes from './NavConfiguracoes.vue'
 import { PRAZOS_ACOES, montarConfigAcoes, validarConfigAcoes } from './configAcoes'
 
 const sessao = useSessaoStore()
@@ -88,7 +87,6 @@ onMounted(carregar)
 </script>
 
 <template>
-  <NavConfiguracoes />
   <CabecalhoPagina titulo="Planos de ação" descricao="Quando uma resposta vira ação sozinha e quantos dias a equipe tem para cuidar de cada cliente." />
 
   <Carregando v-if="carregando" :linhas="3" />

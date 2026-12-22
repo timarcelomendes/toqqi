@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { itemAtivo, navegacaoPesquisas, navegacaoPrincipal } from '@/layouts/navegacao'
+import { itemAtivo, navegacaoPesquisas, navegacaoPrincipal, configuracaoAtiva, filtrarConfiguracoes } from '@/layouts/navegacao'
 import { router } from '@/router'
 
 const item = (rotulo: string) => [...navegacaoPrincipal, ...navegacaoPesquisas].find((i) => i.rotulo === rotulo)!
@@ -44,7 +44,7 @@ describe('22/12/2026: o ciclo no menu, as páginas em abas', () => {
     const { filtrarSecoes } = await import('@/layouts/navegacao')
     const todas = (p: string) => p !== 'nada'
     expect(filtrarSecoes(todas, false, true).map((s) => [s.rotulo, s.visiveis.length])).toEqual([
-      ['Ouvir', 3], ['Entender', 2], ['Agir', 3], ['Resultado', 1], ['Clientes', 2], ['Ajustes', 5],
+      ['Ouvir', 3], ['Entender', 2], ['Agir', 3], ['Resultado', 1], ['Clientes', 2], ['Configurações', 5],
     ])
     const vendedor = (p: string) => ['respostas.ver', 'acoes.ver'].includes(p)
     expect(filtrarSecoes(vendedor, false).map((s) => [s.rotulo, s.visiveis.map((i) => i.rotulo)])).toEqual([
@@ -59,9 +59,27 @@ describe('22/12/2026: o ciclo no menu, as páginas em abas', () => {
     expect(paginaAtiva(sec('Ouvir'), '/contatos/importar', { tipo: 'respostas' })?.rotulo).toBe('Respostas')
     expect(paginaAtiva(sec('Entender'), '/relatorios/temas', {})?.rotulo).toBe('Relatórios')
     expect(paginaAtiva(sec('Clientes'), '/crescimento/oportunidades', {})?.rotulo).toBe('Crescimento')
-    expect(paginaAtiva(sec('Ajustes'), '/configuracoes/decisoes', {})?.rotulo).toBe('Configurações')
+    expect(paginaAtiva(sec('Configurações'), '/configuracoes/decisoes', {})?.rotulo).toBe('Configurações')
     expect(paginaAtiva(sec('Agir'), '/contatos', {})).toBeNull()
     expect(paginaAtiva(sec('Resultado'), '/resultado', {})?.rotulo).toBe('Resultado')
     expect(rotuloAba(sec('Agir'), sec('Agir').paginas[0]!)).toBe('Hoje')
+  })
+})
+
+// 22/12/2026: um menu só nas Configurações
+describe('Configurações: um menu só', () => {
+  const nomes = (pode: string[], admin = false) => filtrarConfiguracoes((p) => pode.includes(p), admin).map((g) => [g.rotulo, g.paginas.map((p) => p.rotulo)])
+
+  it('três grupos, cada página conforme a permissão da rota', () => {
+    expect(filtrarConfiguracoes(() => true, true).map((g) => g.paginas.length)).toEqual([3, 5, 4])
+    expect(nomes(['configuracoes.gerenciar'])[0]).toEqual(['Sua empresa', ['Empresa']])
+    expect(nomes(['envios.ver', 'crescimento.ver'])).toEqual([['Como o Toqqi trabalha', ['Envios', 'Crescimento']]])
+    expect(nomes([])).toEqual([])
+  })
+
+  it('sabe em qual página a pessoa está', () => {
+    expect(configuracaoAtiva('/configuracoes/ia')?.rotulo).toBe('IA')
+    expect(configuracaoAtiva('/integracoes')?.rotulo).toBe('Integrações')
+    expect(configuracaoAtiva('/inicio')).toBeNull()
   })
 })

@@ -19,7 +19,6 @@ import Campo from '@/components/ui/Campo.vue'
 import Carregando from '@/components/ui/Carregando.vue'
 import Interruptor from '@/components/ui/Interruptor.vue'
 import { faltamParaPermanente } from '@/modulos/decisoes/logica'
-import NavConfiguracoes from './NavConfiguracoes.vue'
 
 const carregando = ref(true)
 const erroCarga = ref<string | null>(null)
@@ -169,7 +168,6 @@ onMounted(carregar)
     titulo="Toqqi decide"
     descricao="Como as decisões do Toqqi chegam até você e o que ele pode fazer sozinho. Nada sai sem o aceite de quem decide."
   />
-  <NavConfiguracoes />
 
   <Carregando v-if="carregando" />
   <Alerta v-else-if="erroCarga" tom="erro">

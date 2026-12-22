@@ -51,7 +51,7 @@ describe('menu lateral recolhível', () => {
     const ouvir = w.findAll('a').find((a) => a.text().includes('Ouvir'))!
     expect(ouvir.find('span').classes()).not.toContain('sr-only')
     expect(ouvir.attributes('aria-current')).toBe('page')
-    expect(w.findAll('[data-secao-menu]').map((a) => a.text())).toEqual(['Ouvir', 'Entender', 'Agir', 'Clientes', 'Ajustes'])
+    expect(w.findAll('[data-secao-menu]').map((a) => a.text())).toEqual(['Ouvir', 'Entender', 'Agir', 'Clientes', 'Configurações'])
   })
 
   it('recolhido: só ícones, nomes continuam para leitores de tela, dica ao lado, e a escolha fica guardada', async () => {

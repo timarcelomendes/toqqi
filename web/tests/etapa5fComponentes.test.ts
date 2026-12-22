@@ -15,7 +15,7 @@ import { router as rotasDoApp } from '@/router'
 import AvisoCobranca from '@/components/app/AvisoCobranca.vue'
 import AbaAtividades from '@/modulos/auditoria/AbaAtividades.vue'
 import DadosContaView from '@/modulos/configuracoes/DadosContaView.vue'
-import NavConfiguracoes from '@/modulos/configuracoes/NavConfiguracoes.vue'
+import NavConfiguracoes from '@/layouts/NavConfiguracoes.vue'
 import AbaContatos from '@/modulos/contatos/AbaContatos.vue'
 import AbaEmpresas from '@/modulos/contatos/AbaEmpresas.vue'
 import GuiaWhatsapp from '@/modulos/integracoes/GuiaWhatsapp.vue'
@@ -401,14 +401,13 @@ describe('Dados da conta: rota, menu e aceite', () => {
     expect(rotasDoApp.currentRoute.value.fullPath).toBe('/aceite?de=/configuracoes/empresa')
   })
 
-  it('"Dados da conta" (ícone) em Configurações só para o administrador', async () => {
+  it('"Dados da conta" em Configurações só para o administrador', async () => {
     entrar(['configuracoes.gerenciar', 'zona_risco.usar'])
     apiFalsa({})
     let w = await montar(NavConfiguracoes, '/configuracoes/dados-da-conta')
     const link = w.findAll('a').find((a) => t(a.text()) === 'Dados da conta')!
     expect(link.attributes('href')).toBe('/configuracoes/dados-da-conta')
     expect(link.attributes('aria-current')).toBe('page')
-    expect(link.find('svg[aria-hidden="true"]').exists()).toBe(true)
     w.unmount()
 
     setActivePinia(createPinia())

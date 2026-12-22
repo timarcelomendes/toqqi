@@ -7,7 +7,7 @@ import { useRoute } from 'vue-router'
 import { useSessaoStore } from '@/stores/sessao'
 import { usarDecisoes } from '@/composables/decisoes'
 import { usarPedidosAcesso } from '@/composables/pedidosAcesso'
-import { filtrarSecoes, paginaAtiva, rotuloAba, type ItemNavegacao } from './navegacao'
+import { configuracaoAtiva, filtrarSecoes, paginaAtiva, rotuloAba, type ItemNavegacao } from './navegacao'
 
 const sessao = useSessaoStore()
 const rota = useRoute()
@@ -21,7 +21,7 @@ const atual = computed(() => {
   }
   return null
 })
-const mostrar = computed(() => !!atual.value && atual.value.secao.visiveis.length > 1 && !rota.meta.larguraTotal)
+const mostrar = computed(() => !!atual.value && atual.value.secao.visiveis.length > 1 && !rota.meta.larguraTotal && !configuracaoAtiva(rota.path)) // nas Configurações, o menu é o NavConfiguracoes
 
 function contagem(i: ItemNavegacao): number {
   if (i.contador === 'decisoes') return decisoes.resumo.value?.pendentes ?? 0

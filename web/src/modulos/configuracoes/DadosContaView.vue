@@ -11,7 +11,6 @@ import Alerta from '@/components/ui/Alerta.vue'
 import Botao from '@/components/ui/Botao.vue'
 import Carregando from '@/components/ui/Carregando.vue'
 import ModalZonaRisco from './ModalZonaRisco.vue'
-import NavConfiguracoes from './NavConfiguracoes.vue'
 import {
   OPCOES_ZONA,
   ROTULOS_OPCAO,
@@ -91,7 +90,6 @@ onBeforeUnmount(() => controle?.abort())
 </script>
 
 <template>
-  <NavConfiguracoes />
   <CabecalhoPagina titulo="Dados da conta" descricao="Baixe uma cópia de tudo o que a sua empresa guarda no Toqqi ou apague dados de vez." />
 
   <div class="flex flex-col gap-6">

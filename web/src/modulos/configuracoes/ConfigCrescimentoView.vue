@@ -19,7 +19,6 @@ import Campo from '@/components/ui/Campo.vue'
 import Carregando from '@/components/ui/Carregando.vue'
 import Interruptor from '@/components/ui/Interruptor.vue'
 import CampoMensagem from './CampoMensagem.vue'
-import NavConfiguracoes from './NavConfiguracoes.vue'
 import PreviaWhatsapp from './PreviaWhatsapp.vue'
 import {
   EXEMPLO_RECOMPENSA,
@@ -124,7 +123,6 @@ onMounted(carregar)
 </script>
 
 <template>
-  <NavConfiguracoes />
   <CabecalhoPagina
     titulo="Crescimento"
     descricao="O convite para quem deu nota alta indicar outra empresa e o texto da oferta que a equipe manda pelo WhatsApp."

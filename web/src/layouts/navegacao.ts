@@ -75,7 +75,7 @@ export const navegacaoAdministracao: ItemNavegacao[] = [
 
 // ── Seções (22/12/2026, "dá pra ser muito melhor") ──────────────────────────────────────────────────────────────
 // O menu é o ciclo do Toqqi, na ordem em que o dinheiro volta: ouvir → entender → agir → resultado, cada um com o número
-// de agora embaixo do nome. Depois, os clientes; Ajustes e Plataforma embaixo. As páginas de cada seção viram abas no
+// de agora embaixo do nome. Depois, os clientes; Configurações e Plataforma embaixo. As páginas de cada seção viram abas no
 // topo da tela (AbasSecao). As listas acima continuam sendo o catálogo das páginas (permissão, prefixo, contador).
 
 export type EtapaCiclo = 'ouvir' | 'entender' | 'agir' | 'resultado'
@@ -110,13 +110,62 @@ export const secoes: Secao[] = [
   // Crescimento (indicações, ofertas e depoimentos dos clientes satisfeitos) é ação sobre clientes, não relatório
   { rotulo: 'Clientes', icone: UsersRound, paginas: [pagina('/contatos'), pagina('/crescimento/indicacoes')] },
   {
-    rotulo: 'Ajustes',
+    rotulo: 'Configurações',
     icone: Settings,
     paginas: [pagina('/configuracoes/empresa'), pagina('/integracoes'), pagina('/equipe'), pagina('/assinatura'), pagina('/auditoria')],
     rodape: true,
   },
   { rotulo: 'Plataforma', icone: Building2, paginas: [pagina('/plataforma')], rodape: true },
 ]
+
+// ── Configurações: um menu só (NavConfiguracoes) ─────────────────────────────
+export interface PaginaConfiguracao {
+  rotulo: string
+  para: string
+  /** Basta uma; sem nenhuma, só o administrador. */
+  permissoes?: Permissao[]
+}
+
+export const configuracoes: { rotulo: string; paginas: PaginaConfiguracao[] }[] = [
+  {
+    rotulo: 'Sua empresa',
+    paginas: [
+      { rotulo: 'Empresa', para: '/configuracoes/empresa', permissoes: ['configuracoes.gerenciar'] },
+      { rotulo: 'Equipe', para: '/equipe', permissoes: ['equipe.gerenciar'] },
+      { rotulo: 'Assinatura', para: '/assinatura', permissoes: ['assinatura.gerenciar'] },
+    ],
+  },
+  {
+    rotulo: 'Como o Toqqi trabalha',
+    paginas: [
+      { rotulo: 'Toqqi decide', para: '/configuracoes/decisoes', permissoes: ['decisoes.aceitar'] },
+      { rotulo: 'Envios', para: '/configuracoes/envios', permissoes: ['envios.ver'] },
+      { rotulo: 'Planos de ação', para: '/configuracoes/acoes', permissoes: ['acoes.ver'] },
+      { rotulo: 'Crescimento', para: '/configuracoes/crescimento', permissoes: ['configuracoes.gerenciar', 'crescimento.ver'] },
+      { rotulo: 'IA', para: '/configuracoes/ia', permissoes: ['configuracoes.gerenciar'] },
+    ],
+  },
+  {
+    rotulo: 'Dados e segurança',
+    paginas: [
+      { rotulo: 'Integrações', para: '/integracoes' },
+      { rotulo: 'Segurança', para: '/configuracoes/seguranca', permissoes: ['configuracoes.gerenciar'] },
+      { rotulo: 'Auditoria', para: '/auditoria', permissoes: ['auditoria.ver'] },
+      { rotulo: 'Dados da conta', para: '/configuracoes/dados-da-conta' },
+    ],
+  },
+]
+
+export function filtrarConfiguracoes(pode: (p: Permissao) => boolean, admin: boolean) {
+  return configuracoes
+    .map((g) => ({ ...g, paginas: g.paginas.filter((p) => (p.permissoes ? p.permissoes.some(pode) : admin)) }))
+    .filter((g) => g.paginas.length > 0)
+}
+
+/** A página das Configurações em que a pessoa está (ou null, fora delas). */
+export function configuracaoAtiva(caminho: string): PaginaConfiguracao | null {
+  return configuracoes.flatMap((g) => g.paginas).find((p) => caminho === p.para || caminho.startsWith(`${p.para}/`)) ?? null
+}
 
 export interface SecaoVisivel extends Secao {
   /** Só as páginas que a pessoa pode ver (a seção some sem nenhuma). */

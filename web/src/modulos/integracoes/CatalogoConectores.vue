@@ -103,7 +103,7 @@ onMounted(() => {
       <p class="text-sm text-texto-suave">Traga empresas e contatos do sistema que você já usa e mande a pesquisa sozinha quando uma venda acontece.</p>
     </header>
     <Alerta v-if="erro" tom="erro">{{ erro }} <button type="button" class="link" @click="carregar">Tentar de novo</button></Alerta>
-    <ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <ul class="grid gap-3 sm:grid-cols-2">
       <li v-for="i in ordenados" :key="i.chave">
         <button
           type="button"

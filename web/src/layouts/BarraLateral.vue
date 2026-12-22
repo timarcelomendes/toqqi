@@ -26,7 +26,7 @@ function ativoNa(i: ItemNavegacao, isActive: boolean) {
   return itemAtivo(i, rota.path, rota.query, isActive)
 }
 
-// 22/12/2026: o ciclo do Toqqi e os clientes (as páginas de cada uma viram abas no topo da tela, AbasSecao); Ajustes e
+// 22/12/2026: o ciclo do Toqqi e os clientes (as páginas de cada uma viram abas no topo da tela, AbasSecao); Configurações e
 // Plataforma embaixo.
 const visiveis = computed(() => filtrarSecoes(sessao.pode, sessao.superadmin, sessao.admin))
 const principais = computed(() => visiveis.value.filter((s) => !s.rodape))
@@ -65,7 +65,7 @@ function contagem(i: ItemNavegacao): number {
   if (i.contador === 'decisoes') return decisoes.resumo.value?.pendentes ?? 0
   return 0
 }
-/** O número da seção: a soma das páginas (decisões no Início, pedidos de acesso em Ajustes). */
+/** O número da seção: a soma das páginas (decisões no Início, pedidos de acesso em Configurações). */
 function contagemSecao(s: SecaoVisivel): number {
   return s.visiveis.reduce((t, i) => t + contagem(i), 0)
 }

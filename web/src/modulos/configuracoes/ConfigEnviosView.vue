@@ -33,7 +33,6 @@ import Selecao from '@/components/ui/Selecao.vue'
 import CampoMensagem from './CampoMensagem.vue'
 import CorDestaqueEmail from './CorDestaqueEmail.vue'
 import ImagemTopo from './ImagemTopoEmail.vue'
-import NavConfiguracoes from './NavConfiguracoes.vue'
 import PreviaEmail from './PreviaEmail.vue'
 import PreviaWhatsapp from './PreviaWhatsapp.vue'
 import {
@@ -368,7 +367,6 @@ onMounted(carregar)
 </script>
 
 <template>
-  <NavConfiguracoes />
   <CabecalhoPagina titulo="Configurações de envio" descricao="Quando, com que frequência e com quais palavras a pesquisa chega aos seus clientes.">
     <template v-if="podeSalvar && !carregando && !erroCarga" #acoes>
       <div class="flex flex-col items-start gap-1.5 sm:items-end">

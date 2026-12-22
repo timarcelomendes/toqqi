@@ -110,7 +110,7 @@ describe('Configurações › Empresa', () => {
     expect(itemAtivo(configuracoes, '/configuracoes/seguranca', {}, false)).toBe(true)
   })
 
-  it('conta só com o nome: campos vazios, sem logo, e Empresa é a primeira seção de Configurações', async () => {
+  it('conta só com o nome: campos vazios e sem logo', async () => {
     entrar()
     apiFalsa({ 'GET /conta/dados': () => VAZIA })
     const w = await abrir()
@@ -123,9 +123,6 @@ describe('Configurações › Empresa', () => {
     expect(w.text()).toContain('Enviar logo')
     expect(w.text()).not.toContain('Remover')
     expect(botao(w, 'Salvar alterações').attributes('disabled')).toBeDefined()
-    const secoes = w.get('nav[aria-label="Seções de configurações"]').findAll('a')
-    expect(secoes[0]!.text()).toBe('Empresa')
-    expect(secoes[0]!.attributes('aria-current')).toBe('page')
   })
 
   it('máscaras ao digitar e, ao salvar, a API recebe só os dígitos; o nome no topo muda na hora', async () => {

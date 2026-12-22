@@ -40,7 +40,7 @@ async function montarMenu(recolhivel = false): Promise<{ w: VueWrapper; router: 
 }
 
 // 20/12/2026: Equipe fica em Ajustes; o número aparece na seção
-const linkEquipe = (w: VueWrapper) => w.findAll('a').find((a) => a.text().includes('Ajustes'))!
+const linkEquipe = (w: VueWrapper) => w.findAll('a').find((a) => a.text().includes('Configurações'))!
 
 beforeEach(() => {
   setActivePinia(createPinia())
@@ -105,7 +105,7 @@ describe('número de pedidos de acesso ao lado de Equipe', () => {
     await w.get('button[aria-controls="menu-lateral"]').trigger('click')
     const equipe = linkEquipe(w)
     expect(equipe.get('[data-contador-menu]').text()).toBe('')
-    expect(equipe.text()).toContain('Ajustes · 1 pedido de acesso')
+    expect(equipe.text()).toContain('Configurações · 1 pedido de acesso')
   })
 
   it('sem equipe.gerenciar: nem chama a API nem mostra nada', async () => {

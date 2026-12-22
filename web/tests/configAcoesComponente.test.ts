@@ -54,8 +54,6 @@ describe('configurações dos planos de ação', () => {
     expect(w.get('fieldset').attributes('disabled')).toBeDefined()
     expect(w.text()).toContain('só um administrador consegue mudar')
     expect(w.text()).not.toContain('Salvar alterações')
-    // A seção aparece no menu de Configurações.
-    expect(w.get('nav[aria-label="Seções de configurações"]').text()).toContain('Planos de ação')
   })
 
   it('prazo fora de 1 a 90 não salva; certo, salva com números e a escolha dos promotores', async () => {

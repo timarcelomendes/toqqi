@@ -10,7 +10,6 @@ import Botao from '@/components/ui/Botao.vue'
 import CampoChips from '@/components/ui/CampoChips.vue'
 import Carregando from '@/components/ui/Carregando.vue'
 import Selecao from '@/components/ui/Selecao.vue'
-import NavConfiguracoes from './NavConfiguracoes.vue'
 
 const OPCOES_BASE = [
   { valor: 30, rotulo: '30 minutos' },
@@ -103,7 +102,6 @@ onMounted(carregar)
 </script>
 
 <template>
-  <NavConfiguracoes />
   <CabecalhoPagina titulo="Segurança" descricao="Regras de acesso que valem para todas as pessoas da sua empresa." />
 
   <Carregando v-if="carregando" :linhas="3" />

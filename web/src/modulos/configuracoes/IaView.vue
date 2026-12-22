@@ -25,7 +25,6 @@ import { textoGastoDaCota } from '@/modulos/ia/logica'
 import { formatarMes } from '@/modulos/painel/logica'
 import { TEMAS_PADRAO } from '@/modulos/respostas/logica'
 import ComoIaEscreve from './ComoIaEscreve.vue'
-import NavConfiguracoes from './NavConfiguracoes.vue'
 
 const sessao = useSessaoStore()
 const assistente = useAssistenteStore()
@@ -151,7 +150,6 @@ onMounted(carregar)
 </script>
 
 <template>
-  <NavConfiguracoes />
   <CabecalhoPagina
     titulo="Inteligência artificial"
     descricao="A IA lê o comentário de cada cliente, resume o painel e os relatórios quando alguém pede, sugere passos nas ações e responde no ToqqiAI."

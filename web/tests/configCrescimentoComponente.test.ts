@@ -9,7 +9,7 @@ import type { ConfigCrescimento } from '@/api/tipos'
 import { avisos } from '@/composables/avisos'
 import { useSessaoStore } from '@/stores/sessao'
 import ConfigCrescimentoView from '@/modulos/configuracoes/ConfigCrescimentoView.vue'
-import NavConfiguracoes from '@/modulos/configuracoes/NavConfiguracoes.vue'
+import NavConfiguracoes from '@/layouts/NavConfiguracoes.vue'
 import { apiFalsa, erro422 } from './apiFalsa'
 
 const CONFIG: ConfigCrescimento = {
@@ -164,6 +164,14 @@ describe('Configurações › Crescimento', () => {
     const link = w.findAll('a').find((a) => t(a.text()) === 'Crescimento')!
     expect(link.attributes('href')).toBe('/configuracoes/crescimento')
     expect(link.attributes('aria-current')).toBe('page')
+    // no celular, o botão diz a página atual e abre a lista; Esc fecha
+    const botao = w.get('[data-abrir-configuracoes]')
+    expect(t(botao.text())).toBe('Configurações: Crescimento')
+    expect(botao.attributes('aria-expanded')).toBe('false')
+    await botao.trigger('click')
+    expect(botao.attributes('aria-expanded')).toBe('true')
+    await botao.trigger('keydown', { key: 'Escape' })
+    expect(botao.attributes('aria-expanded')).toBe('false')
 
     setActivePinia(createPinia())
     entrar(['envios.ver'])

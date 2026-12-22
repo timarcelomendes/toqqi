@@ -18,7 +18,6 @@ import Campo from '@/components/ui/Campo.vue'
 import Carregando from '@/components/ui/Carregando.vue'
 import Selecao from '@/components/ui/Selecao.vue'
 import LogoEmpresa from './LogoEmpresa.vue'
-import NavConfiguracoes from './NavConfiguracoes.vue'
 import {
   LIMITES,
   UFS,
@@ -171,7 +170,6 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <NavConfiguracoes />
   <CabecalhoPagina titulo="Empresa" descricao="Os dados da sua empresa. O nome e o logo aparecem para os seus clientes nas pesquisas e nos e-mails." />
 
   <Carregando v-if="carregando" :linhas="4" />

@@ -10,6 +10,8 @@ import { seloDoTeste } from '@/modulos/assinatura/logica'
 import { iniciais, PERFIS } from '@/utils/rotulos'
 import AvisoCobranca from '@/components/app/AvisoCobranca.vue'
 import AbasSecao from './AbasSecao.vue'
+import NavConfiguracoes from './NavConfiguracoes.vue'
+import { configuracaoAtiva } from './navegacao'
 import BotaoTema from '@/components/app/BotaoTema.vue'
 import ItemMenu from '@/components/app/ItemMenu.vue'
 import MenuSuspenso from '@/components/ui/MenuSuspenso.vue'
@@ -23,6 +25,9 @@ const assistente = useAssistenteStore()
 const router = useRouter()
 const rota = useRoute()
 const { recolhido } = useMenuLateral()
+
+/** Nas Configurações, o menu delas fica ao lado do conteúdo (em cima, nas telas menores). */
+const emConfiguracoes = computed(() => !!configuracaoAtiva(rota.path))
 
 const gavetaAberta = ref(false)
 const gaveta = ref<HTMLElement | null>(null)
@@ -165,14 +170,19 @@ async function sair() {
       id="conteudo"
       tabindex="-1"
       class="mx-auto w-full px-4 py-6 focus:outline-none sm:px-6 sm:py-8"
-      :class="[rota.meta.larguraTotal ? 'max-w-none lg:px-6' : 'max-w-6xl lg:px-10', assistente.visivel ? 'pb-24 sm:pb-28 print:pb-6' : '']"
+      :class="[rota.meta.larguraTotal ? 'max-w-none lg:px-6' : emConfiguracoes ? 'max-w-7xl lg:px-10' : 'max-w-6xl lg:px-10', assistente.visivel ? 'pb-24 sm:pb-28 print:pb-6' : '']"
     >
       <!-- O editor de formulário guarda o documento por id: de um formulário direto para outro, monta de novo. -->
       <!-- 20/12/2026: as páginas da seção do menu, em abas -->
       <AbasSecao />
-      <RouterView v-slot="{ Component, route: atual }">
-        <component :is="Component" :key="atual.name === 'formulario' ? `formulario-${String(atual.params.id)}` : undefined" />
-      </RouterView>
+      <div :class="emConfiguracoes ? 'flex flex-col gap-6 xl:grid xl:grid-cols-[13rem_minmax(0,1fr)] xl:items-start xl:gap-10' : ''">
+        <NavConfiguracoes v-if="emConfiguracoes" class="xl:sticky xl:top-24" />
+        <div class="min-w-0">
+          <RouterView v-slot="{ Component, route: atual }">
+            <component :is="Component" :key="atual.name === 'formulario' ? `formulario-${String(atual.params.id)}` : undefined" />
+          </RouterView>
+        </div>
+      </div>
     </main>
 
     <!-- Etapa 5b: botão do assistente (canto inferior direito) e o painel da conversa -->

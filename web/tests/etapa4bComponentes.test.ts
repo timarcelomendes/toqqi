@@ -387,7 +387,6 @@ describe('Configurações › IA (4b)', () => {
     expect(w.text()).toContain('Na fila12')
     expect(w.text()).toContain('Ainda dá para analisar76')
     expect(w.text()).toContain('Nunca o nome, o e-mail')
-    expect(w.get('nav[aria-label="Seções de configurações"]').text()).toContain('IA')
   })
 
   it('desligar com comentários na fila pede confirmação; depois salva e atualiza a sessão', async () => {
