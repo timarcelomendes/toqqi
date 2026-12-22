@@ -118,8 +118,7 @@ def test_variavel_vira_o_padrao_e_o_banco_vence(client, root, dono, monkeypatch)
 
 
 def test_cache_de_30_segundos(client, root, dono, monkeypatch):
-    agora = [1000.0]
-    monkeypatch.setattr(parametros, "monotonico", lambda: agora[0])
+    agora = _relogio(monkeypatch)
     assert parametros.valor("teste.dias") == 14
     gravar_parametro(dono, "teste.dias", 7, limpar_cache=False)  # outro processo
     agora[0] += 29
@@ -132,8 +131,10 @@ def test_cache_de_30_segundos(client, root, dono, monkeypatch):
     assert client.get(f"{API}/publico/planos").json()["teste"]["dias"] == 9
 
 
-def _relogio(monkeypatch, inicio: float = 1000.0) -> list[float]:
-    """Relógio monotônico falso do cache (agora[0] anda quando o teste quer)."""
+def _relogio(monkeypatch, inicio: float = 1e9) -> list[float]:
+    """Relógio monotônico falso do cache (agora[0] anda quando o teste quer). Começa muito longe do de verdade: ele
+    conta desde que a máquina ligou, e no GitHub chegava a estes testes perto de 1000 s, o início de antes (o que a preparação
+    já tinha lido parecia recente, e o teste falhava)."""
     agora = [inicio]
     monkeypatch.setattr(parametros, "monotonico", lambda: agora[0])
     return agora
