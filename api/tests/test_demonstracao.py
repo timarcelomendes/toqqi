@@ -72,6 +72,15 @@ def test_a_historia_fecha_em_qualquer_dia(client, root, dono, monkeypatch, dia):
         ("resposta", "detrator"), ("toque", None), ("resposta", "neutro"), ("resposta", "promotor")]
     assert h["historia"][1]["resolucao"] == "Carla combinou entrega fixa às terças."
     assert h["decisao"]["tipo"] == "retorno_detrator" and h["pesquisa_em"]
+    # as outras telas simples
+    r = ver(client, d["h"], "/ritmo/clientes")
+    assert r["total"] == 20 and {c["nome"] for c in r["clientes"][:4]} == set(nomes) and not r["clientes"][4]["pede"]
+    r = ver(client, d["h"], "/ritmo/vozes")
+    assert r["temas"][0]["chave"] == "prazo_entrega" and r["humores"]["feliz"] > r["humores"]["triste"] > 0
+    r = ver(client, d["h"], "/ritmo/pesquisa")
+    assert (r["estado"], r["pergunta"]["texto"]) == (
+        "ligado", "De 0 a 10, quanto você recomendaria a Distribuidora Aurora?")
+    assert r["sai"] and r["respostas"]["percentual"] == c["ouvir"]["percentual"]
     agora = relogio.agora().isoformat()
     for tabela, coluna in (("respostas", "criada_em"), ("notas_fiscais", "emitida_em"), ("envios", "enviado_em"),
                            ("acoes", "concluida_em"), ("decisoes", "executada_em")):

@@ -96,14 +96,76 @@ def test_cada_conta_ve_a_sua(client, conta, carteira):  # noqa: F811
     i = carteira["Regular"]["empresa"]["id"]
     ver(client, outra["h"], f"/ritmo/clientes/{i}", 404)
     assert toque(client, outra["h"], carteira["Regular"]).status_code == 404
-    assert ver(client, outra["h"], "/ritmo/procurar?busca=Regular")["clientes"] == []
+    assert ver(client, outra["h"], "/ritmo/clientes?busca=Regular")["clientes"] == []
+    assert ver(client, outra["h"], "/ritmo/vozes")["total"] == 0
+
+
+def test_todos_os_clientes_quem_pede_um_toque_primeiro(client, conta, carteira):  # noqa: F811
+    rodar()
+    r = ver(client, conta["h"], "/ritmo/clientes")
+    assert (r["total"], r["mais"]) == (6, False)
+    assert [(c["nome"], c["pede"] and c["pede"]["sinal"]) for c in r["clientes"]] == [
+        ("Caiu", "caiu"), ("Parou", "parou"), ("Regular", None), ("Novo", None), ("Nunca", None), ("Sumiu", None)]
+    c = r["clientes"][2]
+    assert (c["situacao"], c["proxima"], c["por_mes"], c["nota"], c["atual"]) == ("no_ritmo", 9, 3000.0, None, True)
+    # quem não decide não sabe quem pede um toque
+    m = membro(client, conta["h"], "leo@alfa.com.br", "consulta")
+    assert {c["pede"] for c in ver(client, m["h"], "/ritmo/clientes")["clientes"]} == {None}
 
 
 def test_procurar_pelo_nome_ou_pelo_contato(client, conta, carteira):  # noqa: F811
-    assert [c["nome"] for c in ver(client, conta["h"], "/ritmo/procurar?busca=regu")["clientes"]] == ["Regular"]
-    r = ver(client, conta["h"], "/ritmo/procurar?busca=paula")["clientes"]
-    assert len(r) == 6 and {c["contato"] for c in r} == {"Paula Lima"}
-    assert len(ver(client, conta["h"], "/ritmo/procurar")["clientes"]) == 6
+    ipe = cliente(client, conta, "Restaurante Ipê")
+
+    def achar(busca):
+        return ver(client, conta["h"], f"/ritmo/clientes?busca={busca}")["clientes"]
+    assert [(c["nome"], c["contato"]) for c in achar("regu")] == [("Regular", None)]
+    assert [c["nome"] for c in achar("IPE")] == ["Restaurante Ipê"]
+    r = achar("paula")
+    assert len(r) == 7 and {c["contato"] for c in r} == {"Paula Lima"}
+    # quem deixou de ser cliente só aparece na busca, no fim
+    r = client.post(f"{API}/empresas/{ipe['empresa']['id']}/perda", headers=conta["h"], json={"motivo_perda": "preco"})
+    assert r.status_code < 300, r.text
+    assert "Restaurante Ipê" not in [c["nome"] for c in ver(client, conta["h"], "/ritmo/clientes")["clientes"]]
+    assert [(c["nome"], c["atual"]) for c in achar("paula")][-1] == ("Restaurante Ipê", False)
+
+
+def test_o_que_eles_disseram(client, conta, dono):  # noqa: F811
+    c = cliente(client, conta, "Mercado")
+    for nota, texto in ((10, "Tudo certo"), (8, ""), (3, "A entrega atrasou de novo")):
+        responder_convite(client, conta["h"], c["contato"]["id"], nota, texto)
+    r = ver(client, conta["h"], "/ritmo/vozes")
+    assert (r["total"], r["humores"], r["nps"]) == (3, {"feliz": 1, "neutro": 1, "triste": 1}, 0)
+    assert [t["chave"] for t in r["temas"]] == ["prazo_entrega"] and r["temas"][0]["vezes"] == 1
+    # só quem escreveu, do mais novo ao mais antigo
+    assert [(v["texto"], v["nota"], v["quem"], v["empresa"]["nome"]) for v in r["vozes"]] == [
+        ("A entrega atrasou de novo", 3, "Paula Lima", "Mercado"), ("Tudo certo", 10, "Paula Lima", "Mercado")]
+    t = ver(client, conta["h"], "/ritmo/vozes?humor=triste&tema=prazo_entrega")
+    assert t["humores"] == r["humores"] and [v["nota"] for v in t["vozes"]] == [3]
+    assert ver(client, conta["h"], "/ritmo/vozes?humor=feliz&tema=prazo_entrega")["vozes"] == []
+    # a nota baixa conta entre os tristes da carteira, por 45 dias
+    sql(dono, "delete from decisoes")
+    assert ver(client, conta["h"], "/ritmo")["tristes"] == {"total": 1, "nome": "Mercado"}
+    sql(dono, "update respostas set criada_em = :em", em=relogio.agora() - timedelta(days=50))
+    assert ver(client, conta["h"], "/ritmo")["tristes"] == {"total": 0, "nome": None}
+
+
+def test_a_pesquisa_como_o_cliente_ve(client, conta, dono):  # noqa: F811
+    r = ver(client, conta["h"], "/ritmo/pesquisa")
+    assert r["pergunta"]["texto"].startswith("Em uma escala de 0 a 10, quanto você recomendaria a ")
+    assert "{" not in r["pergunta"]["texto"] and r["pergunta"]["tipo_nota"] == "nps"
+    assert r["regra"] == {"intervalo_dias": 90, "canal": "email", "lembretes": 3}
+    assert (r["tem_whatsapp"], r["pode_mudar"], r["respostas"]["percentual"]) == (False, True, None)
+    assert r["estado"] == "desligado" and r["falta"]["mensagem"].startswith("Os envios estão desligados")
+    # a regra muda pela mesma rota das configurações, um campo por vez
+    corpo = {"envios_ativos": True, "envio_automatico": True, "lembretes": 1}
+    assert client.put(f"{API}/envios/configuracao", headers=conta["h"], json=corpo).status_code == 200
+    c = cliente(client, conta, "Mercado")
+    sql(dono, "update contatos set proximo_envio = current_date where id = :i", i=c["contato"]["id"])
+    r = ver(client, conta["h"], "/ritmo/pesquisa")
+    assert (r["estado"], r["falta"], r["regra"]["lembretes"]) == ("ligado", None, 1)
+    assert r["sai"] == {"em": 0, "pesquisas": 1, "lembretes": 0}
+    m = membro(client, conta["h"], "leo@alfa.com.br", "consulta")
+    assert ver(client, m["h"], "/ritmo/pesquisa")["pode_mudar"] is False
 
 
 def test_quem_so_consulta_ve_a_linha_mas_nao_da_o_toque(client, conta, carteira):  # noqa: F811

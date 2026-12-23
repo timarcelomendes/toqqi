@@ -19,6 +19,7 @@ from toqqi.modulos.decisoes import compras
 DIAS, DIAS_CLIENTE = 120, 180
 DIAS_RITMO = compras.DIAS_ATUAL + compras.DIAS_NORMAL
 DIAS_VOLTOU = 45
+DIAS_TRISTE = 45  # até quando a nota baixa mais recente ainda pesa
 MAX_CLIENTES, MAX_FORA = 40, 15
 SEM_LINHA = ("sumiu", "sem_compras")
 
@@ -81,6 +82,14 @@ def respostas(s: Session, hoje: date, janela: int, ids: list[int] | None = None)
     return por
 
 
+def triste(falas: list) -> bool:
+    """A última nota foi baixa (NPS até 6, satisfação até 2 de 5), há pouco."""
+    if not falas or falas[0][0] > DIAS_TRISTE:
+        return False
+    _, nota, tipo = falas[0]
+    return nota <= (2 if tipo == "csat" else 6)
+
+
 def toques(s: Session, hoje: date, janela: int) -> dict[int, dict]:
     """{empresa: {dados: [dias atrás, …], marcado: dias à frente ou None, voltou: voltou a comprar há pouco}}: as
     decisões que saíram e a que tem hora para sair."""
@@ -113,7 +122,7 @@ def cliente_json(e, dias: Dias, hoje: date, em_dia: bool, janela: int, falas: li
 
 def carteira(s: Session, hoje: date) -> dict:
     """As linhas de quem pede um toque hoje, dos maiores que saíram do ritmo e de quem mais compra, com quantos são os
-    outros (`situacoes`)."""
+    outros (`situacoes`) e quantos deles ainda estão tristes."""
     por = compras._por_dia(s, hoje - timedelta(days=DIAS_RITMO))
     leitura = compras.quedas(s, hoje, por)
     em_dia = leitura.motivo in (None, "sem_notas")
@@ -128,8 +137,10 @@ def carteira(s: Session, hoje: date) -> dict:
     com_linha.sort(key=lambda c: (-(c["por_mes"] or 0), c["nome"].lower(), c["id"]))
     primeiros = [c for c in com_linha if c["id"] in vez]
     fora = [c for c in com_linha if c["id"] not in vez and c["situacao"] in ("parou", "caiu")][:MAX_FORA]
+    tristes = [c for c in com_linha if c["id"] not in vez and triste(c["respostas"])]
     mostra = {c["id"] for c in primeiros + fora}
     outros = [c for c in com_linha if c["id"] not in mostra and c["situacao"] not in ("parou", "caiu")]
     return {"hoje": hoje, "dias": DIAS, "motivo": leitura.motivo, "notas_ate": compras.ultima_nota(s),
             "total": len(todos), "situacoes": dict(Counter(c["situacao"] for c in todos)),
+            "tristes": {"total": len(tristes), "nome": tristes[0]["nome"] if tristes else None},
             "clientes": primeiros + fora + outros[:max(0, MAX_CLIENTES - len(mostra))]}

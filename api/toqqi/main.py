@@ -147,8 +147,8 @@ def create_app() -> FastAPI:
               contatos_csv, contatos, importacao,
               formularios, imagens, conectores_publico, publico, envios, interno, conectores, integracoes, whatsapp,
               integracao, whatsapp_publico, decisoes_publico,
-              respostas, acoes, decisoes, ritmo, crescimento, saude_conta, painel, relatorios, assinatura, asaas_webhook,
-              ajuda, assistente, dados, planos_publicos):
+              respostas, acoes, decisoes, ritmo, crescimento, saude_conta, painel, relatorios, assinatura,
+              asaas_webhook, ajuda, assistente, dados, planos_publicos):
         app.include_router(r, prefix=PREFIXO)
 
     @app.get(f"{PREFIXO}/saude", tags=["infra"])

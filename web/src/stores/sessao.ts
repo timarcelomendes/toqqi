@@ -55,7 +55,7 @@ export const useSessaoStore = defineStore('sessao', () => {
 
   const logado = computed(() => !!token.value && !!usuario.value)
   const superadmin = computed(() => !!usuario.value?.superadmin)
-  /** 0040: o visual novo (modulos/ritmo), por enquanto só na conta de demonstração. */
+  /** 0040: o visual novo (modulos/cara), por enquanto só na conta de demonstração. */
   const novoVisual = computed(() => !!conta.value?.demonstracao)
   /** Perfil administrador da conta (algumas telas e ações são só dele). */
   const admin = computed(() => usuario.value?.perfil === 'admin')

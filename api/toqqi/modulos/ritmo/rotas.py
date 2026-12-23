@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query
 
@@ -17,9 +17,25 @@ def linhas(ctx: Contexto = Depends(VE)):
     return servico.linhas(ctx)
 
 
-@router.get("/procurar")
-def procurar(busca: Annotated[str, Query(max_length=100)] = "", ctx: Contexto = Depends(VE)):
-    return servico.procurar(ctx, busca)
+@router.get("/clientes")
+def clientes(busca: Annotated[str, Query(max_length=100)] = "", pagina: Annotated[int, Query(ge=1, le=1000)] = 1,
+             ctx: Contexto = Depends(VE)):
+    """Todos os clientes e como cada um está; com `busca`, os achados pelo nome deles ou de um contato."""
+    return servico.clientes(ctx, busca, pagina)
+
+
+@router.get("/vozes")
+def vozes(humor: Literal["feliz", "neutro", "triste"] | None = None,
+          tema: Annotated[str | None, Query(max_length=40)] = None,
+          pagina: Annotated[int, Query(ge=1, le=1000)] = 1, ctx: Contexto = Depends(requer("respostas.ver"))):
+    """O que eles disseram nos últimos seis meses."""
+    return servico.vozes(ctx, humor, tema, pagina)
+
+
+@router.get("/pesquisa")
+def pesquisa(ctx: Contexto = Depends(requer("envios.ver"))):
+    """A pergunta que os clientes recebem, a regra dos envios e o que sai no próximo dia."""
+    return servico.pesquisa(ctx)
 
 
 @router.get("/clientes/{empresa_id}")

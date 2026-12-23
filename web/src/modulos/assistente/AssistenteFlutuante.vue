@@ -22,7 +22,7 @@ import MensagemAssistente from './MensagemAssistente.vue'
 import { useFolgaDasBarras } from './folga'
 import { explicacaoIndisponivel, LIMITE_PERGUNTA, MIDIA_PAINEL, textoCota } from './logica'
 
-/** `semBotao`: a tela tem outro jeito de abrir a conversa (o visual novo, em Procurar). */
+/** `semBotao`: a tela tem outro jeito de abrir a conversa (o visual novo, no menu da conta). */
 const props = defineProps<{ semBotao?: boolean }>()
 const assistente = useAssistenteStore()
 const sessao = useSessaoStore()

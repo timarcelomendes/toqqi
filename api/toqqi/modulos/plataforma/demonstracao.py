@@ -57,6 +57,7 @@ TRAVA = "conta_demonstracao"
 
 EQUIPE = ("Carla Mendonça", "Felipe Araújo", "Ana Beatriz Rocha")
 SEGMENTOS = ("Supermercados", "Restaurantes", "Padarias", "Farmácias")
+PERGUNTA = "De 0 a 10, quanto você recomendaria a {empresa}?"
 
 # (empresa, segmento, vendedor, compra por mês, dias entre compras, contato principal, segundo contato)
 CLIENTES = (
@@ -170,7 +171,7 @@ class _Aurora:
         self.historico()
         self.crescimento()
         cfg = config_envios.obter(self.s)
-        cfg.envios_ativos, cfg.responder_para = True, None
+        cfg.envios_ativos, cfg.envio_automatico, cfg.responder_para = True, True, None
         self.s.flush()
 
     # ---- quem compra ----
@@ -231,6 +232,8 @@ class _Aurora:
     def pesquisas(self) -> None:
         """Os convites dos últimos 90 dias e as respostas de seis meses, com a nota de cada mês em `MESES`."""
         self.formulario = self.s.scalar(select(Formulario).where(Formulario.padrao_nps.is_(True)))
+        self.formulario.perguntas = [{**p, "titulo": PERGUNTA} if p["tipo"] == "nps" else p
+                                     for p in self.formulario.perguntas]
         todos = [(n, c) for n, *_ in CLIENTES for c in self.contatos[n]]
         self.sorte.shuffle(todos)
         # quem tem história própria fica fora do sorteio

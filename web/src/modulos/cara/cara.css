@@ -1,0 +1,117 @@
+/* O visual "cara a cara" (docs/cara-a-cara.md): fundo limpo, uma coluna no meio e uma carinha por cliente. O laranja é só de
+   quem precisa de um toque, do toque e de quem voltou. Vale com a classe `cara` no <html>, que o CaraLayout põe e tira. As
+   telas que ainda não foram redesenhadas aparecem com as mesmas cores, porque usam as variáveis --t-*. */
+.cara {
+  --fundo: #fff;
+  --tinta: #1c1719;
+  --sombra: #716769;
+  --nevoa: #f3f1ef;
+  --risco: #d3cbc9;
+  --coral: #ff5a36;
+  --rosa: #ffeee9;
+  --lista: #fff;
+  --sobe: 0 1px 2px rgb(28 23 25 / 0.06), 0 12px 40px rgb(28 23 25 / 0.14);
+  --anda: cubic-bezier(0.3, 0.8, 0.2, 1);
+  /* o que fica preso embaixo no celular (as abas) */
+  --abas: 0px;
+
+  --t-fundo: var(--fundo);
+  --t-superficie: #fff;
+  --t-superficie-2: #f6f4f2;
+  --t-borda: #ebe6e4;
+  --t-borda-forte: #cfc6c4;
+  --t-texto: var(--tinta);
+  --t-texto-suave: #5f5658;
+  --t-texto-fraco: var(--sombra);
+  --t-marca: var(--coral);
+  --t-marca-forte: var(--tinta);
+  --t-marca-hover: #433a3d;
+  --t-marca-texto: var(--tinta);
+  --t-marca-suave: var(--nevoa);
+  --t-foco: var(--coral);
+  --t-grafico-serie: #6f6467;
+  --radius-xl: 1.375rem;
+  --radius-lg: 1rem;
+  --radius-cartao: 1.5rem;
+  --shadow-cartao: none;
+}
+.cara.dark {
+  --fundo: #171315;
+  --tinta: #f7f2f0;
+  --sombra: #aea2a5;
+  --nevoa: #2a2527;
+  --risco: #574d50;
+  --rosa: #3d2019;
+  --lista: #2a2527;
+  --sobe: 0 12px 40px rgb(0 0 0 / 0.5);
+
+  --t-superficie: #1f1a1c;
+  --t-superficie-2: #2a2527;
+  --t-borda: #332c2f;
+  --t-borda-forte: #574d50;
+  --t-texto-suave: #cbc1c3;
+  --t-marca-hover: #d9d0ce;
+  --t-grafico-serie: #a99da0;
+}
+/* no escuro, o botão principal é claro: o que está escrito nele escurece */
+.cara.dark .bg-marca-forte.text-white,
+.cara.dark input:checked + svg { color: #171315; }
+.cara.dark [role='switch'][aria-checked='true'] > span { background: #171315; }
+
+@media (max-width: 719.98px) {
+  .cara { --abas: calc(68px + env(safe-area-inset-bottom)); }
+  /* o que as outras telas prendem ao rodapé sobe para cima das abas */
+  .cara [data-barra-fixa]:not(.c-abas) { bottom: var(--abas); }
+  .cara [data-avisos] { bottom: var(--abas); }
+}
+
+/* ---- as telas novas ---- */
+.c { color: var(--tinta); font-weight: 500; font-size: 16px; line-height: 25px; overflow-x: clip; }
+.c button { cursor: pointer; }
+.c button:disabled { cursor: default; }
+.cara .c :focus-visible, .cara .c-topo :focus-visible, .cara .c-abas :focus-visible { outline: 2.5px solid var(--coral); outline-offset: 4px; }
+/* sem peso: o que já é redondo continua redondo */
+:where(.c, .c-topo, .c-abas) :where(a, button):where(:focus-visible) { border-radius: 8px; }
+
+.c-coluna { width: min(100% - 40px, 540px); margin-inline: auto; text-align: center; }
+.c-t1 { font-size: 32px; line-height: 39px; font-weight: 700; letter-spacing: -0.035em; text-wrap: balance; }
+.c-t2 { font-size: 20px; line-height: 28px; font-weight: 700; letter-spacing: -0.02em; }
+.c-sub { margin-top: 2px; color: var(--sombra); }
+.c-fala { margin: clamp(12px, 2.2vh, 22px) auto 0; max-width: 520px; font-size: 20px; line-height: 29px; letter-spacing: -0.012em; text-wrap: balance; }
+.c-leg { margin-top: 6px; font-size: 14.5px; line-height: 21px; color: var(--sombra); text-wrap: balance; }
+.c-liga { font-weight: 700; color: var(--tinta); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+/* uma palavra da frase que se troca, ou que leva a outro lugar */
+.c-palavra { color: var(--tinta); text-decoration: underline; text-decoration-color: var(--risco); text-decoration-thickness: 1.5px; text-underline-offset: 5px; transition: text-decoration-color 0.2s; }
+.c-palavra:hover { text-decoration-color: var(--coral); }
+.c-botao { display: inline-flex; align-items: center; justify-content: center; height: 58px; padding: 0 36px; border-radius: 999px; background: var(--coral); color: #fff; font-size: 19px; font-weight: 700; letter-spacing: -0.015em; white-space: nowrap; transition: transform 0.2s, opacity 0.2s; }
+.c-botao:hover { transform: scale(1.03); }
+.c-botao:active { transform: scale(0.96); }
+.c-leve { background: var(--nevoa); color: var(--tinta); }
+.c-pe { height: 72px; }
+
+.c-chega { animation: c-chega 0.5s var(--anda) backwards; }
+@keyframes c-chega { from { opacity: 0; transform: translateY(10px); } }
+
+/* ---- a carinha ---- */
+.rosto { display: block; flex: none; overflow: visible; --pele: var(--nevoa); --traco: var(--tinta); }
+.rosto.laranja { --pele: var(--coral); --traco: #fff; }
+.rosto circle { fill: var(--pele); transition: fill 0.45s; }
+.rosto path { fill: none; stroke: var(--traco); stroke-linecap: round; transition: d 0.25s ease-out, stroke 0.45s; }
+.rosto .olhar { transform: translate(var(--ox, 0), var(--oy, 0)); transition: transform 0.25s ease-out; }
+.rosto .olhos { transform-origin: 50px 49px; animation: c-pisca 6s infinite; }
+@keyframes c-pisca { 0%, 95.5%, 100% { transform: none; } 97.5% { transform: scaleY(0.08); } }
+/* a marca do toque dado, no canto da carinha */
+.c-ponto { position: absolute; right: -2px; top: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--coral); box-shadow: 0 0 0 5px var(--fundo); transition: opacity 0.2s; }
+
+@media (max-width: 719.98px) {
+  .c-t1 { font-size: 27px; line-height: 33px; }
+  .c-fala { font-size: 18.5px; line-height: 27px; }
+  .c-pe { height: 112px; }
+}
+@media (max-width: 719.98px) and (max-height: 760px) {
+  .c-fala { margin-top: 10px; }
+  .c-leg { margin-top: 4px; }
+}
+@media print {
+  .c-topo, .c-abas { display: none; }
+}

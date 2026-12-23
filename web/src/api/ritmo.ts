@@ -1,4 +1,5 @@
-// As linhas dos clientes (docs/api-ritmo.md): o que cada um comprou, o que disse e os toques que levou, em dias atrás.
+// O que as telas simples leem (docs/api-ritmo.md): o que cada cliente comprou, o que disse e os toques que levou, em dias
+// atrás; todos os clientes; o que eles disseram; e a pesquisa que recebem.
 import { api } from './cliente'
 import type { AceitarDecisao, CanalDecisao, Decisao } from './decisoes'
 
@@ -36,7 +37,58 @@ export interface CarteiraRitmo {
   notas_ate: string | null
   total: number
   situacoes: Partial<Record<SituacaoRitmo, number>>
+  /** Quem não pede um toque hoje, mas deu nota baixa há pouco; `nome`: o que mais compra. */
+  tristes: { total: number; nome: string | null }
   clientes: ClienteRitmo[]
+}
+
+/** Um cliente na lista de todos: como ele está, sem a linha das compras. */
+export interface ClienteNaLista {
+  id: number
+  nome: string
+  situacao: SituacaoRitmo
+  passo: number | null
+  proxima: number | null
+  por_mes: number | null
+  marcado: number | null
+  /** A última: [dias atrás, nota, tipo da nota]. */
+  nota: [number, number, string] | null
+  /** Falso: deixou de ser cliente (só vem na busca). */
+  atual: boolean
+  /** Na busca: o contato achado pelo nome. */
+  contato: string | null
+  /** O toque que espera, para quem pode ver. */
+  pede: { tipo: string; sinal: 'parou' | 'caiu' | null; dias: number | null } | null
+}
+
+export type HumorVoz = 'feliz' | 'neutro' | 'triste'
+export interface Vozes {
+  hoje: string
+  dias: number
+  total: number
+  humores: Record<HumorVoz, number>
+  nps: number | null
+  /** Do que quem está triste fala, do mais citado ao menos. */
+  temas: { chave: string; rotulo: string; vezes: number }[]
+  mais: boolean
+  vozes: { id: number; dia: number; quem: string | null; nota: number; tipo_nota: string; texto: string; empresa: { id: number; nome: string } | null }[]
+}
+
+export type CanalPesquisa = 'email' | 'whatsapp' | 'whatsapp_e_email'
+export interface PesquisaToqqi {
+  hoje: string
+  /** Como o cliente a vê; `tipo_nota` null: a primeira pergunta não é uma nota. */
+  pergunta: { texto: string; tipo_nota: 'nps' | 'csat' | null; formulario_id: number } | null
+  estado: 'ligado' | 'manual' | 'parado' | 'desligado'
+  /** O que impede os envios. */
+  falta: { mensagem: string; acao: { rotulo: string; rota: string } | null } | null
+  regra: { intervalo_dias: number; canal: CanalPesquisa; lembretes: number }
+  tem_whatsapp: boolean
+  pode_mudar: boolean
+  /** O próximo dia em que sai alguma coisa: em quantos dias e quanto. */
+  sai: { em: number; pesquisas: number; lembretes: number } | null
+  /** Nos últimos 90 dias, como no painel. */
+  respostas: { convidados: number; responderam: number; percentual: number | null }
 }
 
 export type ItemHistoria = { id: number; dia: number } & (
@@ -75,6 +127,8 @@ export interface HistoriaCliente {
 export const ritmoApi = {
   linhas: () => api.get<CarteiraRitmo>('/ritmo'),
   cliente: (id: number) => api.get<HistoriaCliente>(`/ritmo/clientes/${id}`),
-  procurar: (busca: string) => api.get<{ clientes: { id: number; nome: string; contato: string | null }[] }>('/ritmo/procurar', { query: { busca } }),
+  clientes: (busca: string, pagina: number) => api.get<{ hoje: string; total: number; mais: boolean; clientes: ClienteNaLista[] }>('/ritmo/clientes', { query: { busca: busca || undefined, pagina } }),
+  vozes: (q: { humor?: HumorVoz; tema?: string; pagina: number }) => api.get<Vozes>('/ritmo/vozes', { query: q }),
+  pesquisa: () => api.get<PesquisaToqqi>('/ritmo/pesquisa'),
   darToque: (id: number, dados: AceitarDecisao & { contato_id: number }) => api.post<Decisao>(`/ritmo/clientes/${id}/toque`, dados),
 }

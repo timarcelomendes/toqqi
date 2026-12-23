@@ -1,13 +1,13 @@
-# As linhas dos clientes e o toque por conta própria (0040)
+# O que as telas simples leem, e o toque por conta própria (0040)
 
-A API do visual novo (docs/ritmo-visual.md). Aprovado pelo Marcelo em 22/12/2026, primeiro só na conta de demonstração. As
-rotas valem para todas as contas; o que muda é quem vê as telas.
+A API do visual novo (docs/cara-a-cara.md), primeiro só na conta de demonstração. As rotas valem para todas as contas; o que
+muda é quem vê as telas.
 
-Permissão: `contatos.ver`. Dar o toque pede também `decisoes.aceitar`.
+Permissão: `contatos.ver`, menos onde está dito. Dar o toque pede também `decisoes.aceitar`.
 
 ## 1. A linha de cada cliente: `GET /ritmo`
 
-`{hoje, dias: 120, motivo, notas_ate, total, situacoes: {situação: quantos}, clientes: […]}`
+`{hoje, dias: 120, motivo, notas_ate, total, situacoes: {situação: quantos}, tristes: {total, nome}, clientes: […]}`
 
 Cada cliente: `{id, nome, segmento, responsavel, situacao, passo, por_compra, proxima, por_mes, compras: [[dias atrás, valor]],
 respostas: [[dias atrás, nota, tipo]], toques: [dias atrás], marcado}`. Tudo em **dias atrás**, da mais recente para a mais
@@ -22,10 +22,18 @@ antiga: a tela não faz conta de data.
   - `indefinido`: as notas da conta estão paradas. Ninguém é acusado de ter parado.
 - **Quem vem** (até 40): quem pede um toque hoje; depois até 15 que saíram do ritmo; depois quem mais compra. Em cada parte,
   do maior valor por mês para o menor. `total` e `situacoes` contam todos os ativos, não só os 40.
+- **`tristes`**: quem não pede um toque hoje, mas deu nota baixa (NPS até 6, satisfação até 2) há menos de 45 dias; `nome` é o que
+  mais compra.
 - `motivo`: null, `sem_notas` (sem ERP ligado: a linha é feita de respostas) ou o que impede a leitura das compras.
 
-`GET /ritmo/procurar?busca=`: até 8 clientes, pelo nome deles ou de um contato (`contato` diz qual foi achado). Sem busca, os
-maiores.
+### Todos eles: `GET /ritmo/clientes?busca=&pagina=`
+
+`{hoje, total, mais, clientes: […]}`, 60 por página: primeiro quem pede um toque (do maior valor em jogo ao menor), depois quem
+mais compra. Cada um: `{id, nome, situacao, passo, proxima, por_mes, marcado, nota: [dias atrás, nota, tipo], pede: {tipo, sinal, dias}, atual, contato}`.
+
+- `pede` só vem para quem pode ver a decisão.
+- A busca acha pelo nome do cliente ou de um contato (`contato` diz qual), com ou sem acento, e traz no fim quem não é mais
+  cliente (`atual: false`).
 
 ## 2. Um cliente: `GET /ritmo/clientes/{id}`
 
@@ -62,7 +70,23 @@ responsavel_id, quando, folga). Cria a decisão já aceita e devolve 201 com ela
 - 409 `ja_espera` (há um toque esperando ou marcado), 409 `inativo`, 422 `sem_canal`.
 - Auditoria: `toque_pedido`, e depois `decisao_aceita`.
 
-## 5. O que mudou em `/decisoes`
+## 5. O que eles disseram: `GET /ritmo/vozes?humor=&tema=&pagina=`
+
+Permissão: `respostas.ver`. Os últimos seis meses: `{hoje, dias: 180, total, humores: {feliz, neutro, triste}, nps, temas, mais, vozes}`.
+
+- `humor`: `feliz` (promotor, satisfeito), `neutro` ou `triste` (detrator, insatisfeito). `nps` é null sem respostas de NPS.
+- `temas`: os três assuntos mais citados por quem está triste (`chave`, `rotulo`, `vezes`).
+- `vozes`: 12 por página, só quem escreveu, da mais nova à mais antiga. As contagens e os temas não mudam com o filtro.
+
+## 6. A pesquisa: `GET /ritmo/pesquisa`
+
+Permissão: `envios.ver`. A pergunta principal do formulário dos envios, com o nome da empresa no lugar (`pergunta.tipo_nota` null: a
+primeira pergunta não é uma nota), o `estado` do envio automático (docs/api-envios-panorama.md), o que `falta` para sair, a `regra`
+(`intervalo_dias`, `canal`, `lembretes`), o que `sai` no próximo dia (`em`: daqui a quantos dias) e a taxa de resposta dos últimos 90
+dias, a mesma do painel. `pode_mudar`: quem altera as configurações; a mudança vai para `PUT /envios/configuracao`, um campo por
+vez.
+
+## 7. O que mudou em `/decisoes`
 
 `GET /decisoes/resumo?quantas=` (padrão 3, até 20) e o campo `celular` (só enquanto espera e se o WhatsApp serve): o número da
 conversa, para abrir o WhatsApp no próprio clique. Depois da resposta da API, o navegador bloqueia a janela.

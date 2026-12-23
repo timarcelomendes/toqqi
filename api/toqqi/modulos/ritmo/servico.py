@@ -1,8 +1,10 @@
-"""As linhas dos clientes para as telas Hoje e do cliente, a busca e o toque por conta própria (docs/api-ritmo.md)."""
+"""O que as telas simples leem (docs/api-ritmo.md): as linhas dos clientes, um cliente, todos eles com busca, o que
+disseram e o toque por conta própria."""
+from collections import defaultdict
 from datetime import date, datetime, timedelta
 from types import SimpleNamespace
 
-from sqlalchemy import String, cast, or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from toqqi.core import relogio
@@ -10,17 +12,29 @@ from toqqi.core.auditoria import registrar
 from toqqi.core.db import em_conta
 from toqqi.core.deps import Contexto
 from toqqi.core.errors import AppError, nao_encontrado
-from toqqi.modelos import Acao, Conta, Contato, Decisao, Empresa, EmpresaHistorico, Responsavel, Resposta
-from toqqi.modulos.decisoes import compras, configuracao, execucao, geracao
+from toqqi.core.filtros import inicio_do_dia
+from toqqi.core.texto import sem_acento
+from toqqi.modelos import Acao, Conta, Contato, Decisao, Empresa, EmpresaHistorico, Formulario, Responsavel, Resposta
+from toqqi.modulos.decisoes import ciclo, compras, configuracao, execucao, geracao
 from toqqi.modulos.decisoes import servico as decisoes
 from toqqi.modulos.empresas import desfecho
 from toqqi.modulos.envios.configuracao import obter as obter_envios
+from toqqi.modulos.envios.configuracao import pre_condicoes
+from toqqi.modulos.envios.panorama import panorama
+from toqqi.modulos.formularios.logica import sem_citacoes
+from toqqi.modulos.formularios.validacao import pergunta_principal, perguntas_respondiveis, tipo_nota_de
+from toqqi.modulos.painel import servico as painel
+from toqqi.modulos.respostas import temas
+from toqqi.modulos.respostas.indicadores import bloco_nps
+from toqqi.modulos.respostas.registro import renderizar
 from toqqi.modulos.ritmo import leitura
 from toqqi.modulos.ritmo.leitura import DIAS_CLIENTE, dia
+from toqqi.modulos.whatsapp import franquia
 
 MAX_HISTORIA = 40
 MAX_CONTATOS = 20
-MAX_ACHADOS = 8
+POR_PAGINA = 60
+MAX_TEMAS, VOZES_POR_PAGINA = 3, 12
 MSG_ESPERA = "Este cliente já espera um toque. Dê o que está pronto."
 MSG_SEM_CANAL = "Este contato não tem por onde ser procurado."
 
@@ -175,20 +189,124 @@ def dar_toque(ctx: Contexto, empresa_id: int, dados) -> tuple[dict, execucao.Exe
         return decisoes.aceitar_na_sessao(s, ctx, d, dados, configuracao.obter(s, criar=False), "tela")
 
 
-# ---- procurar -------------------------------------------------------------------------------------------------------
+# ---- todos os clientes, com busca -----------------------------------------------------------------------------------
 
-def procurar(ctx: Contexto, busca: str) -> dict:
-    """Os clientes pelo nome deles ou de um contato (até 8, os de maior valor primeiro); sem busca, os maiores."""
-    termo = f"%{busca.strip()}%"
-    nome = cast(Empresa.nome, String)
+def clientes(ctx: Contexto, busca: str, pagina: int) -> dict:
+    """Todos os clientes, com o que diz como cada um está: primeiro quem pede um toque, depois quem mais compra. A busca
+    acha pelo nome do cliente ou de um contato, com ou sem acento, e traz também quem não é mais cliente."""
+    hoje, agora = relogio.hoje(), relogio.agora()
+    procura = sem_acento(busca.strip()).lower()
     with em_conta(ctx.conta_id) as s:
-        achou = dict(s.execute(
-            select(Contato.empresa_id, Contato.nome).where(Contato.empresa_id.is_not(None), Contato.nome.ilike(termo))
-            .order_by(Contato.id.desc()).limit(200)).all()) if busca.strip() else {}
-        linhas_ = s.execute(select(Empresa.id, Empresa.nome).where(
-            or_(nome.ilike(termo), Empresa.id.in_(achou)) if busca.strip() else Empresa.ativa.is_(True))
-            .order_by(Empresa.ativa.desc(), Empresa.valor_mensal.desc().nulls_last(), nome, Empresa.id)
-            .limit(MAX_ACHADOS)).all()
-        return {"clientes": [{"id": i, "nome": n,
-                              "contato": achou.get(i) if busca.strip().lower() not in n.lower() else None}
-                             for i, n in linhas_]}
+        cfg = configuracao.obter(s, criar=False)
+        por = compras._por_dia(s, hoje - timedelta(days=leitura.DIAS_RITMO))
+        em_dia = compras.quedas(s, hoje, por).motivo in (None, "sem_notas")
+        falas, dados = leitura.respostas(s, hoje, leitura.DIAS), leitura.toques(s, hoje, leitura.DIAS)
+        pede = {}
+        for x in s.execute(decisoes._consulta().where(
+                Decisao.empresa_id.is_not(None), *decisoes._vistas(ctx, cfg), *decisoes._pendentes(agora))
+                .order_by(Decisao.valor_em_jogo.desc().nulls_last(), Decisao.id)):
+            pede.setdefault(x.Decisao.empresa_id, x.Decisao)
+        contatos = defaultdict(list)
+        if procura:
+            for i, nome in s.execute(select(Contato.empresa_id, Contato.nome).where(
+                    Contato.empresa_id.is_not(None)).order_by(Contato.ativo.desc(), Contato.id)):
+                if procura in sem_acento(nome).lower():
+                    contatos[i].append(nome)
+        atuais = [Empresa.ativa.is_(True), Empresa.perdida_em.is_(None)]
+        achados = []
+        for e in leitura.empresas(s, *([] if procura else atuais)):
+            if procura and procura not in sem_acento(e.nome).lower() and e.id not in contatos:
+                continue
+            r = leitura.cliente_json(e, por.get(e.id, []), hoje, em_dia, 0, falas.get(e.id, []), dados.get(e.id))
+            d, ultima = pede.get(e.id), r["respostas"][0] if r["respostas"] else None
+            achados.append({
+                **{k: r[k] for k in ("id", "nome", "situacao", "passo", "proxima", "por_mes", "marcado")},
+                "nota": ultima, "atual": True,
+                "contato": contatos[e.id][0] if procura and procura not in sem_acento(e.nome).lower() else None,
+                "pede": None if d is None else {"tipo": d.tipo, "sinal": (d.dados or {}).get("sinal"),
+                                                "dias": (d.dados or {}).get("dias")}})
+        if procura:
+            vivos = set(s.scalars(select(Empresa.id).where(*atuais, Empresa.id.in_([c["id"] for c in achados]))))
+            for c in achados:
+                c["atual"] = c["id"] in vivos
+        ordem = list(pede)
+        achados.sort(key=lambda c: (not c["atual"], ordem.index(c["id"]) if c["id"] in pede else len(ordem),
+                                    -(c["por_mes"] or 0), sem_acento(c["nome"]).lower(), c["id"]))
+        inicio = (pagina - 1) * POR_PAGINA
+        return {"hoje": hoje, "total": len(achados), "mais": len(achados) > inicio + POR_PAGINA,
+                "clientes": achados[inicio:inicio + POR_PAGINA]}
+
+
+# ---- o que eles disseram --------------------------------------------------------------------------------------------
+
+HUMORES = {"feliz": ("promotor", "satisfeito"), "neutro": ("neutro",), "triste": ("detrator", "insatisfeito")}
+
+
+def vozes(ctx: Contexto, humor: str | None, tema: str | None, pagina: int) -> dict:
+    """As respostas dos últimos seis meses: quantos estão felizes, mais ou menos e tristes, do que os tristes falam e o
+    que cada um escreveu. As contagens não mudam com o filtro."""
+    hoje = relogio.hoje()
+    base = [Resposta.conta_id == ctx.conta_id, Resposta.arquivada.is_(False), Resposta.grupo.is_not(None),
+            Resposta.data_resposta >= inicio_do_dia(hoje - timedelta(days=DIAS_CLIENTE))]
+    with em_conta(ctx.conta_id) as s:
+        conta = {(tipo, grupo): n for tipo, grupo, n in s.execute(
+            select(Resposta.tipo_nota, Resposta.grupo, func.count()).where(*base)
+            .group_by(Resposta.tipo_nota, Resposta.grupo))}
+        soma = {h: sum(n for (_, g), n in conta.items() if g in grupos) for h, grupos in HUMORES.items()}
+        nps = bloco_nps(*(conta.get(("nps", g), 0) for g in ("promotor", "neutro", "detrator")))
+        sq = select(func.unnest(Resposta.temas).label("tema")).where(
+            *base, Resposta.grupo.in_(HUMORES["triste"])).subquery()
+        citados = s.execute(select(sq.c.tema, func.count()).group_by(sq.c.tema)
+                            .order_by(func.count().desc(), sq.c.tema).limit(MAX_TEMAS)).all()
+        filtro = [*base, func.btrim(Resposta.comentario_cliente) != ""]
+        if humor:
+            filtro.append(Resposta.grupo.in_(HUMORES[humor]))
+        if tema:
+            filtro.append(Resposta.temas.any(tema))
+        linhas_ = s.execute(select(Resposta, Contato.nome, Empresa.nome)
+                            .outerjoin(Contato, Contato.id == Resposta.contato_id)
+                            .outerjoin(Empresa, Empresa.id == Resposta.empresa_id).where(*filtro)
+                            .order_by(Resposta.data_resposta.desc(), Resposta.id.desc())
+                            .offset((pagina - 1) * VOZES_POR_PAGINA).limit(VOZES_POR_PAGINA + 1)).all()
+        return {
+            "hoje": hoje, "dias": DIAS_CLIENTE, "total": sum(soma.values()), "humores": soma,
+            "nps": nps["valor"] if nps["total"] else None,
+            "temas": [{"chave": t, "rotulo": temas.ROTULOS.get(t, t), "vezes": n} for t, n in citados],
+            "mais": len(linhas_) > VOZES_POR_PAGINA,
+            "vozes": [{"id": r.id, "dia": (hoje - dia(r.data_resposta)).days, "quem": quem, "nota": r.nota,
+                       "tipo_nota": r.tipo_nota, "texto": r.comentario_cliente.strip(),
+                       "empresa": {"id": r.empresa_id, "nome": empresa} if r.empresa_id else None}
+                      for r, quem, empresa in linhas_[:VOZES_POR_PAGINA]],
+        }
+
+
+# ---- a pesquisa -----------------------------------------------------------------------------------------------------
+
+def pesquisa(ctx: Contexto) -> dict:
+    """A pergunta que os clientes recebem, como eles a veem, a regra dos envios e o que sai no próximo dia de envio."""
+    p, hoje = panorama(ctx), relogio.hoje()
+    with em_conta(ctx.conta_id) as s:
+        cfg, conta = obter_envios(s, criar=False), s.get(Conta, ctx.conta_id)
+        f = s.get(Formulario, cfg.formulario_id) if cfg.formulario_id else None
+        perguntas = perguntas_respondiveis(f.perguntas) if f is not None else []
+        principal = pergunta_principal(perguntas)
+        vista = principal or (perguntas[0] if perguntas else None)
+        falta = next((i for i in pre_condicoes(s, cfg)["itens"] if not i["ok"]), None)
+        sai = next((i for i, d in enumerate(p["agenda"]) if d["pesquisas"] or d["lembretes"]), None)
+        return {
+            "hoje": hoje,
+            "pergunta": None if vista is None else {
+                "texto": sem_citacoes(renderizar(vista["titulo"], {"empresa": conta.nome, "nome": "", "assunto": "",
+                                                                   "referencia": ""}) or "", "…"),
+                "tipo_nota": tipo_nota_de(principal), "formulario_id": f.id},
+            "estado": p["automatico"]["estado"],
+            "falta": falta and {"mensagem": falta["mensagem"], "acao": falta["acao"]},
+            "regra": {"intervalo_dias": cfg.intervalo_dias, "canal": cfg.canal, "lembretes": cfg.lembretes},
+            "tem_whatsapp": franquia.disponivel(s) is not None,
+            "pode_mudar": "configuracoes.gerenciar" in ctx.permissoes,
+            "sai": None if sai is None else {"em": sai, "pesquisas": p["agenda"][sai]["pesquisas"],
+                                             "lembretes": p["agenda"][sai]["lembretes"]},
+            # a mesma conta do painel: de quem foi convidado nos últimos 90 dias, quantos responderam
+            "respostas": painel._taxa_resposta(s, painel.Filtro(ctx.conta_id, hoje - timedelta(days=ciclo.DIAS - 1),
+                                                                hoje, None, True)),
+        }

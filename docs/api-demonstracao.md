@@ -17,9 +17,10 @@ Fica em Plataforma › Contas › **Abrir demonstração** (só superadmin).
   `api/toqqi/modulos/plataforma/demonstracao.py`.
 
 O que ela mostra: 4 decisões na fila (uma nota 4 com compras caindo, um cliente parado há um mês, um comprando menos e um
-problema resolvido sem retorno), NPS de 24 a 38 em seis meses e R$ 18 mil por mês que voltaram.
+problema resolvido sem retorno), NPS de 24 a 38 em seis meses e R$ 18 mil por mês que voltaram. Os envios estão no automático,
+como numa conta em uso.
 
-A **Embalagens Meia Ponte** tem história para a linha do cliente: três respostas em seis meses (elogio, ressalva, reclamação) e um
+A **Embalagens Meia Ponte** tem história para a tela do cliente: três respostas em seis meses (elogio, ressalva, reclamação) e um
 toque da Carla há pouco mais de dois meses ("Carla combinou entrega fixa às terças."). Os números da conta não mudam por causa dela.
 
-É também a única conta com o visual novo (docs/ritmo-visual.md).
+É também a única conta com o visual novo (docs/cara-a-cara.md).
