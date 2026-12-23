@@ -13,7 +13,8 @@ class Atalho:
 
 
 ATALHOS: dict[str, Atalho] = {a.chave: a for a in (
-    Atalho("inicio", "Início", "/inicio"),
+    Atalho("inicio", "Hoje", "/inicio"),
+    Atalho("painel", "Painel", "/painel", "painel.ver"),
     Atalho("contatos", "Contatos", "/contatos", "contatos.ver"),
     Atalho("importar_contatos", "Importar contatos", "/contatos/importar", "importacao.usar"),
     Atalho("envios", "Envios", "/envios", "envios.ver"),

@@ -68,16 +68,41 @@ def test_a_linha_de_cada_um(client, conta, carteira):  # noqa: F811
 
 def test_sem_notas_a_linha_e_feita_de_respostas(client, conta, dono):  # noqa: F811
     c = cliente(client, conta, "Mercado")
-    assert ver(client, conta["h"], "/ritmo")["clientes"] == []
+    cliente(client, conta, "Armazém")
+    # antes da primeira resposta, a foto já tem todo mundo
+    assert [(x["nome"], x["situacao"], x["respostas"]) for x in ver(client, conta["h"], "/ritmo")["clientes"]] == [
+        ("Armazém", "sem_compras", []), ("Mercado", "sem_compras", [])]
     responder_convite(client, conta["h"], c["contato"]["id"], 4, "Atrasou")
     sql(dono, "update respostas set criada_em = :em", em=relogio.agora() - timedelta(days=3))
     r = ver(client, conta["h"], "/ritmo")
     assert r["motivo"] == "sem_notas" and r["notas_ate"] is None
-    assert [(x["nome"], x["situacao"], x["respostas"]) for x in r["clientes"]] == [("Mercado", "sem_compras",
-                                                                                  [[3, 4, "nps"]])]
+    assert [(x["nome"], x["situacao"], x["respostas"]) for x in r["clientes"]] == [
+        ("Mercado", "sem_compras", [[3, 4, "nps"]]), ("Armazém", "sem_compras", [])]
     f = ver(client, conta["h"], f"/ritmo/clientes/{c['empresa']['id']}")["historia"]
     assert [(x["tipo"], x["dia"], x["nota"], x["texto"], x["quem"]) for x in f] == [
         ("resposta", 3, 4, "Atrasou", "Paula Lima")]
+
+
+def test_hoje_sabe_como_anda_a_pesquisa(client, conta, dono, monkeypatch):  # noqa: F811
+    """O que a tela Hoje diz quando não há toque para dar: a pesquisa está desligada, no ar ou à espera de resposta."""
+    pesquisa = lambda h=conta["h"]: ver(client, h, "/ritmo")["pesquisa"]  # noqa: E731
+    assert pesquisa() == {"estado": "desligado", "mandada": False, "respondida": False}
+    mudar = lambda **c: client.put(f"{API}/envios/configuracao", headers=conta["h"], json=c)  # noqa: E731
+    assert mudar(envios_ativos=True).status_code == 200
+    assert pesquisa()["estado"] == "manual"
+    assert mudar(envio_automatico=True).status_code == 200
+    assert pesquisa()["estado"] == "ligado"
+    c = cliente(client, conta, "Mercado")
+    r = client.post(f"{API}/envios/disparar", headers=conta["h"], json={"contato_ids": [c["contato"]["id"]]})
+    assert r.status_code in (200, 202), r.text
+    sql(dono, "update envios set situacao = 'enviado' where conta_id = :c", c=conta["id"])
+    assert pesquisa() == {"estado": "ligado", "mandada": True, "respondida": False}
+    responder_convite(client, conta["h"], c["contato"]["id"], 9, "Ótimo")
+    assert pesquisa()["respondida"] is True
+    # quem não vê os envios não recebe esta parte
+    sem = membro(client, conta["h"], "sem@x.com.br", "consulta")
+    sql(dono, "delete from perfil_permissoes where permissao = 'envios.ver' and perfil = 'consulta'")
+    assert pesquisa(sem["h"]) is None
 
 
 def test_notas_paradas_nao_acusam_ninguem(client, conta, dono):  # noqa: F811

@@ -259,17 +259,22 @@ export function comoEsta(c: ClienteNaLista, hoje: string): string {
   return nota ? `falou ${nota}` : ''
 }
 
-/** Embaixo da foto da turma: como estão os que não pedem um toque hoje. */
-export function dosOutros(carteira: CarteiraRitmo, naFila: Set<number>): string {
+/** Embaixo da foto da turma: como estão os que não pedem um toque hoje (`todos`: ninguém está na fila). Só diz que estão bem
+ *  quando as compras contam isso. */
+export function dosOutros(carteira: CarteiraRitmo, naFila: Set<number>, todos = false): string {
   const outros = carteira.total - naFila.size
   if (outros <= 0) return ''
   const s = carteira.situacoes
   const daFila = (carteira.clientes ?? []).filter((c) => naFila.has(c.id) && (c.situacao === 'parou' || c.situacao === 'caiu')).length
   const menos = Math.max(0, (s.parou ?? 0) + (s.caiu ?? 0) - daFila)
   const { total: tristes, nome } = carteira.tristes
-  const quem = outros === 1 ? 'O outro' : `Os outros ${outros.toLocaleString('pt-BR')}`
-  const deles = `Dos outros ${outros.toLocaleString('pt-BR')}`
-  if (!menos && !tristes) return outros === 1 ? `${quem} está bem.` : `${quem} estão bem.`
+  const n = outros.toLocaleString('pt-BR')
+  const quem = outros === 1 ? (todos ? 'O cliente' : 'O outro') : todos ? `Os ${n} clientes` : `Os outros ${n}`
+  const deles = todos ? `Dos ${n} clientes` : `Dos outros ${n}`
+  if (!menos && !tristes) {
+    if (carteira.motivo) return todos ? '' : outros === 1 ? 'E mais um cliente.' : `E mais ${n} clientes.`
+    return outros === 1 ? `${quem} está bem.` : `${quem} estão bem.`
+  }
   if (!menos && tristes === 1) return outros === 1 ? `${quem}, ${nome}, ainda está triste.` : `${deles}, só ${nome} ainda está triste.`
   const partes = [menos ? `${porExtenso(menos)} ${plural(menos, 'está comprando menos', 'estão comprando menos')}` : '', tristes ? `${porExtenso(tristes)} ainda ${plural(tristes, 'está triste', 'estão tristes')}` : ''].filter(Boolean)
   return outros === 1 ? `${quem} ${menos ? 'está comprando menos' : 'ainda está triste'}.` : `${deles}, ${partes.join(' e ')}.`

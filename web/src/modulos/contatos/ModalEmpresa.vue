@@ -169,7 +169,7 @@ onMounted(() => cadastros.garantir(['responsaveis']))
           v-model="dados.ativa"
           rotulo="Empresa ativa"
           :desabilitado="!!empresa?.perdida_em"
-          :descricao="empresa?.perdida_em ? 'Marcada como perdida. Para reativar, use “Voltou a ser cliente” no menu da empresa.' : 'Empresas inativas continuam no histórico, mas saem dos filtros do dia a dia.'"
+          :descricao="empresa?.perdida_em ? 'Marcada como perdida. Para reativar, use “Voltou a ser cliente”, na tela dela.' : 'Empresas inativas continuam no histórico, mas saem dos filtros do dia a dia.'"
         />
       </div>
     </form>

@@ -494,7 +494,7 @@ describe('importação de respostas: a tela final', () => {
     const { w, chamadas } = await importar(ADMIN, { novos: 3, atualizados: 0, ignorados: 0, problemas: [], ia_marcadas: 7 })
     expect(w.text()).toContain('Importação concluída!')
     expect(w.get('[data-ia-importados]').text()).toBe(
-      'A IA vai ler os 7 comentários dos últimos 90 dias: o tom e os temas aparecem no Início em alguns minutos.',
+      'A IA vai ler os 7 comentários dos últimos 90 dias: o tom e os temas aparecem em Respostas em alguns minutos.',
     )
     const painel = chamadas.find((c) => c.caminho === '/painel')!
     expect(Object.fromEntries(painel.url.searchParams)).toEqual({ ...NOVENTA, so_ativos: 'true' })

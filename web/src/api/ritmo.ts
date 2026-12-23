@@ -40,6 +40,8 @@ export interface CarteiraRitmo {
   /** Quem não pede um toque hoje, mas deu nota baixa há pouco; `nome`: o que mais compra. */
   tristes: { total: number; nome: string | null }
   clientes: ClienteRitmo[]
+  /** Como anda a pesquisa: se está saindo, se alguma já saiu e se alguém respondeu (null para quem não vê os envios). */
+  pesquisa: { estado: 'ligado' | 'manual' | 'parado' | 'desligado'; mandada: boolean; respondida: boolean } | null
 }
 
 /** Um cliente na lista de todos: como ele está, sem a linha das compras. */

@@ -1,5 +1,5 @@
 {
-  "versao": 2,
+  "versao": 3,
   "jornadas": [
     {
       "id": "cadastrar-seus-clientes",
@@ -8,18 +8,19 @@
       "objetivo": "Trazer sua lista de clientes para o Toqqi, com a empresa e o responsável de cada um.",
       "somente_admin": false,
       "onde": [
-        "Contatos",
+        "Clientes",
+        "Lista completa",
         "Importar planilha"
       ],
       "atalho": "importar_contatos",
       "como": [
-        "Em Contatos, clique em “Importar planilha” e deixe marcado “Contatos”. Para cadastrar um cliente só, use “Novo contato”.",
+        "Em Clientes, abra “Lista completa”, clique em “Importar planilha” e deixe marcado “Contatos”. Para cadastrar um cliente só, use “Novo contato”.",
         "Clique em “Baixar planilha modelo” para partir dela, ou em “Já tenho minha planilha”. Uma pessoa por linha, com nome e e-mail ou telefone.",
         "Escolha o arquivo (.csv, .xlsx ou .xls, até 5 MB) e clique em “Continuar”.",
         "Em “O que é cada coluna?”, confira o que o Toqqi reconheceu, como Empresa e Responsável. Use “Não importar” nas colunas que não servem.",
         "Clique em “Conferir”, veja quantas linhas estão prontas e clique em “Importar N contatos”."
       ],
-      "resultado": "A tela “Importação concluída!” mostra quantos contatos são novos, quantos foram atualizados e quantos ficaram de fora. Em Contatos, cada pessoa aparece com a empresa e, se pode receber a pesquisa, com a situação “Na fila”. Empresas e responsáveis que ainda não existiam são criados sozinhos.",
+      "resultado": "A tela “Importação concluída!” mostra quantos contatos são novos, quantos foram atualizados e quantos ficaram de fora. Na lista completa, cada pessoa aparece com a empresa e, se pode receber a pesquisa, com a situação “Na fila”. Empresas e responsáveis que ainda não existiam são criados sozinhos.",
       "veja": [
         "contatos#importar-planilha-de-contatos",
         "contatos#importacao-conferencia-e-problemas",
@@ -48,11 +49,12 @@
       "objetivo": "Deixar a pesquisa do jeito da sua empresa: as perguntas, a cor, o logo e os textos que o cliente vê.",
       "somente_admin": false,
       "onde": [
+        "Pesquisas",
         "Formulários"
       ],
       "atalho": "formularios",
       "como": [
-        "Em Formulários, abra a “Pesquisa NPS”, que já vem pronta, ou clique em “Novo formulário”, escolha um modelo e clique em “Criar formulário”.",
+        "Em Pesquisas, no fim da tela, abra Formulários e escolha a “Pesquisa NPS”, que já vem pronta, ou clique em “Novo formulário”, escolha um modelo e clique em “Criar formulário”.",
         "Na aba Perguntas, ajuste o texto de cada pergunta e use “+ Adicionar” para incluir outras perguntas e blocos de conteúdo.",
         "Na aba Aparência, escolha a cor principal, o logo e os textos de boas-vindas. O agradecimento fica em Perguntas, na seção Finais.",
         "Confira na prévia, no celular e no computador, e clique em “Publicar”."
@@ -88,6 +90,7 @@
       "objetivo": "Conferir o convite que o cliente recebe e ligar os envios, para a pesquisa poder sair por e-mail e, se você quiser, sozinha.",
       "somente_admin": true,
       "onde": [
+        "Menu da conta",
         "Configurações",
         "Envios"
       ],
@@ -130,12 +133,13 @@
       "objetivo": "Mandar a pesquisa agora para os clientes que você escolher, por e-mail ou pelo WhatsApp.",
       "somente_admin": false,
       "onde": [
+        "Pesquisas",
         "Envios",
         "Contatos"
       ],
       "atalho": "envios",
       "como": [
-        "Em Envios, na aba Contatos, marque quem vai receber. “Marcar todos desta página” ajuda; o máximo é 500 de uma vez.",
+        "Em Pesquisas, no fim da tela, abra Envios. Na aba Contatos, marque quem vai receber. “Marcar todos desta página” ajuda; o máximo é 500 de uma vez.",
         "Clique em “Enviar para selecionados”. Para mandar a todos que estão “Na fila”, use “Enviar para toda a fila”.",
         "Confira o número e clique em “Enviar para N contatos”. Só marque “Enviar mesmo para quem está em descanso” se tiver um bom motivo.",
         "Para mandar pelo WhatsApp, clique no botão verde na linha do contato: a mensagem abre pronta e você aperta Enviar."
@@ -170,11 +174,12 @@
       "somente_admin": false,
       "onde": [
         "Respostas",
+        "Todas as respostas",
         "Analisar"
       ],
       "atalho": "respostas",
       "como": [
-        "Abra Respostas: as notas e os comentários aparecem da resposta mais recente para a mais antiga.",
+        "Em Respostas, abra “Todas as respostas”, no fim da tela: as notas e os comentários aparecem da resposta mais recente para a mais antiga.",
         "Escolha o período (o padrão é “Todo o período”) e, em “Filtros”, a Categoria, como Detratores, o Tema ou a Empresa. A busca acha contato, empresa ou comentário.",
         "Clique em “Analisar” na linha para ver tudo o que o cliente respondeu, pergunta por pergunta.",
         "Em “Análise da equipe”, preencha “O que faltou” e “O que combinamos com o cliente”, marque os Temas e clique em “Salvar análise”."
@@ -202,22 +207,62 @@
       ]
     },
     {
+      "id": "dar-um-toque",
+      "grupo": "ciclo",
+      "titulo": "Dar um toque",
+      "objetivo": "Falar na hora certa com quem ficou insatisfeito ou está comprando menos, com a mensagem já pronta.",
+      "somente_admin": false,
+      "onde": [
+        "Hoje"
+      ],
+      "atalho": "inicio",
+      "como": [
+        "Abra Hoje. Cada carinha é um cliente: a laranja, no meio, é a da vez, com o motivo logo abaixo.",
+        "Leia a mensagem e mude o que quiser. Toque nas palavras sublinhadas da frase para trocar quem fala, quando e por onde.",
+        "Clique em “Dar um toque”. Nos primeiros segundos, “Desfazer” volta atrás.",
+        "“Agora não” deixa o cliente para amanhã. “Não precisa” tira da fila e pergunta o motivo.",
+        "Para falar com quem não está na fila, abra o cliente em Clientes e clique em “Dar um toque”."
+      ],
+      "resultado": "Pelo WhatsApp, quem cuida do cliente recebe a mensagem pronta para mandar do próprio celular; por e-mail, o Toqqi manda em nome dele. Depois, o Toqqi acompanha as compras do cliente por 60 dias: se ele voltar, aparece em Resultado. Quando a fila acaba, a tela diz “Tudo em dia”.",
+      "veja": [
+        "planos-de-acao#decisoes-do-toqqi",
+        "primeiros-passos#onde-fica-cada-coisa"
+      ],
+      "palavras": [
+        "dar um toque",
+        "toque",
+        "hoje",
+        "carinha",
+        "falar com o cliente",
+        "mensagem pronta",
+        "ligar para o cliente",
+        "desfazer",
+        "agora não",
+        "não precisa",
+        "tudo em dia",
+        "cliente parou de comprar",
+        "comprando menos",
+        "aceitar decisão"
+      ]
+    },
+    {
       "id": "tratar-um-cliente-insatisfeito",
       "grupo": "ciclo",
       "titulo": "Tratar um cliente insatisfeito",
       "objetivo": "Cuidar de quem deu nota baixa: falar com o cliente, contar o que foi feito e concluir a ação no prazo.",
       "somente_admin": false,
       "onde": [
+        "Hoje",
         "Planos de ação"
       ],
       "atalho": "planos_de_acao",
       "como": [
-        "Em Planos de ação, comece pela coluna A fazer. “Só vencidas” mostra as ações que passaram do prazo.",
+        "Em Hoje, no fim da tela, abra Planos de ação e comece pela coluna A fazer. “Só vencidas” mostra as ações que passaram do prazo.",
         "Clique no título do cartão para abrir a ação e leia a “Resposta que deu origem”.",
         "Mude a Situação para Em andamento e clique em “Salvar”. Com a IA ligada, os “Passos sugeridos pela IA” ajudam a começar.",
         "Fale com o cliente. Ao terminar, mude a Situação para Concluída, escolha o Responsável, conte em “O que foi feito” e clique em “Concluir ação”."
       ],
-      "resultado": "O cartão vai para a coluna Concluído, com o nome de quem concluiu, e “O que foi feito” fica guardado no histórico da ação. A ação sai das abertas no Início e entra nas “Concluídas no período” de Relatórios › Operação.",
+      "resultado": "O cartão vai para a coluna Concluído, com o nome de quem concluiu, e “O que foi feito” fica guardado no histórico da ação. A ação sai das abertas no Painel e entra nas “Concluídas no período” de Relatórios › Operação.",
       "veja": [
         "planos-de-acao#tratar-e-concluir-uma-acao",
         "planos-de-acao#o-que-e-um-plano-de-acao",
@@ -245,11 +290,12 @@
       "objetivo": "Saber, numa tela só, como está a satisfação dos clientes e o que mudou no período.",
       "somente_admin": false,
       "onde": [
-        "Início"
+        "Respostas",
+        "Painel"
       ],
-      "atalho": "inicio",
+      "atalho": "painel",
       "como": [
-        "No Início, escolha o período nos filtros do alto (o padrão é “Últimos 90 dias”) e, se quiser, um grupo de empresas. “Só ativas” já vem ligado.",
+        "Em Respostas, abra o Painel, no fim da tela, e escolha o período no alto (o padrão é “Últimos 90 dias”) e, se quiser, um grupo de empresas. “Só ativas” já vem ligado.",
         "Leia o cartão do NPS: o número, a faixa, como “Muito bom”, e quanto ele subiu ou caiu sobre o período anterior.",
         "Em “O que mudou”, veja o fato principal do período e use os botões, como “Ver os detratores” ou “Perguntar ao ToqqiAI”.",
         "Confira os indicadores: Receita em risco, Receita gerada pelo Toqqi (indicações e ofertas convertidas e clientes recuperados), Planos de ação, Satisfação (CSAT) e Taxa de resposta.",
@@ -284,12 +330,13 @@
       "objetivo": "Saber quais clientes e quais assuntos tratar primeiro, pelo risco e pelo valor de cada um.",
       "somente_admin": false,
       "onde": [
+        "Respostas",
         "Relatórios",
         "Empresas"
       ],
       "atalho": "relatorios",
       "como": [
-        "Em Relatórios, na aba Empresas, escolha o Período e, se quiser, o Grupo de empresas.",
+        "Em Respostas, no fim da tela, abra Relatórios. Na aba Empresas, escolha o Período e, se quiser, o Grupo de empresas.",
         "Na tabela, a ordem “Em risco primeiro” já vem escolhida: as empresas com detrator aparecem antes, das que pagam mais para as que pagam menos.",
         "No quadro “NPS × valor do contrato”, clique em “Proteger já” para ver na tabela só os clientes grandes e insatisfeitos.",
         "Clique no nome de uma empresa para abrir o histórico dela, com as respostas e as ações.",
@@ -325,12 +372,12 @@
       "objetivo": "Transformar clientes satisfeitos em indicações e em novas vendas, falando com a pessoa certa.",
       "somente_admin": false,
       "onde": [
-        "Crescimento",
-        "Indicações"
+        "Clientes",
+        "Indicações e ofertas"
       ],
       "atalho": "crescimento",
       "como": [
-        "Em Crescimento, clique em “Convite e oferta”: o administrador liga “Convidar quem deu nota alta para indicar”, ajusta os textos e clica em “Salvar alterações”.",
+        "Em Clientes, abra “Indicações e ofertas” e clique em “Convite e oferta”: o administrador liga “Convidar quem deu nota alta para indicar”, ajusta os textos e clica em “Salvar alterações”.",
         "Na aba Indicações, abra cada indicação e mude a Situação conforme o contato avança: Em contato, Virou cliente ou Não avançou. Clique em “Salvar”.",
         "Na aba Oportunidades, escolha a lista “Pode crescer” ou “Promotores recentes”.",
         "Clique em “Oferecer pelo WhatsApp”: a conversa abre com o texto da oferta pronto para o contato sugerido.",
@@ -366,12 +413,12 @@
       "objetivo": "Perguntar em português sobre os resultados dos seus clientes ou sobre como usar o Toqqi, e ter a resposta na hora.",
       "somente_admin": false,
       "onde": [
-        "Qualquer tela",
-        "Botão ToqqiAI"
+        "Menu da conta",
+        "Perguntar ao ToqqiAI"
       ],
       "atalho": null,
       "como": [
-        "Clique no botão “ToqqiAI”, no canto inferior direito de qualquer tela. No celular, o chat abre em tela cheia.",
+        "Clique nas suas iniciais, no alto da tela, e em “Perguntar ao ToqqiAI”. No celular, o chat abre em tela cheia.",
         "Escreva na caixa “Faça uma pergunta”, como “Quais clientes têm o NPS mais baixo nos últimos 90 dias?”, ou clique numa sugestão.",
         "Aperte Enter para enviar. Cada pergunta gasta análises da cota de IA do plano conforme o modelo: Rápido {{ia.analises.rapido}}, Equilibrado {{ia.analises.equilibrado}} e Mais detalhado {{ia.analises.detalhado}}.",
         "Para seguir no mesmo assunto, pergunte em seguida. Para mudar de assunto, clique em “Nova conversa”."
@@ -403,12 +450,14 @@
       "objetivo": "Dar acesso ao Toqqi às pessoas da sua empresa, cada uma com o perfil certo.",
       "somente_admin": true,
       "onde": [
+        "Menu da conta",
+        "Configurações",
         "Equipe",
         "Pessoas"
       ],
       "atalho": "equipe",
       "como": [
-        "Em Equipe, na aba “Pessoas”, clique em “Novo usuário”.",
+        "Em Configurações › Equipe, na aba “Pessoas”, clique em “Novo usuário”.",
         "Preencha Nome e E-mail e escolha o Perfil: Administrador, Gestor ou Consulta. O Cargo é opcional.",
         "Em “Senha inicial”, clique em “Gerar senha forte” e em “Copiar senha”. Depois, clique em “Criar usuário”.",
         "Passe o e-mail e a senha para a pessoa por um canal seguro. Ela pode trocar a senha em Minha conta.",
@@ -443,11 +492,13 @@
       "objetivo": "Fazer a pesquisa sair sozinha quando o sistema da sua empresa avisa uma entrega, e chegar pelo WhatsApp do número da empresa.",
       "somente_admin": true,
       "onde": [
+        "Menu da conta",
+        "Configurações",
         "Integrações"
       ],
       "atalho": "integracoes",
       "como": [
-        "Em Integrações, na aba “API e avisos”, parte “Chave”, clique em “Gerar chave” e em “Copiar chave”, marque “Já copiei e guardei em um lugar seguro” e clique em “Concluir”.",
+        "Em Configurações › Integrações, na aba “API e avisos”, parte “Chave”, clique em “Gerar chave” e em “Copiar chave”, marque “Já copiei e guardei em um lugar seguro” e clique em “Concluir”.",
         "Em “Como usar”, entregue a chave e os exemplos prontos a quem cuida do sistema da empresa. Vale também para Zapier, Make e n8n.",
         "Para o WhatsApp automático, abra a aba “WhatsApp automático” e siga as etapas na sua conta da Meta. Leva cerca de 30 minutos.",
         "Na última etapa, preencha o formulário com os dados do número e o token e clique em “Conectar WhatsApp”: o Toqqi confere tudo com a Meta.",
@@ -483,11 +534,13 @@
       "objetivo": "Escolher o plano da conta e pagar, para enviar sem os limites do plano Grátis depois do teste.",
       "somente_admin": true,
       "onde": [
+        "Menu da conta",
+        "Configurações",
         "Assinatura"
       ],
       "atalho": "assinatura",
       "como": [
-        "Abra Assinatura, ou clique no selo do teste grátis ou do plano Grátis, no topo da tela.",
+        "Abra Configurações › Assinatura, ou clique no selo do teste grátis ou do plano Grátis, no alto da tela.",
         "No alto, escolha Mensal ou Anual ({{planos.desconto.anual}}% de desconto) e, no mensal, Pix ({{planos.desconto.pix}}% de desconto) ou cartão e boleto.",
         "Em “Escolha um plano”, clique no plano que comporta os seus contatos ativos. Os que não comportam ficam bloqueados. No Personalizado, escolha os contatos e as perguntas ao ToqqiAI e veja o preço na hora.",
         "Em “Dados de cobrança”, confira Razão social, CPF ou CNPJ, Telefone e E-mail de cobrança: as faturas saem com eles.",
@@ -546,16 +599,16 @@
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "O Toqqi mede a satisfação dos seus clientes e ajuda sua equipe a agir sobre o que eles dizem. Você cadastra os clientes, envia a pesquisa por e-mail ou WhatsApp, acompanha notas e comentários e trata quem ficou insatisfeito."
+              "texto": "O Toqqi mostra quais clientes precisam de um toque e já deixa a mensagem pronta. Ele descobre isso pelas respostas da pesquisa e, com o seu sistema ligado, pelas compras: quem ficou insatisfeito, quem parou de comprar e quem está comprando menos."
             },
             {
               "tipo": "lista",
               "itens": [
-                "Contatos: seus clientes, as empresas deles e os responsáveis da sua equipe.",
-                "Formulários e Envios: você monta a pesquisa e escolhe quem recebe.",
-                "Respostas e Início: mostram as notas, os comentários e o NPS.",
-                "Planos de ação: as respostas de clientes insatisfeitos viram tarefas com responsável e prazo.",
-                "Relatórios: comparam empresas, temas e períodos."
+                "Hoje: um cliente por vez, com o motivo e a mensagem. Você confere e dá o toque.",
+                "Clientes: todos eles, uma carinha para cada um. A carinha diz como ele está.",
+                "Respostas: o que eles disseram, com as notas, os comentários e os assuntos.",
+                "Pesquisas: a pergunta que eles recebem e a regra dos envios.",
+                "Resultado: quem voltou a comprar depois de um toque e quanto isso vale por mês."
               ]
             },
             {
@@ -691,15 +744,15 @@
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "No Início, a linha “Primeiros passos: X de 4. Próximo: …” mostra o que falta fazer. A ordem é esta:"
+              "texto": "Enquanto falta alguma coisa para o Toqqi trabalhar, a tela Hoje diz o que é e leva até lá. Quem administra a conta resolve tudo em “Começar”: de onde vêm os clientes, a pergunta e para onde vão os avisos. Feito à mão, a ordem é esta:"
             },
             {
               "tipo": "passos",
               "itens": [
-                "Cadastrar seus clientes: em Contatos, clique em “Importar planilha” ou em “Novo contato”.",
+                "Cadastrar seus clientes: em Clientes, abra “Lista completa” e clique em “Importar planilha” ou em “Novo contato”. Com o Bling ou o Omie ligado, eles chegam sozinhos.",
                 "Ligar os envios: em Configurações › Envios, confira o texto do convite e ligue o envio das pesquisas.",
-                "Enviar a primeira pesquisa: em Envios, escolha os contatos e dispare por e-mail ou WhatsApp.",
-                "Receber a primeira resposta: quando alguém responder, a nota e o comentário aparecem em Respostas e no Início."
+                "Enviar a primeira pesquisa: em Pesquisas, abra Envios, escolha os contatos e dispare por e-mail ou WhatsApp.",
+                "Receber a primeira resposta: a nota e o comentário aparecem em Respostas. Uma nota baixa vira um toque pronto em Hoje."
               ]
             },
             {
@@ -762,36 +815,53 @@
           "palavras": [
             "menu",
             "navegação",
+            "visual novo",
+            "cara nova",
+            "menu antigo",
             "barra lateral",
-            "recolher menu",
             "celular",
+            "início",
+            "painel",
+            "ouvir",
+            "entender",
+            "agir",
+            "lista completa",
             "sair",
             "toqqiai",
             "assistente",
             "minha conta",
             "onde fica",
             "não encontro",
-            "item sumiu"
+            "item sumiu",
+            "mudou",
+            "procurar"
           ],
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "O menu fica na barra lateral. No celular, ele abre pelo botão de menu no topo da tela."
+              "texto": "O menu tem cinco lugares, no alto da tela (no celular, embaixo). Cada um abre numa tela simples. As telas completas ficam no fim dela, em letras menores, e aparecem no alto quando você entra numa delas."
             },
             {
               "tipo": "lista",
               "itens": [
-                "O menu segue o ciclo do Toqqi, e as telas de cada parte aparecem em abas no topo: Ouvir (Respostas, Envios e Formulários), Entender (Painel e Relatórios), Agir (Hoje, Todas as decisões e Planos de ação), Resultado e, depois, Clientes (Contatos e Crescimento). Embaixo do nome fica o número de agora: quantos respondem, o que mais pesa, quanto está em jogo e quanto voltou.",
-                "Configurações, embaixo: os dados da empresa, a equipe, a assinatura, como o Toqqi trabalha, as integrações, a segurança e a auditoria. Cada tela só aparece para quem tem a permissão.", "O Início mostra uma decisão por vez, com o motivo e a mensagem pronta. O painel com todos os gráficos fica em Entender, na aba Painel. No fim do Início, “Abrir sempre no painel completo” troca a tela de abertura.",
-                "Ajuda: no rodapé da barra, acima de “Recolher menu”. Ela abre nas Jornadas: onde fica, como fazer e o resultado de cada funcionalidade. Use o campo “Buscar na ajuda” para achar um assunto.",
-                "Feedback: logo abaixo de Ajuda. Para contar à equipe Toqqi um erro, uma ideia, uma melhoria ou um elogio, e acompanhar as respostas.",
-                "Menu da sua conta: no topo da tela, com “Minha conta” e “Sair”.",
-                "ToqqiAI: botão no canto inferior direito, para tirar dúvidas de uso e perguntar sobre os resultados."
+                "Hoje: os toques do dia. No fim da tela: Todos os toques e Planos de ação.",
+                "Clientes: todos, com a busca (a lupa, no alto, ou a tecla /). No fim da tela: Lista completa, que é a tela Contatos, e Indicações e ofertas, que é a tela Crescimento.",
+                "Respostas: o que eles disseram. No fim da tela: Todas as respostas, Painel, com os gráficos que antes ficavam no Início, e Relatórios.",
+                "Pesquisas: a pergunta e a regra dos envios. No fim da tela: Formulários e Envios.",
+                "Resultado: quem voltou a comprar. No fim da tela: Mês a mês."
               ]
             },
             {
               "tipo": "paragrafo",
-              "texto": "Um item não aparece? Seu perfil não tem a permissão. Peça a um administrador, em Equipe."
+              "texto": "As suas iniciais, no alto à direita, abrem o menu da conta: Minha conta, Configurações (com a empresa, a equipe, a assinatura, os envios, as integrações, a segurança e a auditoria), Perguntar ao ToqqiAI, Ajuda, Enviar feedback, o tema claro ou escuro e Sair. Um ponto nelas avisa que chegou alguma coisa: um pedido de acesso ou a resposta a um feedback."
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Na tela de um cliente, “Ficha completa”, no fim, mostra todo o cadastro, a saúde da conta e cada mudança de valor."
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Um item não aparece? Seu perfil não tem a permissão. Peça a um administrador, em Configurações › Equipe."
             }
           ]
         }
@@ -821,7 +891,7 @@
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "A tela Contatos tem quatro abas: Contatos, Empresas, Responsáveis e Mais cadastros."
+              "texto": "A tela Contatos abre em Clientes, em “Lista completa”, no fim da tela. Ela tem quatro abas: Contatos, Empresas, Responsáveis e Mais cadastros."
             },
             {
               "tipo": "lista",
@@ -1037,7 +1107,7 @@
             },
             {
               "tipo": "paragrafo",
-              "texto": "No Início, o cartão Carteira por saúde mostra quantas empresas (e quanto de receita) estão em cada faixa e avisa quando uma empresa em Risco renova nos próximos 60 dias. Preencha “Renovação do contrato” em Editar empresa para receber esse aviso; a lista das renovações fica em Relatórios › Desfecho. Com o Bling conectado, o mesmo cartão lista quem está comprando menos que o normal, com a nota baixa que explica o sumiço primeiro; na tela da empresa que parou de comprar, o Toqqi sugere marcá-la como perdida."
+              "texto": "No Painel, o cartão Carteira por saúde mostra quantas empresas (e quanto de receita) estão em cada faixa e avisa quando uma empresa em Risco renova nos próximos 60 dias. Preencha “Renovação do contrato” em Editar empresa para receber esse aviso; a lista das renovações fica em Relatórios › Desfecho. Com o Bling conectado, o mesmo cartão lista quem está comprando menos que o normal, com a nota baixa que explica o sumiço primeiro; na ficha completa da empresa que parou de comprar, o Toqqi sugere marcá-la como perdida."
             }
           ]
         },
@@ -1073,7 +1143,7 @@
             },
             {
               "tipo": "paragrafo",
-              "texto": "Perfil de contato não é o perfil de acesso da equipe (administrador, gestor ou consulta). O Início usa o perfil “Decisor” para calcular o NPS dos decisores."
+              "texto": "Perfil de contato não é o perfil de acesso da equipe (administrador, gestor ou consulta). O Painel usa o perfil “Decisor” para calcular o NPS dos decisores."
             }
           ]
         },
@@ -1205,7 +1275,7 @@
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "Formulário é a pesquisa que o cliente responde. Sua conta já vem com “Pesquisa NPS” (padrão NPS) e “Satisfação pós-entrega” (padrão CSAT)."
+              "texto": "Formulário é a pesquisa que o cliente responde. A lista deles abre em Pesquisas, em “Formulários”, no fim da tela. Sua conta já vem com “Pesquisa NPS” (padrão NPS) e “Satisfação pós-entrega” (padrão CSAT)."
             },
             {
               "tipo": "passos",
@@ -1564,7 +1634,7 @@
             },
             {
               "tipo": "paragrafo",
-              "texto": "Em Respostas, a resposta mudada aparece como “Editada pelo cliente”. Se a nota mudar e já houver plano de ação, ele fica aberto e mostra a nota nova para a equipe decidir; se a nota nova pedir um plano, ele é criado como numa resposta nova, com o alerta."
+              "texto": "Em Todas as respostas, a resposta mudada aparece como “Editada pelo cliente”. Se a nota mudar e já houver plano de ação, ele fica aberto e mostra a nota nova para a equipe decidir; se a nota nova pedir um plano, ele é criado como numa resposta nova, com o alerta."
             },
             {
               "tipo": "dica",
@@ -1662,7 +1732,7 @@
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "No topo da tela Envios, um resumo diz se o envio automático está ligado e quando sai a próxima rodada (e para quantos contatos), mostra as pesquisas e os lembretes previstos para os próximos 14 dias e a taxa de resposta dos últimos 30 dias, comparada com os 30 anteriores. Embaixo, três abas: Contatos (quem pode receber e a situação de cada um), Histórico (tudo que já saiu) e Descadastros (quem pediu para não receber mais)."
+              "texto": "A tela Envios abre em Pesquisas, no fim da tela. No topo, um resumo diz se o envio automático está ligado e quando sai a próxima rodada (e para quantos contatos), mostra as pesquisas e os lembretes previstos para os próximos 14 dias e a taxa de resposta dos últimos 30 dias, comparada com os 30 anteriores. Embaixo, três abas: Contatos (quem pode receber e a situação de cada um), Histórico (tudo que já saiu) e Descadastros (quem pediu para não receber mais)."
             },
             {
               "tipo": "paragrafo",
@@ -2005,7 +2075,7 @@
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "A tela Respostas lista as notas e os comentários dos clientes. No topo, o NPS, o CSAT e o total mudam conforme os filtros que você escolher, e “Do que falam” mostra os temas mais citados nos comentários, com quantas menções vieram de nota baixa (um clique filtra a lista pelo tema). Acima da lista, “Para analisar” junta as respostas com nota baixa ou com comentário que ninguém analisou ainda, e “Com comentário” mostra só as que têm algo escrito pelo cliente; cada uma diz quantas são."
+              "texto": "Em Respostas, “Todas as respostas”, no fim da tela, abre a lista completa das notas e dos comentários. No topo, o NPS, o CSAT e o total mudam conforme os filtros que você escolher, e “Do que falam” mostra os temas mais citados nos comentários, com quantas menções vieram de nota baixa (um clique filtra a lista pelo tema). Acima da lista, “Para analisar” junta as respostas com nota baixa ou com comentário que ninguém analisou ainda, e “Com comentário” mostra só as que têm algo escrito pelo cliente; cada uma diz quantas são."
             },
             {
               "tipo": "paragrafo",
@@ -2042,7 +2112,7 @@
             {
               "tipo": "passos",
               "itens": [
-                "Em Respostas, clique em “Analisar” na linha da resposta.",
+                "Em Todas as respostas, clique em “Analisar” na linha da resposta.",
                 "No painel que abre, veja quem respondeu e tudo que o cliente marcou ou escreveu, pergunta por pergunta.",
                 "Em “Análise da equipe”, corrija a Nota ou o Comentário do cliente se precisar e preencha “O que faltou” e “O que combinamos com o cliente”.",
                 "Marque os Temas que se aplicam e clique em “Salvar análise”."
@@ -2077,7 +2147,7 @@
             {
               "tipo": "passos",
               "itens": [
-                "Em Respostas, clique em “Registrar resposta”. O botão também existe nos detalhes do contato.",
+                "Em Todas as respostas, clique em “Registrar resposta”. O botão também existe nos detalhes do contato.",
                 "Escolha o Contato e a Nota de 0 a 10.",
                 "Em “Como chegou”, escolha Anotação manual, Telefone, WhatsApp, E-mail ou Reunião e informe a Data da resposta.",
                 "Escreva o Comentário, com as palavras do cliente, e clique em “Registrar resposta”."
@@ -2112,7 +2182,7 @@
             {
               "tipo": "passos",
               "itens": [
-                "Em Respostas, clique em “Importar respostas antigas”.",
+                "Em Todas as respostas, clique em “Importar respostas antigas”.",
                 "Prepare a planilha: uma resposta por linha, com o e-mail do contato, a data e a nota de 0 a 10. Empresa e comentário são opcionais.",
                 "Escolha o arquivo e, em “O que é cada coluna?”, confira as colunas.",
                 "Clique em “Conferir” e depois em “Importar N respostas”."
@@ -2125,7 +2195,7 @@
                 "Datas como 31/12/2025 ou 2025-12-31, de 2000 até hoje. A nota precisa ser inteira: 9,0 vale 9, mas 8,7 não é aceita.",
                 "Mesmo contato na mesma data é a mesma resposta. “Atualizar as que já existem” decide se a planilha substitui a que já foi importada.",
                 "As respostas entram no histórico e nos números, mas não criam ação e ninguém recebe e-mail.",
-                "Com a análise por IA ligada, a IA lê os comentários importados dos últimos 90 dias: o tom e os temas aparecem no Início em alguns minutos. Se alguma empresa teve detrator nesses 90 dias e não tem plano aberto, o fim da importação oferece “Criar planos para N empresas”."
+                "Com a análise por IA ligada, a IA lê os comentários importados dos últimos 90 dias: o tom e os temas aparecem no Painel em alguns minutos. Se alguma empresa teve detrator nesses 90 dias e não tem plano aberto, o fim da importação oferece “Criar planos para N empresas”."
               ]
             },
             {
@@ -2193,7 +2263,7 @@
             },
             {
               "tipo": "paragrafo",
-              "texto": "Use o filtro Tema em Respostas, ou a aba Temas em Relatórios, para ver os comentários por assunto."
+              "texto": "Use o filtro Tema em Todas as respostas, ou a aba Temas em Relatórios, para ver os comentários por assunto."
             },
             {
               "tipo": "paragrafo",
@@ -2219,7 +2289,7 @@
             {
               "tipo": "lista",
               "itens": [
-                "A resposta aparece em Respostas e entra nos números do Início e dos Relatórios.",
+                "A resposta aparece em Respostas e entra nos números do Painel e dos Relatórios.",
                 "A situação do contato passa a Respondeu.",
                 "Se “Agradecer quem responde” estiver ligado em Configurações › Envios, o cliente que tem e-mail recebe um agradecimento com texto conforme a nota.",
                 "Pela nota, o Toqqi cria um plano de ação sozinho (veja o tópico Planos de ação).",
@@ -2237,14 +2307,14 @@
     },
     {
       "id": "painel",
-      "titulo": "Início e painel",
-      "resumo": "Os números do Início: NPS e “O que mudou”, resumo da IA, receita em risco, planos de ação, CSAT, taxa de resposta, os últimos 12 meses, temas, tom dos comentários e empresas.",
+      "titulo": "Painel",
+      "resumo": "Os números do Painel: NPS e “O que mudou”, resumo da IA, receita em risco, planos de ação, CSAT, taxa de resposta, os últimos 12 meses, temas, tom dos comentários e empresas.",
       "secoes": [
         {
           "id": "o-que-mostra-o-inicio",
-          "titulo": "O que o Início mostra",
+          "titulo": "O que o Painel mostra",
           "somente_admin": false,
-          "atalho": "inicio",
+          "atalho": "painel",
           "palavras": [
             "painel",
             "dashboard",
@@ -2264,7 +2334,7 @@
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "O Início responde a duas perguntas: como estão seus clientes e o que precisa de cuidado hoje. De cima para baixo, você vê:"
+              "texto": "O Painel responde a duas perguntas: como estão seus clientes e o que precisa de cuidado. Ele abre em Respostas, no fim da tela. De cima para baixo, você vê:"
             },
             {
               "tipo": "lista",
@@ -2282,19 +2352,19 @@
             },
             {
               "tipo": "paragrafo",
-              "texto": "No teste grátis, quem cuida da assinatura vê também, no alto, um cartão com os dias que faltam. Quem não tem a permissão de ver o painel encontra no Início apenas uma tela de boas-vindas."
+              "texto": "Quem não tem a permissão de ver o painel não encontra o Painel em Respostas."
             },
             {
               "tipo": "paragrafo",
-              "texto": "Enquanto a conta não tem nenhuma resposta (uma importada já conta), o Início mostra “Comece por aqui”: os 4 passos até a primeira resposta, com o próximo em destaque; “Sua marca nas pesquisas”, para quem administra a conta enviar o logo e escolher a cor dos e-mails e dos formulários que ainda usam a cor dos modelos; e “Ver com dados de exemplo”, que mostra o Início com números de exemplo, sem gravar nada, até você clicar em “Voltar para os meus dados”."
+              "texto": "Enquanto a conta não tem nenhuma resposta (uma importada já conta), o Painel mostra “Comece por aqui”: os 4 passos até a primeira resposta, com o próximo em destaque; “Sua marca nas pesquisas”, para quem administra a conta enviar o logo e escolher a cor dos e-mails e dos formulários que ainda usam a cor dos modelos; e “Ver com dados de exemplo”, que mostra o Painel com números de exemplo, sem gravar nada, até você clicar em “Voltar para os meus dados”."
             }
           ]
         },
         {
           "id": "periodo-e-filtros-do-inicio",
-          "titulo": "Período e filtros do Início",
+          "titulo": "Período e filtros do Painel",
           "somente_admin": false,
-          "atalho": "inicio",
+          "atalho": "painel",
           "palavras": [
             "filtrar",
             "últimos 90 dias",
@@ -2321,7 +2391,7 @@
             },
             {
               "tipo": "paragrafo",
-              "texto": "Os filtros valem para a tela toda, com exceções: “NPS nos últimos 12 meses” e o indicador “Planos de ação” seguem o grupo e “Só ativas”, mas não o período, e o pico de reclamações é sempre da conta inteira, nos últimos 7 dias. Os filtros ficam no endereço da página: o link abre o Início com eles."
+              "texto": "Os filtros valem para a tela toda, com exceções: “NPS nos últimos 12 meses” e o indicador “Planos de ação” seguem o grupo e “Só ativas”, mas não o período, e o pico de reclamações é sempre da conta inteira, nos últimos 7 dias. Os filtros ficam no endereço da página: o link abre o Painel com eles."
             },
             {
               "tipo": "paragrafo",
@@ -2333,7 +2403,7 @@
           "id": "nps-no-inicio",
           "titulo": "O cartão do NPS: medidor, faixa e decisores",
           "somente_admin": false,
-          "atalho": "inicio",
+          "atalho": "painel",
           "palavras": [
             "nps",
             "net promoter score",
@@ -2371,9 +2441,9 @@
         },
         {
           "id": "resumo-da-ia-no-inicio",
-          "titulo": "Resumo da IA no Início",
+          "titulo": "Resumo da IA no Painel",
           "somente_admin": false,
-          "atalho": "inicio",
+          "atalho": "painel",
           "palavras": [
             "resumo da ia",
             "inteligência artificial",
@@ -2389,12 +2459,12 @@
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "O cartão “Resumo da IA”, logo abaixo do NPS, resume o período em três frases: o que precisa melhorar, o que está funcionando e o próximo passo. A IA lê os números do Início com os filtros da tela (período, grupo de empresas e “Só ativas”) e até 8 comentários recentes desse recorte."
+              "texto": "O cartão “Resumo da IA”, logo abaixo do NPS, resume o período em três frases: o que precisa melhorar, o que está funcionando e o próximo passo. A IA lê os números do Painel com os filtros da tela (período, grupo de empresas e “Só ativas”) e até 8 comentários recentes desse recorte."
             },
             {
               "tipo": "passos",
               "itens": [
-                "Escolha o período e os filtros do Início.",
+                "Escolha o período e os filtros do Painel.",
                 "Clique em “Gerar resumo”. A IA leva alguns segundos (“Lendo os números do período…”).",
                 "Leia as três frases: “Precisa melhorar”, “Está funcionando” e “Próximo passo”."
               ]
@@ -2411,7 +2481,7 @@
             },
             {
               "tipo": "dica",
-              "texto": "O resumo é uma leitura dos números feita por inteligência artificial: confira os detalhes no próprio Início e nos Relatórios antes de uma decisão importante."
+              "texto": "O resumo é uma leitura dos números feita por inteligência artificial: confira os detalhes no próprio Painel e nos Relatórios antes de uma decisão importante."
             }
           ]
         },
@@ -2419,7 +2489,7 @@
           "id": "variacao-csat-e-taxa-de-resposta",
           "titulo": "Variação do NPS, CSAT e taxa de resposta",
           "somente_admin": false,
-          "atalho": "inicio",
+          "atalho": "painel",
           "palavras": [
             "variação",
             "variação do nps",
@@ -2457,7 +2527,7 @@
           "id": "precisa-de-atencao-e-receita-em-risco",
           "titulo": "Receita em risco e planos de ação",
           "somente_admin": false,
-          "atalho": "inicio",
+          "atalho": "painel",
           "palavras": [
             "precisa de atenção",
             "ações abertas",
@@ -2476,7 +2546,7 @@
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "Na faixa de indicadores do Início, “Receita em risco” e “Planos de ação” mostram o que precisa de cuidado."
+              "texto": "Na faixa de indicadores do Painel, “Receita em risco” e “Planos de ação” mostram o que precisa de cuidado."
             },
             {
               "tipo": "lista",
@@ -2497,7 +2567,7 @@
           "id": "picos-de-reclamacao",
           "titulo": "O que mudou e picos de reclamação",
           "somente_admin": false,
-          "atalho": "inicio",
+          "atalho": "painel",
           "palavras": [
             "o que mudou",
             "manchete",
@@ -2537,7 +2607,7 @@
             },
             {
               "tipo": "paragrafo",
-              "texto": "O pico é da conta inteira, sem os filtros da tela: no Início, só entra em “O que mudou” quando o período vai até hoje, sem grupo escolhido. Em Relatórios › Temas, cada pico vira uma faixa com o botão “Ver respostas”. Quem recebe os alertas por e-mail também é avisado (veja Minha conta)."
+              "texto": "O pico é da conta inteira, sem os filtros da tela: no Painel, só entra em “O que mudou” quando o período vai até hoje, sem grupo escolhido. Em Relatórios › Temas, cada pico vira uma faixa com o botão “Ver respostas”. Quem recebe os alertas por e-mail também é avisado (veja Minha conta)."
             }
           ]
         },
@@ -2545,7 +2615,7 @@
           "id": "assuntos-movimentacao-e-empresas",
           "titulo": "Evolução, quem mudou de lado, assuntos, tom, palavras e empresas",
           "somente_admin": false,
-          "atalho": "inicio",
+          "atalho": "painel",
           "palavras": [
             "gráfico",
             "evolução do nps",
@@ -2618,7 +2688,7 @@
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "Relatórios tem sete abas. Cada uma responde a uma pergunta:"
+              "texto": "Relatórios abre em Respostas, no fim da tela, e tem sete abas. Cada uma responde a uma pergunta:"
             },
             {
               "tipo": "lista",
@@ -2668,7 +2738,7 @@
             {
               "tipo": "lista",
               "itens": [
-                "Escolha o mês atual (até hoje) ou um dos 12 anteriores. Os números são os do Início com o mês como período, só empresas ativas.",
+                "Escolha o mês atual (até hoje) ou um dos 12 anteriores. Os números são os do Painel com o mês como período, só empresas ativas.",
                 "Os planos de ação e a receita em risco mostram a situação do dia em que o PDF foi gerado.",
                 "No dia 1, o Toqqi manda por e-mail o PDF do mês anterior a quem acompanha o painel. Para não receber, desligue “Relatório mensal (PDF)” em Minha conta."
               ]
@@ -3101,7 +3171,7 @@
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "Plano de ação (ou só “ação”) é uma tarefa para cuidar de um cliente que precisa de atenção. Quando chega uma resposta, o Toqqi cria a ação sozinho, com responsável e prazo."
+              "texto": "Plano de ação (ou só “ação”) é uma tarefa para cuidar de um cliente que precisa de atenção. Quando chega uma resposta, o Toqqi cria a ação sozinho, com responsável e prazo. O quadro com todas abre em Hoje, em “Planos de ação”, no fim da tela."
             },
             {
               "tipo": "lista",
@@ -3132,6 +3202,9 @@
           "somente_admin": false,
           "atalho": "decisoes",
           "palavras": [
+            "toque",
+            "toques",
+            "todos os toques",
             "decisões",
             "decisão",
             "toqqi decide",
@@ -3162,7 +3235,7 @@
             {
               "tipo": "lista",
               "itens": [
-                "As decisões aparecem no Início, uma por vez, e na tela “Todas as decisões”, as de maior valor primeiro. No Início, toque no que está destacado na frase para mudar quem fala, quando e por onde; a mensagem acompanha. Se deixar para amanhã ou para segunda, dá para desfazer até a hora de sair. Quem aceita as decisões também recebe um e-mail quando chegam novas (no máximo a cada 3 horas, das 8h às 20h): toque numa decisão do e-mail para ver a mensagem e aceitar sem entrar no Toqqi. Para ajustar ou recusar, abra no Toqqi.",
+                "Cada decisão é um toque: aparece em Hoje, um cliente por vez, e em “Todos os toques”, no fim da tela, com os de maior valor primeiro. Em Hoje, toque nas palavras sublinhadas da frase para mudar quem fala, quando e por onde; a mensagem acompanha. Se deixar para amanhã ou para segunda, dá para desfazer até a hora de sair. Quem aceita as decisões também recebe um e-mail quando chegam novas (no máximo a cada 3 horas, das 8h às 20h): toque numa decisão do e-mail para ver a mensagem e aceitar sem entrar no Toqqi. Para ajustar ou recusar, abra no Toqqi.",
                 "Aceitar: no WhatsApp, o responsável recebe a mensagem pronta por e-mail e manda do próprio celular; no e-mail, o Toqqi manda pelo e-mail da sua empresa, no horário de envios; na ligação, o responsável recebe o roteiro e o telefone. O plano de ação do cliente passa para “Em andamento”.",
                 "Ajustar: mude a mensagem, o assunto ou o canal antes de aceitar.",
                 "Recusar: escolha o motivo em um toque. Se quiser, guarde o porquê como regra da casa.",
@@ -3179,7 +3252,7 @@
             },
             {
               "tipo": "paragrafo",
-              "texto": "No Boletim, na tela Decisões, você vê quantas decisões foram aceitas, ajustadas e recusadas e o resultado: depois de executada, cada decisão fica 60 dias em observação, e a empresa que volta a comprar (pelas notas fiscais do ERP) conta como recuperada. O resumo semanal e o relatório mensal também trazem o que o Toqqi decidiu e o que deu."
+              "texto": "No Boletim, em “Todos os toques”, você vê quantas decisões foram aceitas, ajustadas e recusadas e o resultado: depois de executada, cada decisão fica 60 dias em observação, e a empresa que volta a comprar (pelas notas fiscais do ERP) conta como recuperada. O resumo semanal e o relatório mensal também trazem o que o Toqqi decidiu e o que deu."
             },
             {
               "tipo": "dica",
@@ -3236,7 +3309,7 @@
             },
             {
               "tipo": "dica",
-              "texto": "Para ir direto à ação mais urgente, use o link “Tratar”, seguido do nome da empresa, no indicador “Planos de ação” do Início."
+              "texto": "Para ir direto à ação mais urgente, use o link “Tratar”, seguido do nome da empresa, no indicador “Planos de ação” do Painel."
             }
           ]
         },
@@ -3371,7 +3444,7 @@
             },
             {
               "tipo": "paragrafo",
-              "texto": "O botão “Nova ação” aparece para quem tem a permissão “Tratar planos de ação”. Também dá para criar a ação de uma resposta: em Respostas, abra “Analisar” e clique em “Criar ação”. Se a resposta já tem ação, o botão é “Abrir ação”. A ação criada a partir de uma resposta também pode ganhar passos sugeridos pela IA. No Início, “Criar planos para N empresas”, em “O que mudou”, cria de uma vez (até 100) um plano para cada empresa com detrator no período e sem plano aberto, igual ao da ação automática."
+              "texto": "O botão “Nova ação” aparece para quem tem a permissão “Tratar planos de ação”. Também dá para criar a ação de uma resposta: em Todas as respostas, abra “Analisar” e clique em “Criar ação”. Se a resposta já tem ação, o botão é “Abrir ação”. A ação criada a partir de uma resposta também pode ganhar passos sugeridos pela IA. No Painel, “Criar planos para N empresas”, em “O que mudou”, cria de uma vez (até 100) um plano para cada empresa com detrator no período e sem plano aberto, igual ao da ação automática."
             }
           ]
         },
@@ -3469,7 +3542,7 @@
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "O Crescimento usa as respostas das pesquisas para escolher com quem falar: quem está feliz indica outras empresas e recebe ofertas. O Toqqi escolhe quem abordar e entrega para o canal certo, como o WhatsApp do representante ou uma planilha. Ele não substitui o seu CRM nem o e-mail marketing."
+              "texto": "O Crescimento abre em Clientes, em “Indicações e ofertas”, no fim da tela. Ele usa as respostas das pesquisas para escolher com quem falar: quem está feliz indica outras empresas e recebe ofertas. O Toqqi escolhe quem abordar e entrega para o canal certo, como o WhatsApp do representante ou uma planilha. Ele não substitui o seu CRM nem o e-mail marketing."
             },
             {
               "tipo": "lista",
@@ -4171,15 +4244,17 @@
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "Em Configurações, embaixo no menu, as páginas ficam numa lista ao lado (no celular, no botão no alto da tela):"
+              "texto": "Configurações fica no menu da conta: clique nas suas iniciais, no alto à direita. As páginas ficam numa lista ao lado (no celular, no botão no alto da tela):"
             },
             {
               "tipo": "lista",
               "itens": [
                 "Empresa: nome, dados, endereço e logo da sua empresa.",
+                "Equipe, Assinatura, Integrações e Auditoria: quem usa o Toqqi, o plano, os sistemas ligados e o registro do que foi feito.",
                 "Segurança: tempo de sessão e domínios de e-mail liberados.",
                 "Envios: quando, com que frequência e com quais palavras a pesquisa chega aos clientes, e o visual dos e-mails (cor, logo, imagem de topo, assinatura e rodapé).",
                 "Planos de ação: prazos das ações automáticas.",
+                "Toqqi decide: o que ele pode decidir, até que valor e quem dá os toques.",
                 "Crescimento: o convite de indicação para quem deu nota alta e o texto da oferta pelo WhatsApp.",
                 "IA: análise dos comentários, como a IA escreve (modelo e estilo), passos nas ações e cota de inteligência artificial.",
                 "Dados da conta: baixar todos os dados da conta e a zona de risco, para apagar dados de uma vez (só administrador)."
@@ -4527,7 +4602,7 @@
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "A seção “Como a IA escreve” vale para o ToqqiAI, o resumo do Início, o parecer dos Relatórios e os passos das ações. A análise de cada comentário não muda."
+              "texto": "A seção “Como a IA escreve” vale para o ToqqiAI, o resumo do Painel, o parecer dos Relatórios e os passos das ações. A análise de cada comentário não muda."
             },
             {
               "tipo": "lista",
@@ -4567,7 +4642,7 @@
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "A seção “Cota de IA do plano” mostra quantas análises você usou no mês, como “120 de {{ia.cota.profissional}}”, e renova no dia 1º. Cada pergunta ao ToqqiAI, cada resumo do Início e cada parecer dos Relatórios usam análises conforme o modelo: Rápido {{ia.analises.rapido}}, Equilibrado {{ia.analises.equilibrado}} e Mais detalhado {{ia.analises.detalhado}} (se der erro, elas voltam). Com menos análises restantes do que o nível gasta, o ToqqiAI, o resumo e o parecer avisam e esperam: troque para o nível mais econômico que cabe no que resta (o aviso diz qual) ou aguarde o próximo mês. A análise automática de cada resposta e os passos das ações não entram nessa conta: contam só no limite mensal de segurança. A cota é de {{ia.cota.essencial}} análises no Essencial, {{ia.cota.profissional}} no Profissional e {{ia.cota.empresa}} no Empresa."
+              "texto": "A seção “Cota de IA do plano” mostra quantas análises você usou no mês, como “120 de {{ia.cota.profissional}}”, e renova no dia 1º. Cada pergunta ao ToqqiAI, cada resumo do Painel e cada parecer dos Relatórios usam análises conforme o modelo: Rápido {{ia.analises.rapido}}, Equilibrado {{ia.analises.equilibrado}} e Mais detalhado {{ia.analises.detalhado}} (se der erro, elas voltam). Com menos análises restantes do que o nível gasta, o ToqqiAI, o resumo e o parecer avisam e esperam: troque para o nível mais econômico que cabe no que resta (o aviso diz qual) ou aguarde o próximo mês. A análise automática de cada resposta e os passos das ações não entram nessa conta: contam só no limite mensal de segurança. A cota é de {{ia.cota.essencial}} análises no Essencial, {{ia.cota.profissional}} no Profissional e {{ia.cota.empresa}} no Empresa."
             },
             {
               "tipo": "paragrafo",
@@ -4578,7 +4653,7 @@
               "itens": [
                 "Análise dos comentários: só o texto que o cliente escreveu (até 500 caracteres), as opções que ele marcou e a nota. Os temas vêm só da lista fixa de 6.",
                 "Passos das ações: a nota, o tipo de pesquisa, o comentário e as opções marcadas da resposta e as últimas 5 respostas da mesma empresa (data, nota e comentário).",
-                "Resumo do Início: os números do período, os nomes das empresas de menor e maior NPS e até 8 comentários recentes, com data e nota.",
+                "Resumo do Painel: os números do período, os nomes das empresas de menor e maior NPS e até 8 comentários recentes, com data e nota.",
                 "Parecer dos Relatórios: os números dos relatórios, com nomes de empresas e de responsáveis, sem comentários.",
                 "ToqqiAI: veja o tópico ToqqiAI."
               ]
@@ -4809,7 +4884,7 @@
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "Quem tem e-mail de um domínio liberado em Configurações › Segurança pode clicar em “Pedir acesso à minha empresa”, na tela de entrada. A pessoa confirma o e-mail e fica “Pendente de aprovação”, com perfil Consulta, sem poder entrar. Nessa hora, os administradores recebem o e-mail “(nome) pediu acesso ao Toqqi”, e o número de pedidos aparece ao lado de Equipe, no menu."
+              "texto": "Quem tem e-mail de um domínio liberado em Configurações › Segurança pode clicar em “Pedir acesso à minha empresa”, na tela de entrada. A pessoa confirma o e-mail e fica “Pendente de aprovação”, com perfil Consulta, sem poder entrar. Nessa hora, os administradores recebem o e-mail “(nome) pediu acesso ao Toqqi”, um ponto aparece nas iniciais deles, no alto da tela, e o pedido é o primeiro item do menu da conta."
             },
             {
               "tipo": "passos",
@@ -4997,7 +5072,7 @@
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "Toda conta nova começa com {{teste.dias}} dias de teste grátis, sem cartão. O topo mostra “Teste grátis: faltam N dias” (no celular, “Teste: N dias”); para quem cuida da assinatura, ele leva à tela Assinatura e, até alguém assinar, também o Início mostra um cartão com os dias que faltam e o botão “Ver planos”. Se ninguém assinar, no fim do teste a conta passa para o plano Grátis, com tudo guardado. Na tela Assinatura, um selo mostra a situação da conta:"
+              "texto": "Toda conta nova começa com {{teste.dias}} dias de teste grátis, sem cartão. O alto da tela mostra “Teste: N dias”; para quem cuida da assinatura, ele leva à tela Assinatura. Se ninguém assinar, no fim do teste a conta passa para o plano Grátis, com tudo guardado. Na tela Assinatura, um selo mostra a situação da conta:"
             },
             {
               "tipo": "lista",
@@ -5508,7 +5583,7 @@
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "Em “E-mails do Toqqi”, na Minha conta, você escolhe os avisos que chegam no seu e-mail sobre o painel da empresa. A seção aparece para quem pode ver o painel (o Início). Cada interruptor vale na hora, sem botão de salvar, e todos vêm ligados."
+              "texto": "Em “E-mails do Toqqi”, na Minha conta, você escolhe os avisos que chegam no seu e-mail sobre o painel da empresa. A seção aparece para quem pode ver o Painel. Cada interruptor vale na hora, sem botão de salvar, e todos vêm ligados."
             },
             {
               "tipo": "lista",
@@ -5595,7 +5670,7 @@
             {
               "tipo": "passos",
               "itens": [
-                "No rodapé do menu, embaixo de Ajuda, clique em “Feedback”.",
+                "Clique nas suas iniciais, no alto à direita, e em “Enviar feedback”.",
                 "Escolha o tipo: “Algo deu errado”, “Tenho uma ideia”, “Dá para melhorar” ou “Gostei!”.",
                 "Conte o que aconteceu ou o que você pensou. No erro, diga se ele impede o seu trabalho.",
                 "Se ajudar, anexe até 3 imagens: cole um print com Ctrl+V (⌘V no Mac), arraste ou escolha o arquivo.",
@@ -5608,7 +5683,7 @@
             },
             {
               "tipo": "paragrafo",
-              "texto": "A resposta da equipe chega por e-mail e fica em “Seus feedbacks”, com a situação: Recebido, Em análise, Planejado, Concluído ou Encerrado. Quando há resposta nova, aparece um número ao lado de “Feedback” no menu. Para mandar mais detalhes, abra a conversa e escreva."
+              "texto": "A resposta da equipe chega por e-mail e fica em “Seus feedbacks”, com a situação: Recebido, Em análise, Planejado, Concluído ou Encerrado. Quando há resposta nova, um ponto aparece nas suas iniciais, e ela é um dos primeiros itens do menu da conta. Para mandar mais detalhes, abra a conversa e escreva."
             },
             {
               "tipo": "dica",
@@ -5653,7 +5728,7 @@
             {
               "tipo": "passos",
               "itens": [
-                "Clique no botão “ToqqiAI”, no canto inferior direito de qualquer tela. No celular, o botão mostra só o ícone e o chat abre em tela cheia.",
+                "Clique nas suas iniciais, no alto à direita, e em “Perguntar ao ToqqiAI”. Nas telas completas, o botão dele também fica no canto de baixo. No celular, o chat abre em tela cheia.",
                 "Escreva na caixa “Faça uma pergunta” ou clique numa das sugestões.",
                 "Aperte Enter para enviar. Para quebrar a linha, use Shift+Enter.",
                 "Para fechar o chat, clique no X ou aperte Esc."
@@ -5665,7 +5740,7 @@
             },
             {
               "tipo": "paragrafo",
-              "texto": "O botão não aparece se a inteligência artificial não estiver ligada na plataforma. Com a assinatura pausada ou a cota do mês esgotada, ele aparece, mas avisa que não dá para perguntar agora."
+              "texto": "Ele não aparece se a inteligência artificial não estiver ligada na plataforma. Com a assinatura pausada ou a cota do mês esgotada, ele aparece, mas avisa que não dá para perguntar agora."
             },
             {
               "tipo": "paragrafo",
@@ -5752,11 +5827,11 @@
             },
             {
               "tipo": "paragrafo",
-              "texto": "As contas seguem as regras do Início e dos Relatórios: NPS é a % de promotores (9 e 10) menos a % de detratores (0 a 6), e CSAT é a % de notas 4 e 5. Entram só respostas não arquivadas, pela data da resposta, e só de empresas ativas, a menos que você pergunte por uma empresa desativada."
+              "texto": "As contas seguem as regras do Painel e dos Relatórios: NPS é a % de promotores (9 e 10) menos a % de detratores (0 a 6), e CSAT é a % de notas 4 e 5. Entram só respostas não arquivadas, pela data da resposta, e só de empresas ativas, a menos que você pergunte por uma empresa desativada."
             },
             {
               "tipo": "dica",
-              "texto": "Número diferente do Início? O Início abre em 90 dias e o ToqqiAI usa 30. Peça o mesmo período nos dois."
+              "texto": "Número diferente do Painel? O Painel abre em 90 dias e o ToqqiAI usa 30. Peça o mesmo período nos dois."
             }
           ]
         },
@@ -5792,7 +5867,7 @@
                 "Pergunta que dá erro e fica sem resposta não gasta análises: elas são devolvidas.",
                 "Se o ToqqiAI responde, as análises foram usadas, mesmo quando a resposta é recusar um assunto.",
                 "A cota renova no dia 1º de cada mês.",
-                "O resumo do Início e o parecer dos Relatórios usam a mesma cota, com as mesmas análises por modelo.",
+                "O resumo do Painel e o parecer dos Relatórios usam a mesma cota, com as mesmas análises por modelo.",
                 "Com menos análises restantes do que o nível gasta, o chat avisa e não envia a pergunta: troque em Configurações › IA para o nível mais econômico que cabe no que resta (o aviso diz qual) ou aguarde o próximo mês.",
                 "A análise automática de cada comentário e os passos das ações não entram nesta conta, e o interruptor “Analisar comentários com IA” não liga nem desliga o ToqqiAI."
               ]

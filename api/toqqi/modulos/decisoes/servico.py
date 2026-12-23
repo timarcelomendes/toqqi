@@ -783,8 +783,8 @@ def avisar_conta(conta_id: int, agora: datetime) -> int:
     for usuario_id, destino in para:
         paragrafos = [abertura, *[Link(_linha_email(x), link.url(conta_id, x.id, usuario_id)) for x in lista]]
         if n > len(lista):
-            paragrafos.append(f"E mais {n - len(lista)} na tela de decisões.")
-        email.enviar(destino, assunto, paragrafos, ("Decidir no Toqqi", _url("/decisoes")), rodape,
+            paragrafos.append(f"E mais {n - len(lista)} no Toqqi.")
+        email.enviar(destino, assunto, paragrafos, ("Decidir no Toqqi", _url("/inicio")), rodape,
                      conta_id=conta_id, tipo="decisao")
     return len(para)
 

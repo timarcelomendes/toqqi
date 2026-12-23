@@ -14,13 +14,25 @@ from toqqi.core.deps import Contexto
 from toqqi.core.errors import AppError, nao_encontrado
 from toqqi.core.filtros import inicio_do_dia
 from toqqi.core.texto import sem_acento
-from toqqi.modelos import Acao, Conta, Contato, Decisao, Empresa, EmpresaHistorico, Formulario, Responsavel, Resposta
+from toqqi.modelos import (
+    Acao,
+    Conta,
+    Contato,
+    Decisao,
+    Empresa,
+    EmpresaHistorico,
+    Envio,
+    Formulario,
+    Responsavel,
+    Resposta,
+)
 from toqqi.modulos.decisoes import ciclo, compras, configuracao, execucao, geracao
 from toqqi.modulos.decisoes import servico as decisoes
 from toqqi.modulos.empresas import desfecho
 from toqqi.modulos.envios.configuracao import obter as obter_envios
 from toqqi.modulos.envios.configuracao import pre_condicoes
-from toqqi.modulos.envios.panorama import panorama
+from toqqi.modulos.envios.fila import SAIU
+from toqqi.modulos.envios.panorama import estado_do_automatico, panorama
 from toqqi.modulos.formularios.logica import sem_citacoes
 from toqqi.modulos.formularios.validacao import pergunta_principal, perguntas_respondiveis, tipo_nota_de
 from toqqi.modulos.painel import servico as painel
@@ -41,7 +53,18 @@ MSG_SEM_CANAL = "Este contato não tem por onde ser procurado."
 
 def linhas(ctx: Contexto) -> dict:
     with em_conta(ctx.conta_id) as s:
-        return leitura.carteira(s, relogio.hoje())
+        return {**leitura.carteira(s, relogio.hoje()), "pesquisa": _como_anda(s, ctx)}
+
+
+def _como_anda(s: Session, ctx: Contexto) -> dict | None:
+    """A pesquisa, para a tela Hoje dizer o que falta: se está saindo, se alguma já saiu e se alguém respondeu."""
+    if "envios.ver" not in ctx.permissoes:
+        return None
+    cfg = obter_envios(s, criar=False)
+    return {"estado": estado_do_automatico(cfg, cfg.envios_ativos and pre_condicoes(s, cfg)["pronto"]),
+            "mandada": s.scalar(select(select(Envio.id).where(Envio.tipo == "convite",
+                                                              Envio.situacao.in_(SAIU)).exists())),
+            "respondida": s.scalar(select(select(Resposta.id).where(Resposta.arquivada.is_(False)).exists()))}
 
 
 # ---- a história de um cliente ---------------------------------------------------------------------------------------

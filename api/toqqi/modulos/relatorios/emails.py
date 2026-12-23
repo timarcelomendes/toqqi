@@ -343,7 +343,7 @@ def resumo_conta(conta_id: int, semana: date) -> dict | None:
         conta_nome = conta.nome
     assunto, paragrafos = conteudo
     for destino in para:  # depois do commit: o resumo já está registrado
-        email.enviar(destino, assunto, paragrafos, ("Abrir o painel", _url("/inicio")), rodape(conta_nome),
+        email.enviar(destino, assunto, paragrafos, ("Abrir o Toqqi", _url("/inicio")), rodape(conta_nome),
                      conta_id=conta_id, tipo="resumo_semanal")
     with em_conta(conta_id) as s:
         s.execute(update(ResumoSemanal).where(ResumoSemanal.id == resumo_id)

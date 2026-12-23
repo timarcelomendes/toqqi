@@ -2,7 +2,7 @@
 
 Pedido do Marcelo (03/10, 14:46): "a ajuda deveria ter ajuda no formato de jornada para as principais funcionalidades,
 onde, como e resultado". Proposta enviada no chat e aprovada (14:5x): **Jornadas vira a abertura da Ajuda** e cada tópico
-ganha no topo um atalho para a sua jornada; **13 jornadas**, 9 no ciclo e 4 "para ir além". Complementa a 5b
+ganha no topo um atalho para a sua jornada; **13 jornadas** (14 desde 23/12/2026, com "Dar um toque"), 9 no ciclo e 4 "para ir além". Complementa a 5b
 (`docs/api-etapa-5b.md` §3 e §6.1); o resto da Ajuda (tópicos, seções, busca, atalhos) não muda.
 
 ## 0. Decisões
@@ -12,10 +12,10 @@ ganha no topo um atalho para a sua jornada; **13 jornadas**, 9 no ciclo e 4 "par
   **Resultado** (o que a pessoa vê no fim), **Saiba mais** (1 a 3 seções dos tópicos; a primeira diz o tópico "dono" da jornada)
   e palavras de busca. Texto puro, mesmas regras de escrita da 5b (sem HTML, markdown, links ou endereços; nomes de telas e
   botões como aparecem no sistema, entre aspas curvas “…”; caminhos com "›").
-- Grupos: `ciclo` ("Do cadastro ao resultado", numeradas 1 a 9, com "Próxima jornada") e `alem` ("Para ir além", sem número).
+- Grupos: `ciclo` ("Do cadastro ao resultado", numeradas de 1 em diante, com "Próxima jornada") e `alem` ("Para ir além", sem número).
 - Na busca (tela e ToqqiAI), uma jornada concorre com as seções pelas mesmas regras de pontos; **no empate, a jornada vem
   primeiro**. O ToqqiAI, quando a busca devolve uma jornada, responde em três partes: Onde, Como e Resultado.
-- Conteúdo antigo sem `jornadas` continua válido (a lista é opcional no formato; o arquivo real tem as 13). Site antigo que não
+- Conteúdo antigo sem `jornadas` continua válido (a lista é opcional no formato; o arquivo real tem as 14). Site antigo que não
   conhece `jornadas` ignora a chave.
 
 ## 1. Formato (`conteudo.json`)
@@ -46,24 +46,26 @@ Regras (validadas em `servico.validar`, usadas nos testes):
 - Todos os textos: as regras da 5b (nada de `<`, `http`, `www.`, `**`).
 - No arquivo real: as jornadas na ordem de `JORNADAS` (`servico.py`), como os tópicos em `TOPICOS`.
 
-As 13, nesta ordem (id · grupo · atalho · primeira referência de `veja`):
+As 14, nesta ordem (id · grupo · atalho · primeira referência de `veja`). O `onde` segue o menu do visual novo
+(docs/cara-a-cara.md):
 1. `cadastrar-seus-clientes` · ciclo · `importar_contatos` · `contatos#importar-planilha-de-contatos`
 2. `preparar-a-pesquisa` · ciclo · `formularios` · `formularios#criar-um-formulario`
 3. `ligar-os-envios` · ciclo · `config_envios` · `configuracoes#configuracoes-de-envio-ligar-canal-e-horario` (só administrador)
 4. `enviar-a-pesquisa` · ciclo · `envios` · `envios#enviar-por-email-agora`
 5. `ler-as-respostas` · ciclo · `respostas` · `respostas#ver-e-filtrar-as-respostas`
-6. `tratar-um-cliente-insatisfeito` · ciclo · `planos_de_acao` · `planos-de-acao#tratar-e-concluir-uma-acao`
-7. `acompanhar-os-numeros` · ciclo · `inicio` · `painel#o-que-mostra-o-inicio`
-8. `descobrir-onde-agir` · ciclo · `relatorios` · `relatorios#empresas-nps-cobertura-e-receita`
-9. `crescer-com-quem-esta-feliz` · ciclo · `crescimento` · `crescimento#indicacoes-dos-promotores`
-10. `perguntar-ao-toqqiai` · alem · `null` · `assistente#o-que-e-o-assistente`
-11. `trazer-a-equipe` · alem · `equipe` · `equipe#adicionar-e-gerenciar-pessoas` (só administrador)
-12. `ligar-o-seu-sistema` · alem · `integracoes` · `integracoes#ligar-seu-sistema-zapier-make-n8n` (só administrador;
+6. `dar-um-toque` · ciclo · `inicio` · `planos-de-acao#decisoes-do-toqqi`
+7. `tratar-um-cliente-insatisfeito` · ciclo · `planos_de_acao` · `planos-de-acao#tratar-e-concluir-uma-acao`
+8. `acompanhar-os-numeros` · ciclo · `painel` · `painel#o-que-mostra-o-inicio`
+9. `descobrir-onde-agir` · ciclo · `relatorios` · `relatorios#empresas-nps-cobertura-e-receita`
+10. `crescer-com-quem-esta-feliz` · ciclo · `crescimento` · `crescimento#indicacoes-dos-promotores`
+11. `perguntar-ao-toqqiai` · alem · `null` · `assistente#o-que-e-o-assistente`
+12. `trazer-a-equipe` · alem · `equipe` · `equipe#adicionar-e-gerenciar-pessoas` (só administrador)
+13. `ligar-o-seu-sistema` · alem · `integracoes` · `integracoes#ligar-seu-sistema-zapier-make-n8n` (só administrador;
     título "Ligar o seu sistema e o WhatsApp automático")
-13. `assinar-um-plano` · alem · `assinatura` · `assinatura#assinar-um-plano` (só administrador)
+14. `assinar-um-plano` · alem · `assinatura` · `assinatura#assinar-um-plano` (só administrador)
 
 ## 2. API (`toqqi/modulos/ajuda/servico.py`)
-- `validar` com as regras do §1; `JORNADAS` com os 13 ids.
+- `validar` com as regras do §1; `JORNADAS` com os 14 ids.
 - `texto_da_jornada(j)`: "Só administrador." (se for o caso), o objetivo, "Onde: Contatos › Importar planilha", "Como:" e os
   passos numerados, "Resultado: …", uma parte por linha, cortado em 1.500 caracteres como as seções.
 - `buscar(termo)`: jornadas e seções juntas, mesmos pesos (título 3, palavras 3, texto 1, onde o texto da jornada é objetivo +

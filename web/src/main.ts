@@ -27,6 +27,8 @@ instalarAvisoDeErros(app, { obterToken: () => sessao.token })
 configurarCliente({
   obterToken: () => sessao.token,
   aoSessaoInvalida: (erro) => {
+    // a demonstração recomeçou em outra aba, ou o dia virou: a aba volta para o login de quem a abriu
+    if (sessao.conta?.demonstracao) return sessao.voltarDaDemonstracao()
     sessao.limpar(erro.mensagem)
     const atual = router.currentRoute.value
     // Na primeira navegação (atual ainda vazio), quem redireciona é o guard do router.

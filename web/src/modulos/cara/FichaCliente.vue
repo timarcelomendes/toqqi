@@ -64,7 +64,8 @@ async function abrir(qual: 'editar' | 'perda' | 'retorno') {
   <section aria-labelledby="com-quem-falar" data-ficha>
     <h2 id="com-quem-falar" class="c-t2">Com quem falar</h2>
     <p class="c-sub text-balance">
-      <template v-if="opcoes.length">Quem cuida é <span class="whitespace-nowrap"><Palavra v-model="cuida" rotulo="Quem cuida deste cliente" :opcoes="opcoes" :desabilitado="!edita" />.</span></template>
+      <template v-if="!edita && !cliente.responsavel">Ninguém cuida deste cliente ainda.</template>
+      <template v-else-if="opcoes.length">Quem cuida é <span class="whitespace-nowrap"><Palavra v-model="cuida" rotulo="Quem cuida deste cliente" :opcoes="opcoes" :desabilitado="!edita" />.</span></template>
       {{ pesquisa }}
     </p>
     <ul v-if="ativos.length" class="mt-6 flex flex-col gap-5 text-left">
@@ -78,12 +79,21 @@ async function abrir(qual: 'editar' | 'perda' | 'retorno') {
     </ul>
     <p v-else-if="ativo" class="mt-5">Falta um contato com telefone ou e-mail. <RouterLink v-if="edita" to="/contatos" class="c-liga">Adicionar</RouterLink></p>
     <button v-if="ativos.length > CABEM && !todos" type="button" class="c-liga mt-4 min-h-11" @click="todos = true">Mais {{ ativos.length - CABEM }}</button>
-    <p v-if="edita" class="mt-8 flex flex-wrap justify-center gap-x-7 text-[14.5px] font-semibold text-[var(--sombra)]">
-      <button type="button" class="min-h-11 transition-colors hover:text-[var(--tinta)]" data-editar @click="abrir('editar')">Editar os dados</button>
-      <button v-if="ativo" type="button" class="min-h-11 transition-colors hover:text-[var(--tinta)]" data-perda @click="abrir('perda')">Deixou de ser cliente</button>
-      <button v-else-if="historia.empresa.perdida_em" type="button" class="min-h-11 transition-colors hover:text-[var(--tinta)]" data-retorno @click="abrir('retorno')">Voltou a ser cliente</button>
+    <p class="acoes" data-acoes>
+      <RouterLink :to="`/contatos/empresas/${cliente.id}/ficha`" data-ficha-completa>Ficha completa</RouterLink>
+      <template v-if="edita">
+        <button type="button" data-editar @click="abrir('editar')">Editar os dados</button>
+        <button v-if="ativo" type="button" data-perda @click="abrir('perda')">Deixou de ser cliente</button>
+        <button v-else-if="historia.empresa.perdida_em" type="button" data-retorno @click="abrir('retorno')">Voltou a ser cliente</button>
+      </template>
     </p>
     <ModalEmpresa v-model:aberto="editar" :empresa="empresa" @salvo="emit('mudou')" />
     <ModalDesfecho v-model:aberto="desfecho.aberto" :empresa="empresa" :modo="desfecho.modo" @salvo="emit('mudou')" />
   </section>
 </template>
+
+<style scoped>
+.acoes { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 32px; gap: 0 28px; font-size: 14.5px; font-weight: 600; color: var(--sombra); }
+.acoes > * { display: inline-flex; align-items: center; min-height: 44px; transition: color 0.2s; }
+.acoes > :hover { color: var(--tinta); }
+</style>

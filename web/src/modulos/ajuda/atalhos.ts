@@ -16,7 +16,8 @@ export interface Atalho extends DefinicaoAtalho {
 }
 
 export const ATALHOS: Record<ChaveAtalho, DefinicaoAtalho> = {
-  inicio: { rotulo: 'Início', caminho: '/inicio' },
+  inicio: { rotulo: 'Hoje', caminho: '/inicio' },
+  painel: { rotulo: 'Painel', caminho: '/painel', permissao: 'painel.ver' },
   contatos: { rotulo: 'Contatos', caminho: '/contatos', permissao: 'contatos.ver' },
   importar_contatos: { rotulo: 'Importar contatos', caminho: '/contatos/importar', permissao: 'importacao.usar' },
   envios: { rotulo: 'Envios', caminho: '/envios', permissao: 'envios.ver' },

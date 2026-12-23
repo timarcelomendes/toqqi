@@ -29,8 +29,8 @@ export function oQueLi(a: AchadosToqqi | null): string {
 
 /** Por que ainda não há dinheiro em jogo para mostrar. */
 export function semAchados(a: AchadosToqqi | null, lendo: boolean): string {
-  if (lendo) return 'Ainda estou lendo as notas dos últimos 12 meses. Quando terminar, aviso por e-mail se houver uma decisão.'
-  if (!a?.notas) return 'Sem notas fiscais, eu começo pelas respostas dos seus clientes: cada nota baixa vira uma decisão pronta.'
+  if (lendo) return 'Ainda estou lendo as notas dos últimos 12 meses. Quando terminar, aviso por e-mail se alguém precisar de um toque.'
+  if (!a?.notas) return 'Sem notas fiscais, eu começo pelas respostas dos seus clientes: cada nota baixa vira um toque pronto.'
   if (a.motivo === 'notas_paradas') return 'A última nota que li tem mais de 7 dias, então não dá para dizer quem parou de comprar. Confira a conexão do seu sistema.'
   if (a.motivo === 'queda_geral') return 'Quase todos os clientes aparecem comprando menos ao mesmo tempo. Isso costuma ser época do ano ou notas faltando, então não acuso ninguém.'
   if (!a.comparaveis) return 'Ainda há pouco histórico de compras para comparar. Preciso de uns 4 meses de notas por cliente.'
@@ -43,7 +43,7 @@ export function marcarSaida() {
   try {
     sessionStorage.setItem(CHAVE, '1')
   } catch {
-    /* sem armazenamento: a pessoa volta pelo Início */
+    /* sem armazenamento: a pessoa volta por Hoje */
   }
 }
 export function veioDoComecar(): boolean {

@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory, type RouteLocationNormalized, type RouteRecordRaw } from 'vue-router'
+import { createRouter, createWebHistory, type RouteComponent, type RouteLocationNormalized, type RouteRecordRaw } from 'vue-router'
 import type { Permissao } from '@/api/tipos'
 import { avisar } from '@/composables/avisos'
 import { redirecionarAceite } from '@/modulos/geral/legal/aceite'
@@ -28,6 +28,9 @@ declare module 'vue-router' {
 
 /** As telas do visual novo (modulos/cara); no de sempre, a tela que faz o mesmo. */
 const soNoNovo = (caminho: string) => () => useSessaoStore().novoVisual || caminho
+type Tela = () => Promise<RouteComponent>
+/** O mesmo endereço, uma tela em cada visual. */
+const conforme = (nova: Tela, deSempre: Tela): Tela => () => (useSessaoStore().novoVisual ? nova() : deSempre())
 
 const rotas: RouteRecordRaw[] = [
   { path: '/', redirect: '/inicio' },
@@ -65,7 +68,7 @@ const rotas: RouteRecordRaw[] = [
     component: () => import('@/layouts/LayoutLogado.vue'),
     meta: { logado: true },
     children: [
-      { path: 'inicio', name: 'inicio', component: () => import('@/modulos/inicio/InicioView.vue'), meta: { titulo: 'Início' } },
+      { path: 'inicio', name: 'inicio', component: conforme(() => import('@/modulos/cara/HojeTela.vue'), () => import('@/modulos/inicio/InicioView.vue')), meta: { titulo: 'Hoje' } },
       // 0038: o painel com todos os gráficos (Entender) e quanto voltou (Resultado)
       { path: 'painel', name: 'painel', component: () => import('@/modulos/painel/PainelView.vue'), meta: { titulo: 'Painel', permissao: 'painel.ver' } },
       { path: 'resultado', name: 'resultado', component: () => import('@/modulos/resultado/ResultadoView.vue'), meta: { titulo: 'Resultado', permissao: 'decisoes.aceitar' } },
@@ -79,7 +82,15 @@ const rotas: RouteRecordRaw[] = [
       { path: 'voltaram', name: 'voltaram', component: () => import('@/modulos/cara/VoltaramView.vue'), meta: { titulo: 'Resultado', permissao: 'decisoes.aceitar' }, beforeEnter: soNoNovo('/resultado') },
       { path: 'contatos', name: 'contatos', component: () => import('@/modulos/contatos/ContatosView.vue'), meta: { titulo: 'Contatos', permissao: 'contatos.ver' } },
       { path: 'contatos/importar', name: 'importar', component: () => import('@/modulos/importacao/ImportacaoView.vue'), meta: { titulo: 'Importar planilha', permissao: 'importacao.usar' } },
-      { path: 'contatos/empresas/:id', name: 'empresa', component: () => import('@/modulos/contatos/EmpresaView.vue'), meta: { titulo: 'Empresa', permissao: 'contatos.ver' } },
+      {
+        path: 'contatos/empresas/:id',
+        name: 'empresa',
+        component: conforme(() => import('@/modulos/cara/ClienteTela.vue'), () => import('@/modulos/contatos/EmpresaView.vue')),
+        props: (to) => ({ empresaId: Number(to.params.id) || null }),
+        meta: { titulo: 'Cliente', permissao: 'contatos.ver' },
+      },
+      // tudo o que o cadastro tem dele: documento, grupo, renovação, saúde e cada mudança de valor
+      { path: 'contatos/empresas/:id/ficha', name: 'ficha', component: () => import('@/modulos/contatos/EmpresaView.vue'), meta: { titulo: 'Ficha completa', permissao: 'contatos.ver' } },
       { path: 'contatos/:id', name: 'contato', component: () => import('@/modulos/contatos/ContatoView.vue'), meta: { titulo: 'Contato', permissao: 'contatos.ver' } },
       { path: 'envios', name: 'envios', component: () => import('@/modulos/envios/EnviosView.vue'), meta: { titulo: 'Envios', permissao: 'envios.ver' } },
       { path: 'formularios', name: 'formularios', component: () => import('@/modulos/formularios/FormulariosView.vue'), meta: { titulo: 'Formulários', permissao: 'formularios.ver' } },

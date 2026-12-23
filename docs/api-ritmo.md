@@ -1,13 +1,12 @@
 # O que as telas simples leem, e o toque por conta própria (0040)
 
-A API do visual novo (docs/cara-a-cara.md), primeiro só na conta de demonstração. As rotas valem para todas as contas; o que
-muda é quem vê as telas.
+A API do visual novo (docs/cara-a-cara.md), em todas as contas desde 23/12/2026.
 
 Permissão: `contatos.ver`, menos onde está dito. Dar o toque pede também `decisoes.aceitar`.
 
 ## 1. A linha de cada cliente: `GET /ritmo`
 
-`{hoje, dias: 120, motivo, notas_ate, total, situacoes: {situação: quantos}, tristes: {total, nome}, clientes: […]}`
+`{hoje, dias: 120, motivo, notas_ate, total, situacoes: {situação: quantos}, tristes: {total, nome}, clientes: […], pesquisa}`
 
 Cada cliente: `{id, nome, segmento, responsavel, situacao, passo, por_compra, proxima, por_mes, compras: [[dias atrás, valor]],
 respostas: [[dias atrás, nota, tipo]], toques: [dias atrás], marcado}`. Tudo em **dias atrás**, da mais recente para a mais
@@ -21,7 +20,11 @@ antiga: a tela não faz conta de data.
   - `novo`: não dá para saber o costume. `sumiu`: parou há mais de 120 dias. `sem_compras`;
   - `indefinido`: as notas da conta estão paradas. Ninguém é acusado de ter parado.
 - **Quem vem** (até 40): quem pede um toque hoje; depois até 15 que saíram do ritmo; depois quem mais compra. Em cada parte,
-  do maior valor por mês para o menor. `total` e `situacoes` contam todos os ativos, não só os 40.
+  do maior valor por mês para o menor. `total` e `situacoes` contam todos os ativos, não só os 40. Numa conta sem notas fiscais, quem
+  ainda não disse nada completa a lista.
+- **`pesquisa`**: `{estado, mandada, respondida}`, para a tela dizer o que falta: o estado do envio automático (`ligado`, `manual`,
+  `parado`, `desligado`, como em docs/api-envios-panorama.md), se alguma pesquisa já saiu e se alguém já respondeu. `null` para quem não tem
+  `envios.ver`.
 - **`tristes`**: quem não pede um toque hoje, mas deu nota baixa (NPS até 6, satisfação até 2) há menos de 45 dias; `nome` é o que
   mais compra.
 - `motivo`: null, `sem_notas` (sem ERP ligado: a linha é feita de respostas) ou o que impede a leitura das compras.

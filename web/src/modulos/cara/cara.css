@@ -65,6 +65,11 @@
   .cara [data-avisos] { bottom: var(--abas); }
 }
 
+/* a faixa do modo exemplo, dentro da moldura */
+.cara [data-faixa-exemplo] { top: 80px; margin: 0 0 24px; padding: 10px 14px; border: 0; border-radius: 22px; background: var(--nevoa); }
+.cara [data-faixa-exemplo] .text-info { color: var(--tinta); }
+@media (max-width: 719.98px) { .cara [data-faixa-exemplo] { top: 68px; } }
+
 /* ---- as telas novas ---- */
 .c { color: var(--tinta); font-weight: 500; font-size: 16px; line-height: 25px; overflow-x: clip; }
 .c button { cursor: pointer; }

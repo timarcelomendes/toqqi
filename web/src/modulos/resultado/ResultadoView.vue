@@ -52,7 +52,7 @@ const lados = computed(() => {
       </p>
       <div>
         <Botao v-if="!r.tem_notas && sessao.admin" para="/integracoes" tamanho="lg">Conectar meu sistema</Botao>
-        <Botao v-else para="/inicio" tamanho="lg">{{ r.pendentes ? 'Ver as decisões de hoje' : 'Voltar para Agir' }}</Botao>
+        <Botao v-else para="/inicio" tamanho="lg">{{ r.pendentes ? 'Ver os toques de hoje' : 'Voltar para Hoje' }}</Botao>
       </div>
     </section>
 

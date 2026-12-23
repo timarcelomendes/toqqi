@@ -5,6 +5,7 @@ import { enviosApi, mensagemDoErro, ritmoApi, type CanalPesquisa, type PesquisaT
 import { avisar } from '@/composables/avisos'
 import { useSessaoStore } from '@/stores/sessao'
 import Cara from './Cara.vue'
+import Escala from './Escala.vue'
 import Esperando from './Esperando.vue'
 import MaisDetalhes from './MaisDetalhes.vue'
 import Palavra from './Palavra.vue'
@@ -24,12 +25,8 @@ async function ler() {
 }
 onMounted(ler)
 
-// ---- a escala, para experimentar ----
 const tipo = computed(() => p.value?.pergunta?.tipo_nota ?? null)
-const escala = computed(() => (tipo.value === 'csat' ? [1, 2, 3, 4, 5] : Array.from({ length: 11 }, (_, i) => i)))
-const dada = ref<number | null>(null)
-const prova = ref<number | null>(null)
-const nota = computed(() => prova.value ?? dada.value ?? (tipo.value === 'csat' ? 5 : 9))
+const nota = ref<number | null>(null)
 
 // ---- a regra ----
 const guardando = ref(false)
@@ -91,10 +88,8 @@ const embaixo = computed(() => {
         <p class="text-[var(--sombra)]">É isto que o seu cliente vê.<template v-if="tipo"> Experimente.</template></p>
         <h1 class="c-t1 mx-auto mt-[26px] max-w-[460px]" :class="{ longa: p.pergunta.texto.length > 80 }" data-titulo>{{ p.pergunta.texto }}</h1>
         <template v-if="tipo">
-          <Cara class="mx-auto mt-[34px]" :humor="daNota(nota, tipo)" laranja :lado="148" data-cara-da-nota />
-          <div class="escala" :class="{ curta: tipo === 'csat' }" role="group" aria-label="Experimente uma nota" @mouseleave="prova = null">
-            <button v-for="n in escala" :key="n" type="button" :class="{ foi: n === nota }" :aria-pressed="n === nota" :data-nota="n" @click="(dada = n), (prova = null)" @mouseenter="prova = n">{{ n }}</button>
-          </div>
+          <Cara class="mx-auto mt-[34px]" :humor="daNota(nota ?? (tipo === 'csat' ? 5 : 9), tipo)" laranja :lado="148" data-cara-da-nota />
+          <Escala v-model="nota" class="mt-[26px]" :tipo="tipo" />
         </template>
         <p v-if="sessao.pode('formularios.editar')" class="mt-6"><RouterLink :to="`/formularios/${p.pergunta.formulario_id}`" class="c-palavra text-[14.5px] !text-[var(--sombra)]" data-mudar-pergunta>Mudar a pergunta</RouterLink></p>
       </template>
@@ -119,14 +114,8 @@ const embaixo = computed(() => {
 
 <style scoped>
 .longa { max-width: 500px; font-size: 25px; line-height: 32px; letter-spacing: -0.025em; }
-.escala { display: flex; justify-content: space-between; width: min(100%, 528px); margin: 26px auto 0; }
-.curta { width: min(100%, 270px); }
-.escala button { flex: 1; max-width: 46px; height: 46px; border-radius: 50%; font-weight: 600; color: var(--sombra); transition: background 0.2s, color 0.2s; }
-.escala button:hover { background: var(--nevoa); color: var(--tinta); }
-.escala .foi, .escala .foi:hover { background: var(--tinta); color: var(--fundo); }
 .regra { max-width: 520px; margin: 64px auto 0; font-size: 20px; line-height: 31px; letter-spacing: -0.012em; text-wrap: balance; }
 @media (max-width: 719.98px) {
-  .escala:not(.curta) button { height: 34px; font-size: 15px; }
   .regra { margin-top: 48px; font-size: 18.5px; line-height: 29px; }
 }
 </style>

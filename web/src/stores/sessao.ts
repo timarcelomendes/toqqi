@@ -1,10 +1,12 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { ApiError, authApi, euApi } from '@/api'
+import { ApiError, authApi, euApi, plataformaApi } from '@/api'
 import type { Aceite, CadastroGooglePendente, Conta, DadosSessao, Permissao, Sessao, Usuario } from '@/api'
 import { apagarConversas } from '@/modulos/assistente/historico'
 
 const CHAVE = 'toqqi.sessao'
+/** O login que vale só nesta aba, enquanto ela mostra a demonstração. */
+const CHAVE_DE_ANTES = 'toqqi.sessao-de-antes'
 
 interface SessaoGuardada extends DadosSessao {
   token: string
@@ -48,6 +50,8 @@ export const useSessaoStore = defineStore('sessao', () => {
   const inicializada = ref(false)
   /** Esta aba está na demonstração (continua sabendo ao sair, para não apagar o login das outras abas). */
   let abaDemonstracao = false
+  /** A demonstração acabou e a página está para carregar de novo: nada mais mexe no que está guardado. */
+  let voltando = false
   /** Mensagem para mostrar na tela de entrar (ex.: "sua sessão terminou"). */
   const avisoEntrar = ref<string | null>(null)
   /** Entrar com o Google de quem ainda não tem conta: a tela de cadastro termina com o nome da empresa (só em memória). */
@@ -55,8 +59,8 @@ export const useSessaoStore = defineStore('sessao', () => {
 
   const logado = computed(() => !!token.value && !!usuario.value)
   const superadmin = computed(() => !!usuario.value?.superadmin)
-  /** 0040: o visual novo (modulos/cara), por enquanto só na conta de demonstração. */
-  const novoVisual = computed(() => !!conta.value?.demonstracao)
+  /** 0040: o visual novo (modulos/cara), desde 23/12/2026 em todas as contas. Falso traz de volta o de sempre. */
+  const novoVisual = computed(() => true)
   /** Perfil administrador da conta (algumas telas e ações são só dele). */
   const admin = computed(() => usuario.value?.perfil === 'admin')
 
@@ -65,6 +69,7 @@ export const useSessaoStore = defineStore('sessao', () => {
   }
 
   function persistir() {
+    if (voltando) return
     // Limpa os dois lugares e grava só no escolhido.
     if (!abaDemonstracao) armazenamento(true)?.removeItem(CHAVE)
     armazenamento(false)?.removeItem(CHAVE)
@@ -216,6 +221,42 @@ export const useSessaoStore = defineStore('sessao', () => {
     definirSessao(s, false)
   }
 
+  /**
+   * A demonstração, nesta aba (só a equipe Toqqi). O login de quem abriu espera onde está (no localStorage) ou, quando vale
+   * só nesta aba, ao lado. `doComeco`: joga fora o que já foi feito nela.
+   */
+  async function entrarNaDemonstracao(doComeco = false) {
+    if (doComeco) await plataformaApi.recomecarDemonstracao()
+    const s = await plataformaApi.entrarNaDemonstracao()
+    try {
+      const meu = window.sessionStorage.getItem(CHAVE)
+      if (meu) window.sessionStorage.setItem(CHAVE_DE_ANTES, meu)
+      else window.sessionStorage.removeItem(CHAVE_DE_ANTES)
+    } catch {
+      /* sem armazenamento: ao sair da demonstração, entra de novo */
+    }
+    definirSessao(s, false)
+  }
+
+  /** Devolve a aba ao login de antes. A página carrega de novo: nada da demonstração fica na memória. */
+  function voltarDaDemonstracao(para = '/inicio') {
+    if (voltando) return
+    voltando = true
+    try {
+      const meu = window.sessionStorage.getItem(CHAVE_DE_ANTES)
+      window.sessionStorage.removeItem(CHAVE_DE_ANTES)
+      if (meu) window.sessionStorage.setItem(CHAVE, meu)
+      else window.sessionStorage.removeItem(CHAVE)
+    } catch {
+      /* sem armazenamento, não havia o que devolver */
+    }
+    window.location.assign(para)
+  }
+  async function sairDaDemonstracao(para?: string) {
+    await authApi.sair().catch(() => {})
+    voltarDaDemonstracao(para)
+  }
+
   async function sair() {
     try {
       if (token.value) await authApi.sair()
@@ -252,6 +293,9 @@ export const useSessaoStore = defineStore('sessao', () => {
     entrar,
     entrarComGoogle,
     cadastrarComGoogle,
+    entrarNaDemonstracao,
+    voltarDaDemonstracao,
+    sairDaDemonstracao,
     sair,
   }
 })

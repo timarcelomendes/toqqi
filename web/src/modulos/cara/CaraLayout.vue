@@ -1,31 +1,29 @@
 <script setup lang="ts">
-// A moldura das telas novas (docs/cara-a-cara.md): o menu em cima (embaixo, no celular) e a tela. Hoje e o cliente entram no
-// lugar das telas de sempre; as páginas ainda não redesenhadas aparecem aqui dentro como eram, com as cores novas (cara.css).
+// A moldura das telas novas (docs/cara-a-cara.md): o menu em cima (embaixo, no celular) e a tela. As páginas ainda não
+// redesenhadas aparecem aqui dentro como eram, com as cores novas (cara.css).
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter, type RouteLocationNormalizedLoaded } from 'vue-router'
 import { useSessaoStore } from '@/stores/sessao'
 import AvisoCobranca from '@/components/app/AvisoCobranca.vue'
 import { configuracaoAtiva } from '@/layouts/navegacao'
 import NavConfiguracoes from '@/layouts/NavConfiguracoes.vue'
 import AssistenteFlutuante from '@/modulos/assistente/AssistenteFlutuante.vue'
 import ModalFeedback from '@/modulos/feedback/ModalFeedback.vue'
+import FaixaExemplo from '@/modulos/inicio/FaixaExemplo.vue'
+import { usarModoExemplo } from '@/modulos/inicio/modoExemplo'
 import { instalacaoGuardada } from '@/modulos/integracoes/instalacaoBling'
-import ClienteTela from './ClienteTela.vue'
-import HojeTela from './HojeTela.vue'
 import MaisDetalhes from './MaisDetalhes.vue'
 import MenuAbas from './MenuAbas.vue'
 import MenuTopo from './MenuTopo.vue'
 import { querProcurar } from './busca'
 import { lugarDe, lugaresDe, type IdLugar } from './lugares'
-import './cara.css'
+import { usarCara } from './usarCara'
 
 const sessao = useSessaoStore()
 const rota = useRoute()
 const router = useRouter()
-
-// as cores valem para a página toda (janelas e avisos ficam fora desta moldura)
-document.documentElement.classList.add('cara')
-onBeforeUnmount(() => document.documentElement.classList.remove('cara'))
+const { ativo: modoExemplo, desligar: sairDoExemplo } = usarModoExemplo()
+usarCara()
 
 function aoVoltarParaAba() {
   if (document.visibilityState === 'visible') void sessao.recarregarSeAntiga()
@@ -38,12 +36,13 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', aoVoltarP
 
 const nome = computed(() => String(rota.name ?? ''))
 const nova = computed(() => ['inicio', 'empresa', 'clientes', 'disseram', 'pesquisa', 'voltaram'].includes(nome.value))
-const empresaId = computed(() => (nome.value === 'empresa' ? Number(rota.params.id) || null : null))
 const emConfiguracoes = computed(() => !!configuracaoAtiva(rota.path))
 const lugares = computed(() => lugaresDe(sessao.pode))
 /** A tela de um cliente fica no lugar de onde se veio. */
 const aqui = ref<IdLugar | null>(null)
 watch(() => rota.path, (caminho) => (aqui.value = nome.value === 'empresa' ? (aqui.value ?? 'clientes') : (lugarDe(caminho)?.id ?? null)), { immediate: true })
+/** De um cliente ou de um formulário direto para outro, a tela monta de novo. */
+const chaveDe = (r: RouteLocationNormalizedLoaded) => (r.name === 'empresa' || r.name === 'formulario' ? `${r.name}-${String(r.params.id)}` : undefined)
 const daPagina = computed(() => (nova.value || emConfiguracoes.value ? null : lugarDe(rota.path)))
 
 // ---- procurar, com "/" de qualquer tela, menos no meio de um texto ----
@@ -83,14 +82,13 @@ function olhar(e: MouseEvent) {
     <MenuTopo :lugares="lugares" :aqui="aqui" @procurar="procurar" />
     <main id="conteudo" tabindex="-1" class="focus:outline-none">
       <RouterView v-slot="{ Component, route: atual }">
-        <HojeTela v-if="nome === 'inicio'" />
-        <ClienteTela v-else-if="nome === 'empresa'" :key="empresaId ?? 0" :empresa-id="empresaId" />
-        <component :is="Component" v-else-if="nova" />
+        <component :is="Component" v-if="nova" :key="chaveDe(atual)" />
         <div v-else class="mx-auto w-full px-5 pt-4 min-[720px]:px-10 min-[720px]:pt-6" :class="atual.meta.larguraTotal ? '' : 'max-w-[80rem]'" data-de-sempre>
           <MaisDetalhes v-if="daPagina" :lugar="daPagina.id" :aqui="rota.path" class="mb-6" />
+          <FaixaExemplo v-if="modoExemplo && nome === 'painel'" @voltar="sairDoExemplo" />
           <div :class="emConfiguracoes ? 'flex flex-col gap-6 xl:grid xl:grid-cols-[13rem_minmax(0,1fr)] xl:items-start xl:gap-12' : ''">
             <NavConfiguracoes v-if="emConfiguracoes" class="xl:sticky xl:top-24" />
-            <div class="min-w-0"><component :is="Component" :key="atual.name === 'formulario' ? `formulario-${String(atual.params.id)}` : undefined" /></div>
+            <div class="min-w-0"><component :is="Component" :key="chaveDe(atual)" /></div>
           </div>
         </div>
       </RouterView>

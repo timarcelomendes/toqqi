@@ -140,7 +140,7 @@ async function salvar() {
         />
         <Alerta v-if="modo === 'perda'" tom="info">
           <template v-if="contatos > 0">Os contatos ativos desta empresa ficam inativos e param de receber pesquisas. </template>
-          Ela sai do Início, das oportunidades e da carteira ativa, e entra em Relatórios › Desfecho.
+          Ela sai de Hoje, das oportunidades e da carteira ativa, e entra em Relatórios › Desfecho.
         </Alerta>
       </template>
       <template v-else>

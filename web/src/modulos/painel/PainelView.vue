@@ -486,8 +486,8 @@ onBeforeUnmount(() => {
       Não deu para atualizar com os filtros novos: {{ erro }} <button type="button" class="link ml-1" @click="carregar">Tentar de novo</button>
     </Alerta>
 
-    <!-- 0036: as decisões do Toqqi que esperam o aceite vêm antes de tudo -->
-    <ParaVoceDecidir v-if="!modoExemplo" />
+    <!-- 0036: as decisões do Toqqi que esperam o aceite vêm antes de tudo (no visual novo, elas têm a tela delas, Hoje) -->
+    <ParaVoceDecidir v-if="!modoExemplo && !sessao.novoVisual" />
     <PrimeirosPassos v-if="verPassos" :passos="passos" @ocultar="esconderPassos" />
 
     <CartaoResumo

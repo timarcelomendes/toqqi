@@ -2140,6 +2140,7 @@ export interface CotaIa {
 /** Telas que a Ajuda e o assistente indicam (§5.4). */
 export type ChaveAtalho =
   | 'inicio'
+  | 'painel'
   | 'decisoes'
   | 'contatos'
   | 'importar_contatos'

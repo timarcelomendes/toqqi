@@ -122,7 +122,8 @@ def cliente_json(e, dias: Dias, hoje: date, em_dia: bool, janela: int, falas: li
 
 def carteira(s: Session, hoje: date) -> dict:
     """As linhas de quem pede um toque hoje, dos maiores que saíram do ritmo e de quem mais compra, com quantos são os
-    outros (`situacoes`) e quantos deles ainda estão tristes."""
+    outros (`situacoes`) e quantos deles ainda estão tristes. Numa conta sem notas fiscais, quem ainda não disse nada
+    completa a lista: a foto da turma começa cheia."""
     por = compras._por_dia(s, hoje - timedelta(days=DIAS_RITMO))
     leitura = compras.quedas(s, hoje, por)
     em_dia = leitura.motivo in (None, "sem_notas")
@@ -132,14 +133,17 @@ def carteira(s: Session, hoje: date) -> dict:
                                              Decisao.decidida_em >= inicio_do_dia(hoje)))))
     todos = [cliente_json(e, por.get(e.id, []), hoje, em_dia, DIAS, falas.get(e.id, []), dados.get(e.id))
              for e in empresas(s, Empresa.ativa.is_(True), Empresa.perdida_em.is_(None))]
+    todos.sort(key=lambda c: (-(c["por_mes"] or 0), c["nome"].lower(), c["id"]))
     com_linha = [c for c in todos if c["id"] in vez or c["compras"] or c["respostas"] or c["toques"]]
     com_linha = [c for c in com_linha if c["id"] in vez or c["situacao"] not in SEM_LINHA or c["respostas"]]
-    com_linha.sort(key=lambda c: (-(c["por_mes"] or 0), c["nome"].lower(), c["id"]))
     primeiros = [c for c in com_linha if c["id"] in vez]
     fora = [c for c in com_linha if c["id"] not in vez and c["situacao"] in ("parou", "caiu")][:MAX_FORA]
     tristes = [c for c in com_linha if c["id"] not in vez and triste(c["respostas"])]
     mostra = {c["id"] for c in primeiros + fora}
     outros = [c for c in com_linha if c["id"] not in mostra and c["situacao"] not in ("parou", "caiu")]
+    if leitura.motivo == "sem_notas":
+        ja = {c["id"] for c in com_linha}
+        outros += [c for c in todos if c["id"] not in ja]
     return {"hoje": hoje, "dias": DIAS, "motivo": leitura.motivo, "notas_ate": compras.ultima_nota(s),
             "total": len(todos), "situacoes": dict(Counter(c["situacao"] for c in todos)),
             "tristes": {"total": len(tristes), "nome": tristes[0]["nome"] if tristes else None},

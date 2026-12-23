@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// Etapa 5i: a tela da empresa — dados, saúde, contatos e a linha do tempo (entrada, valor, perda e retorno).
+// Etapa 5i: a tela da empresa — dados, saúde, contatos e a linha do tempo (entrada, valor, perda e retorno). No visual novo é
+// a "Ficha completa", aberta da tela do cliente.
 import { computed, onMounted, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Building2, History, Pencil, RotateCcw, UserX, Users } from 'lucide-vue-next'
 import {
   ApiError,
@@ -30,6 +31,7 @@ import ModalEmpresa from './ModalEmpresa.vue'
 import { seloSituacao, situacaoEmpresa, textoMarco } from './desfecho'
 
 const rota = useRoute()
+const router = useRouter()
 const sessao = useSessaoStore()
 const id = computed(() => String(rota.params.id))
 const empresa = ref<Empresa | null>(null)
@@ -43,6 +45,13 @@ const naoExiste = ref(false)
 const editarAberto = ref(false)
 const desfecho = ref<{ aberto: boolean; modo: 'perda' | 'retorno' | 'corrigir' }>({ aberto: false, modo: 'perda' })
 
+const volta = computed(() => (rota.name === 'ficha' ? { para: `/contatos/empresas/${id.value}`, rotulo: 'Voltar' } : { para: '/contatos?aba=empresas', rotulo: 'Empresas' }))
+/** Quem veio da tela do cliente volta para ela, sem empilhar mais uma no histórico. */
+function aoVoltar(e: MouseEvent) {
+  if (window.history.state?.back !== volta.value.para || e.ctrlKey || e.metaKey || e.shiftKey) return
+  e.preventDefault()
+  router.back()
+}
 const podeEditar = computed(() => sessao.pode('contatos.editar'))
 const podeNumeros = computed(() => sessao.pode('painel.ver') || sessao.pode('relatorios.ver'))
 const perdida = computed(() => !!empresa.value && situacaoEmpresa(empresa.value) === 'perdida')
@@ -84,8 +93,8 @@ onMounted(carregar)
 
 <template>
   <div>
-    <RouterLink :to="{ path: '/contatos', query: { aba: 'empresas' } }" class="mb-4 inline-flex items-center gap-1.5 rounded-lg text-sm font-semibold text-texto-suave hover:text-texto">
-      <ArrowLeft class="size-4" aria-hidden="true" /> Empresas
+    <RouterLink :to="volta.para" class="mb-4 inline-flex items-center gap-1.5 rounded-lg text-sm font-semibold text-texto-suave hover:text-texto" data-volta @click.capture="aoVoltar">
+      <ArrowLeft class="size-4" aria-hidden="true" /> {{ volta.rotulo }}
     </RouterLink>
 
     <Carregando v-if="carregando && !empresa" :linhas="4" />

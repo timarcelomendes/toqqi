@@ -264,7 +264,7 @@ describe('os gráficos e o resultado', () => {
   })
 })
 
-describe('Começar em 3 escolhas', () => {
+describe('Começar em 3 perguntas', () => {
   const ACHADOS = { empresas: 248, notas: 1180, comparaveis: 90, motivo: null, clientes: 9, valor: 52300, maiores: [{ empresa: { id: 1, nome: 'Atacado Norte' }, sinal: 'parou', valor: 9000, dias: 40 }] }
   const conectores = (omie: boolean) => ({ rdstation_crm: { conectado: false }, omie: { conectado: omie, notas_lendo: false }, bling: { disponivel: true, conectado: false }, pipedrive: { conectado: false }, hubspot: { conectado: false } })
   const base = (omie: boolean) => ({
@@ -278,8 +278,9 @@ describe('Começar em 3 escolhas', () => {
     entrar(['decisoes.aceitar'], 'admin')
     const { chamadas } = apiFalsa({ ...base(true), 'PATCH /integracoes/conectores/omie': () => ({ conectado: true }), 'PUT /envios/configuracao': () => ({ envios_ativos: true, canal: 'email', descanso_dias: 30 }) })
     const w = await montar(ComecarView, {}, '/comecar')
-    expect(w.get('[data-trilha]').text()).toContain('Omie: 248 clientes e 1.180 notas fiscais')
-    await trocar(w, 'Quando perguntar', '7 dias depois')
+    expect(w.get('[data-voz]').text()).toBe('Já li 248 clientes e 1.180 notas fiscais do Omie. Faltam duas perguntas.')
+    await w.get('button[aria-label^="Quando perguntar"]').trigger('click')
+    await w.findAll('[role=option]').find((o) => o.text() === '7 dias depois')!.trigger('click')
     await w.get('[data-ligar]').trigger('click')
     await flushPromises()
     expect(chamadas.find((c) => c.metodo === 'PATCH')?.corpo).toEqual({ pesquisar_ao_faturar: true, dias_apos_nota: 7 })
@@ -288,17 +289,28 @@ describe('Começar em 3 escolhas', () => {
     await w.get('[data-terminar]').trigger('click')
     await flushPromises()
     expect(t(w.get('[data-achado]').text())).toBe('Pronto. Já achei R$ 52.300 por mês em jogo.')
-    expect(w.get('[data-maiores]').text()).toContain('não compra há 40 dias')
+    expect(w.get('[data-maiores]').text()).toContain('parou há 40 dias')
+    expect(w.get('[data-ir-inicio]').attributes('href')).toBe('/inicio')
   })
 
-  it('sem sistema: 5 caminhos; "Agora não" não liga envio nenhum', async () => {
+  it('sem sistema: um botão por caminho; ir à planilha não liga envio nenhum', async () => {
     entrar(['decisoes.aceitar'], 'admin')
     const { chamadas } = apiFalsa(base(false))
     const w = await montar(ComecarView, {}, '/comecar')
-    expect(w.findAll('[data-fonte]').map((f) => f.attributes('data-fonte'))).toEqual(['bling', 'omie', 'crm', 'planilha', 'api'])
+    expect(w.findAll('[data-fonte]').map((f) => f.attributes('data-fonte'))).toEqual(['bling', 'omie', 'rdstation', 'pipedrive', 'hubspot', 'planilha', 'api'])
     await w.get('[data-fonte="planilha"]').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/contatos/importar')
+    expect(chamadas.every((c) => c.metodo === 'GET')).toBe(true)
+  })
+
+  it('quem já tem os clientes aqui vai direto para a pesquisa (?passo=2); "Agora não" não liga nada', async () => {
+    entrar(['decisoes.aceitar'], 'admin')
+    const { chamadas } = apiFalsa({ ...base(false), 'GET /decisoes/achados': () => ({ ...ACHADOS, notas: 0, clientes: 0, maiores: [], motivo: 'sem_notas' }) })
+    const w = await montar(ComecarView, {}, '/comecar?passo=2')
+    expect(w.get('[data-voz]').text()).toBe('Você já tem 248 clientes. Faltam duas perguntas.')
+    await w.get('[data-pular]').trigger('click')
+    expect(w.find('[data-passo-comecar="3"]').exists()).toBe(true)
     expect(chamadas.every((c) => c.metodo === 'GET')).toBe(true)
   })
 

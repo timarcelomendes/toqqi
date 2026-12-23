@@ -1,10 +1,10 @@
 <script setup lang="ts">
-// Qual cara a área logada tem: a de sempre (AppLayout) ou a nova (CaraLayout), por enquanto só na conta de demonstração.
+// A cara da área logada: a nova (CaraLayout) ou a de sempre (AppLayout), que fica aqui só para poder voltar.
 import { defineAsyncComponent } from 'vue'
+import CaraLayout from '@/modulos/cara/CaraLayout.vue'
 import { useSessaoStore } from '@/stores/sessao'
-import AppLayout from './AppLayout.vue'
 
-const CaraLayout = defineAsyncComponent(() => import('@/modulos/cara/CaraLayout.vue'))
+const AppLayout = defineAsyncComponent(() => import('./AppLayout.vue'))
 const sessao = useSessaoStore()
 </script>
 

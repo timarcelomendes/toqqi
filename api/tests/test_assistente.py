@@ -833,7 +833,7 @@ def test_resposta_limpa_e_atalhos_filtrados_por_permissao(client, admin):
     assert r["resposta"].startswith("linha com controle\nsegunda negrito\n\nfim palavra palavra")
     assert len(r["resposta"]) <= 2000 and r["resposta"].endswith("palavra…")
     assert r["sugestoes"] == ["Primeira?", "b" * 79 + "…", "Terceira com quebra"]
-    assert r["atalhos"] == [{"chave": "inicio", "rotulo": "Início", "caminho": "/inicio"},
+    assert r["atalhos"] == [{"chave": "inicio", "rotulo": "Hoje", "caminho": "/inicio"},
                             {"chave": "respostas", "rotulo": "Respostas", "caminho": "/respostas"}]
     # administrador: integrações (só administrador) e equipe; no máximo 2
     mem.programar(final("Ok", [], ["integracoes", "equipe", "assinatura"]))

@@ -1,6 +1,6 @@
-// O visual "cara a cara": quem vê (a conta de demonstração), Hoje, um cliente, todos eles, o que disseram, a pesquisa e o que
-// voltou. O que a tela mostra é o que sai: a frase trocada, os segundos de desfazer, "Agora não" até amanhã e "Não precisa"
-// com o motivo.
+// O visual "cara a cara": a moldura (o topo, a demonstração, o teste e o menu da conta), Hoje, um cliente, todos eles, o que
+// disseram, a pesquisa e o que voltou. O que a tela mostra é o que sai: a frase trocada, os segundos de desfazer, "Agora não"
+// até amanhã e "Não precisa" com o motivo.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
@@ -16,6 +16,8 @@ import PesquisaView from '@/modulos/cara/PesquisaView.vue'
 import VoltaramView from '@/modulos/cara/VoltaramView.vue'
 import { limparDia } from '@/modulos/cara/usarDia'
 import { limparPaginas } from '@/modulos/cara/usarPaginas'
+import { limparFeedback } from '@/composables/feedback'
+import { limparPedidosAcesso } from '@/composables/pedidosAcesso'
 import { useSessaoStore } from '@/stores/sessao'
 import { apiFalsa, type Chamada } from './apiFalsa'
 import { cliente, decisao } from './caraDados'
@@ -27,12 +29,13 @@ const EQUIPE = [{ id: 6, nome: 'Felipe Reis', tem_email: true }, { id: 5, nome: 
 const PARADA = { tipo: 'queda_compras', dados: { sinal: 'parou', dias: 32, intervalo: 10, ultima_em: HOJE, normal: 6400, atual: 0 } } as const
 
 let router: Router
-function entrar(demonstracao = true, permissoes = ['contatos.ver', 'contatos.editar', 'decisoes.aceitar', 'respostas.ver', 'painel.ver', 'formularios.ver', 'envios.ver']) {
+const PODE = ['contatos.ver', 'contatos.editar', 'decisoes.aceitar', 'respostas.ver', 'painel.ver', 'formularios.ver', 'envios.ver']
+function entrar(o: { pode?: string[]; usuario?: object; conta?: object } = {}) {
   useSessaoStore().definirSessao(
     {
       token: 't', expira_em: '2099-01-01T00:00:00Z',
-      usuario: { id: 1, nome: 'Marcelo Mendes', email: 'm@x.com.br', cargo: null, perfil: 'gestor', situacao: 'ativo', email_confirmado: true, ultimo_acesso: null, superadmin: false } as never,
-      conta: { id: 1, nome: 'Aurora', plano: null, situacao: 'cortesia', teste_ate: null, demonstracao }, permissoes: permissoes as never,
+      usuario: { id: 1, nome: 'Marcelo Mendes', email: 'm@x.com.br', cargo: null, perfil: 'gestor', situacao: 'ativo', email_confirmado: true, ultimo_acesso: null, superadmin: false, ...o.usuario } as never,
+      conta: { id: 1, nome: 'Aurora', plano: null, situacao: 'cortesia', teste_ate: null, demonstracao: false, ...o.conta }, permissoes: (o.pode ?? PODE) as never,
     },
     false,
   )
@@ -53,7 +56,8 @@ function api(itens: Decisao[], extra: Record<string, (c: Chamada) => unknown> = 
   return apiFalsa({
     'GET /ritmo': () => ({
       hoje: HOJE, dias: 120, motivo: null, notas_ate: HOJE, total: 3, situacoes: { no_ritmo: 2, parou: 1 }, tristes: { total: 0, nome: null },
-      clientes: [cliente(), cliente({ id: 2, nome: 'Pequi Marista', situacao: 'parou', proxima: null, compras: [[32, 900], [42, 900]] }), cliente({ id: 3, nome: 'Padaria Sol' })], ...carteira,
+      clientes: [cliente(), cliente({ id: 2, nome: 'Pequi Marista', situacao: 'parou', proxima: null, compras: [[32, 900], [42, 900]] }), cliente({ id: 3, nome: 'Padaria Sol' })],
+      pesquisa: { estado: 'ligado', mandada: true, respondida: true }, ...carteira,
     }),
     'GET /decisoes/resumo': () => {
       const p = l.filter((d) => d.situacao === 'pendente')
@@ -93,6 +97,8 @@ beforeEach(() => {
   setActivePinia(createPinia())
   limparDia()
   limparPaginas()
+  limparFeedback()
+  limparPedidosAcesso()
   querProcurar.value = false
   localStorage.clear()
   sessionStorage.clear()
@@ -104,12 +110,12 @@ afterEach(() => {
   document.documentElement.className = ''
 })
 
-describe('quem vê o visual novo', () => {
-  it('a conta de demonstração, com as telas antigas dentro da moldura; as outras ficam como estão', async () => {
+describe('a moldura', () => {
+  it('em qualquer conta: as telas de sempre aparecem dentro dela, com as cores novas', async () => {
     api(FILA)
-    entrar(true)
+    entrar()
     const w = await montar(LayoutLogado, {}, '/respostas')
-    await vi.waitFor(() => expect(w.find('[data-cara]').exists()).toBe(true))
+    expect(w.find('[data-cara]').exists()).toBe(true)
     expect(document.documentElement.classList.contains('cara')).toBe(true)
     expect(w.get('#conteudo').text()).toContain('outra')
     expect(w.findAll('.menu [data-lugar]').map((a) => a.text())).toEqual(['Hoje', 'Clientes', 'Respostas', 'Pesquisas', 'Resultado'])
@@ -117,20 +123,69 @@ describe('quem vê o visual novo', () => {
     expect(w.findAll('[data-mais-detalhes] a').map((a) => a.text())).toEqual(['Todas as respostas', 'Painel'])
     w.unmount()
     expect(document.documentElement.classList.contains('cara')).toBe(false)
-
-    setActivePinia(createPinia())
-    entrar(false)
-    const antigo = await montar(LayoutLogado, {}, '/respostas')
-    expect(antigo.find('[data-cara]').exists()).toBe(false)
-    expect(antigo.find('#menu-lateral').exists()).toBe(true)
-    antigo.unmount()
   })
-  it('no visual novo, /inicio é a tela Hoje', async () => {
+  it('a equipe Toqqi abre a demonstração pelo topo; os outros não veem', async () => {
     api(FILA)
-    entrar(true)
+    entrar({ usuario: { superadmin: true }, conta: { situacao: 'teste', teste_ate: '2099-01-01T12:00:00Z' } })
+    let w = await montar(LayoutLogado)
+    expect(w.get('[data-ver-demo]').text()).toBe('Ver demo')
+    expect(w.get('[data-ver-demo]').attributes('href')).toBe('/demonstracao')
+    expect(w.find('[data-selo-teste]').exists()).toBe(false)
+    w.unmount()
+    entrar()
+    w = await montar(LayoutLogado)
+    expect(w.find('[data-ver-demo]').exists()).toBe(false)
+    expect(w.find('[data-sair-demo]').exists()).toBe(false)
+    w.unmount()
+  })
+  it('na demonstração, o topo diz que é demo e devolve a aba ao login de quem abriu', async () => {
+    const ir = vi.fn()
+    vi.stubGlobal('location', { ...window.location, assign: ir })
+    const { chamadas } = api(FILA, {
+      'POST /plataforma/demonstracao/entrar': () => ({ token: 'demo', expira_em: null, usuario: { id: 9, nome: 'Marcelo', perfil: 'admin' }, conta: { id: 9, nome: 'Distribuidora Aurora', demonstracao: true }, permissoes: PODE }),
+      'POST /auth/sair': () => undefined,
+    })
+    entrar({ usuario: { superadmin: true } })
+    const minha = sessionStorage.getItem('toqqi.sessao')
+    const sessao = useSessaoStore()
+    await sessao.entrarNaDemonstracao()
+    expect(sessao.conta?.nome).toBe('Distribuidora Aurora')
     const w = await montar(LayoutLogado)
-    await vi.waitFor(() => expect(w.find('[data-hoje] [data-titulo]').exists()).toBe(true))
-    expect(w.text()).not.toContain('antigo')
+    expect(w.find('[data-ver-demo]').exists()).toBe(false)
+    await w.get('[data-sair-demo]').trigger('click')
+    await flushPromises()
+    expect(pedido(chamadas, 'POST', '/auth/sair')).toHaveLength(1)
+    expect(ir).toHaveBeenCalledWith('/inicio')
+    expect(sessionStorage.getItem('toqqi.sessao')).toBe(minha)
+    // o que ainda estava no caminho não estraga o que foi devolvido
+    sessao.limpar()
+    expect(sessionStorage.getItem('toqqi.sessao')).toBe(minha)
+    w.unmount()
+  })
+  it('no teste grátis, os dias ficam no topo e levam aos planos', async () => {
+    api(FILA)
+    entrar({ pode: [...PODE, 'assinatura.gerenciar'], conta: { situacao: 'teste', teste_ate: new Date(Date.now() + 9.5 * 86_400_000).toISOString() } })
+    const w = await montar(LayoutLogado)
+    expect(w.get('[data-selo-teste]').text()).toMatch(/^Teste: (9|10) dias\s*Escolher plano$/)
+    expect(w.get('[data-selo-teste]').attributes('href')).toBe('/assinatura')
+    w.unmount()
+  })
+  it('o que chegou para a pessoa põe um ponto nas iniciais e vem primeiro no menu da conta', async () => {
+    api(FILA, { 'GET /equipe/pendentes': () => ({ total: 2 }), 'GET /feedback/novidades': () => ({ novidades: 1 }) })
+    entrar({ pode: [...PODE, 'equipe.gerenciar'] })
+    const w = await montar(LayoutLogado)
+    expect(w.get('[data-menu-conta]').attributes('aria-label')).toBe('Sua conta: 2 pedidos de acesso, 1 resposta ao seu feedback')
+    expect(w.find('[data-chegou]').exists()).toBe(true)
+    expect(w.get('[data-pedidos]').attributes('href')).toBe('/equipe')
+    expect(w.get('[data-respostas-feedback]').attributes('href')).toBe('/feedback')
+    w.unmount()
+  })
+  it('sem novidade, sem ponto', async () => {
+    api(FILA, { 'GET /equipe/pendentes': () => ({ total: 0 }), 'GET /feedback/novidades': () => ({ novidades: 0 }) })
+    entrar({ pode: [...PODE, 'equipe.gerenciar'] })
+    const w = await montar(LayoutLogado)
+    expect(w.get('[data-menu-conta]').attributes('aria-label')).toBe('Sua conta')
+    expect(w.find('[data-chegou]').exists()).toBe(false)
     w.unmount()
   })
 })
@@ -249,10 +304,64 @@ describe('Hoje', () => {
   })
   it('conta nova: diz por onde começar', async () => {
     api([], {}, { total: 0, clientes: [], situacoes: {}, motivo: 'sem_notas' })
-    entrar(true, ['contatos.ver', 'importacao.usar'])
-    const w = await montar(HojeTela)
+    entrar({ usuario: { perfil: 'admin' } })
+    let w = await montar(HojeTela)
     expect(titulo(w)).toBe('Ainda não conheço os seus clientes.')
-    expect(w.find('a[href="/contatos/importar"]').exists()).toBe(true)
+    expect(w.findAll('[data-falta] a').map((a) => [a.text(), a.attributes('href')])).toEqual([['Começar', '/comecar'], ['Ver com dados de exemplo', '/painel?exemplo=1']])
+    w.unmount()
+    entrar({ pode: ['contatos.ver', 'importacao.usar'] })
+    w = await montar(HojeTela)
+    expect(w.findAll('[data-falta] a').map((a) => a.attributes('href'))).toEqual(['/contatos/importar'])
+  })
+  it('com os clientes aqui, mas sem perguntar: liga a pesquisa', async () => {
+    api([], {}, { motivo: 'sem_notas', pesquisa: { estado: 'desligado', mandada: false, respondida: false } })
+    entrar({ usuario: { perfil: 'admin' } })
+    const w = await montar(HojeTela)
+    expect(titulo(w)).toBe('Falta perguntar aos seus clientes.')
+    expect(w.get('[data-falta] a').attributes('href')).toBe('/comecar?passo=2')
+    expect(w.findAll('[data-turma] a')).toHaveLength(3)
+    expect(w.find('[data-nota-do-dia]').exists()).toBe(false)
+  })
+  it('os toques em pausa são ditos, com o caminho de volta', async () => {
+    api([], { 'GET /decisoes/resumo': () => ({ pendentes: 0, valor_em_jogo: 0, pausado: true, pode_configurar: true, proximas: [] }) })
+    entrar()
+    const w = await montar(HojeTela)
+    expect(titulo(w)).toBe('Os toques estão em pausa.')
+    expect(w.get('[data-falta] a').attributes('href')).toBe('/configuracoes/decisoes')
+  })
+  it('com a pesquisa desligada, o dia segue e a tela avisa embaixo', async () => {
+    api(FILA, {}, { pesquisa: { estado: 'desligado', mandada: true, respondida: true } })
+    entrar()
+    const w = await montar(HojeTela)
+    expect(titulo(w)).toBe('Atacado Norte')
+    expect(t(w.get('[data-nota-do-dia]').text())).toBe('A pesquisa está desligada.')
+  })
+  it('quem só acompanha vê a turma e como ela está', async () => {
+    api([], {}, { situacoes: { no_ritmo: 2, parou: 1 } })
+    entrar({ pode: ['contatos.ver', 'painel.ver'] })
+    const w = await montar(HojeTela)
+    expect(titulo(w)).toMatch(/^(Bom dia|Boa tarde|Boa noite), Marcelo\.$/)
+    expect(w.text()).toContain('Nada espera por você hoje.')
+    expect(voz(w)).toBe('')
+    expect(w.get('[data-turma-legenda]').text()).toBe('Dos 3 clientes, um está comprando menos.')
+  })
+  it('quem já usava o Toqqi lê, uma vez, que ele está de cara nova', async () => {
+    api(FILA)
+    entrar({ usuario: { aceite: { aceito_em: '2026-10-01T12:00:00Z' } } })
+    let w = await montar(HojeTela)
+    expect(t(w.get('[data-cara-nova]').text())).toBe('Estou de cara nova. O que mudou?Entendi')
+    expect(w.get('[data-cara-nova] a').attributes('href')).toBe('/ajuda/primeiros-passos#onde-fica-cada-coisa')
+    await w.get('[data-entendi]').trigger('click')
+    expect(voz(w)).toMatch(/São dois hoje\.$/)
+    w.unmount()
+    w = await montar(HojeTela)
+    expect(w.find('[data-cara-nova]').exists()).toBe(false)
+    w.unmount()
+    // quem chegou depois não vê
+    localStorage.clear()
+    entrar({ usuario: { aceite: { aceito_em: '2026-12-24T12:00:00Z' } } })
+    w = await montar(HojeTela)
+    expect(w.find('[data-cara-nova]').exists()).toBe(false)
   })
   it('ninguém pede um toque: tudo em dia desde cedo', async () => {
     api([])

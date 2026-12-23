@@ -263,7 +263,7 @@ Assunto: `Resumo da semana ({dd/mm} a {dd/mm}): NPS {valor}` (sem NPS na semana:
    "Nenhum detrator esperando tratamento.".
 3. **Temas em alta**: até 3 temas com mais reclamações na semana, com a média das 4 semanas anteriores e o selo "pico" quando for.
 4. **O que disseram**: até 3 comentários da semana (detratores primeiro): empresa, nota, resumo da IA ou comentário (200 caracteres).
-5. Botão "Abrir o painel" → `{FRONTEND_URL}/inicio`.
+5. Botão "Abrir o Toqqi" → `{FRONTEND_URL}/inicio`.
 
 ## 7. Agendador
 `python -m toqqi.tarefas [robo|lembretes|pendentes|webhooks|ia|picos|resumo|tudo]`; `tudo` roda na ordem pendentes, robô,

@@ -134,7 +134,7 @@ function estado(p: PassoInicial): { rotulo: string; tom: 'sucesso' | 'marca' | '
           <div>
             <h2 id="t-exemplo" class="text-base font-bold text-texto">Veja como fica com dados</h2>
             <p class="mt-0.5 text-sm text-texto-suave">
-              O Início com respostas de exemplo: NPS, o que mudou, temas, tom dos comentários e empresas. Nada é gravado na sua conta.
+              O Painel com respostas de exemplo: NPS, o que mudou, temas, tom dos comentários e empresas. Nada é gravado na sua conta.
             </p>
           </div>
           <Botao ref="botaoExemplo" variante="secundario" class="self-start" data-ver-exemplo @click="emit('exemplo')">

@@ -136,7 +136,7 @@ describe('guarda de rotas do aceite', () => {
     expect(rotasDoApp.currentRoute.value.path).toBe('/aceite')
   })
 
-  it('/assinatura com aceite pendente monta o AppLayout (menu e assistente) e o menu para outra tela volta ao aceite', async () => {
+  it('/assinatura com aceite pendente abre dentro da moldura (menu e assistente) e o menu para outra tela volta ao aceite', async () => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} }))
     const api = apiFalsa({
       'GET /ajuda': () => ({ versao: 1, topicos: [] }),
@@ -149,13 +149,13 @@ describe('guarda de rotas do aceite', () => {
     await flushPromises()
     expect(rotasDoApp.currentRoute.value.path).toBe('/assinatura')
     expect(w.find('main#conteudo').exists()).toBe(true)
-    expect(w.find('button[aria-label="Abrir menu"]').exists()).toBe(true)
+    expect(w.find('[data-menu-conta]').exists()).toBe(true)
     expect(w.find('button[data-botao-assistente]').exists()).toBe(true)
     expect(api.chamadas.some((c) => c.caminho === '/assinatura')).toBe(true)
-    // um link do menu lateral leva a outra tela: a guarda manda de volta ao aceite
-    await w.get('aside a[href="/contatos"]').trigger('click')
+    // um link do menu leva a outra tela: a guarda manda de volta ao aceite
+    await w.get('.menu a[href="/clientes"]').trigger('click')
     await flushPromises()
-    expect(rotasDoApp.currentRoute.value.fullPath).toBe('/aceite?de=/contatos')
+    expect(rotasDoApp.currentRoute.value.fullPath).toBe('/aceite?de=/clientes')
   })
 
   it('/privacidade#cookies: o router não rola (a tela vai até a seção)', () => {

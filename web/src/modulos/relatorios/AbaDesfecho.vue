@@ -159,7 +159,7 @@ const maxMotivo = computed(() => Math.max(1, ...(dados.value?.motivos ?? []).map
           v-if="!dados.perdidas.itens.length"
           :icone="UserX"
           titulo="Nenhuma empresa perdida neste período"
-          descricao="Quando um cliente sair, use “Marcar como perdida” no menu da empresa (Contatos › Empresas): é assim que o Toqqi mede a retenção."
+          descricao="Quando um cliente sair, use “Deixou de ser cliente”, na tela dele: é assim que o Toqqi mede a retenção."
         />
         <ul v-else class="divide-y divide-borda">
           <li v-for="p in dados.perdidas.itens" :key="String(p.empresa.id)" class="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5" data-perdida>

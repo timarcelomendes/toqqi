@@ -41,6 +41,8 @@ const ultimoVisto = ref<number | null>(null)
 const batendo = ref<number | null>(null)
 const ultimo = ref<Ultimo | null>(null)
 const equipe = ref<Pessoa[]>([])
+/** Os toques estão em pausa, nas Configurações. */
+const pausado = ref(false)
 const pronto = ref(false)
 const erro = ref<string | null>(null)
 /** Muda a cada segundo só enquanto há o que desfazer: o "Desfazer" some na hora certa. */
@@ -61,6 +63,7 @@ export function limparDia() {
   equipe.value = []
   foco.value = batendo.value = ultimo.value = erro.value = ultimoVisto.value = null
   total.value = 0
+  pausado.value = false
   pronto.value = false
   lendo = null
   clearInterval(relogio)
@@ -153,6 +156,7 @@ export function usarDia() {
       const lido = linhas?.hoje ?? hojeDaqui()
       pendentes.value = resumo.proximas
       total.value = resumo.pendentes
+      pausado.value = resumo.pausado
       if (resumo.responsaveis?.length) equipe.value = resumo.responsaveis
       const deHoje = tomadas.itens.filter((d) => d.decidida_em && diasAtras(lido, d.decidida_em) === 0 && d.tipo !== 'toque').reverse()
       vistos.value = deHoje
@@ -279,7 +283,7 @@ export function usarDia() {
   }
 
   return {
-    carteira, historias, hoje, fila, faltam, vez, dia, adiados, equipe, pronto, erro, batendo, acabou, podeDesfazer,
+    carteira, historias, hoje, fila, faltam, vez, dia, adiados, equipe, pausado, pronto, erro, batendo, acabou, podeDesfazer,
     carregar, lerCliente, dar, adiar, recusar, desfazer, abrir, linhaDe, tocado,
   }
 }

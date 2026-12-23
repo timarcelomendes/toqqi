@@ -7,6 +7,7 @@ import {
 import { conversa } from '@/modulos/cara/historia'
 import { boca, daNota, humorDaDecisao, humorDoCliente } from '@/modulos/cara/humor'
 import { lugarDe, lugaresDe, paginasDe, LUGARES } from '@/modulos/cara/lugares'
+import { avisos, oQueFalta } from '@/modulos/cara/oQueFalta'
 import { fotoDaTurma, raioDe } from '@/modulos/cara/turma'
 import { cliente, decisao } from './caraDados'
 
@@ -142,6 +143,13 @@ describe('as frases', () => {
     expect(dosOutros(carteira({ situacoes: { parou: 3 }, clientes: [cliente({ id: 1, situacao: 'parou' })], tristes: { total: 2, nome: 'X' } }), fila)).toBe('Dos outros 16, dois estão comprando menos e dois ainda estão tristes.')
     expect(dosOutros(carteira({ total: 5 }), fila)).toBe('O outro está bem.')
     expect(dosOutros(carteira({ total: 4 }), fila)).toBe('')
+    // sem saber das compras, ninguém é dado como bem
+    expect(dosOutros(carteira({ motivo: 'sem_notas' }), fila)).toBe('E mais 16 clientes.')
+    expect(dosOutros(carteira({ motivo: 'sem_notas', total: 5 }), fila)).toBe('E mais um cliente.')
+    expect(dosOutros(carteira({ motivo: 'sem_notas', tristes: { total: 1, nome: 'Padaria Sol' } }), fila)).toBe('Dos outros 16, só Padaria Sol ainda está triste.')
+    // sem ninguém na fila, a conta é de todos
+    expect(dosOutros(carteira({}), new Set(), true)).toBe('Os 20 clientes estão bem.')
+    expect(dosOutros(carteira({ situacoes: { caiu: 2 } }), new Set(), true)).toBe('Dos 20 clientes, dois estão comprando menos.')
   })
   it('o que aconteceu depois do toque', () => {
     const rita = { nome: 'Rita', eu: false }
@@ -154,6 +162,41 @@ describe('as frases', () => {
     expect(recado(decisao({ situacao: 'recusada' }), rita, HOJE)).toBe('Certo, Atacado Norte não precisa.')
     expect(paraAbrir(decisao({ situacao: 'aceita', canal: 'ligacao', executar_em: '2026-12-22T13:00:20Z' }), eu, HOJE)).toEqual({ para: 'tel:+5511988887777', rotulo: '(11) 98888-7777' })
     expect(paraAbrir(decisao({ situacao: 'aceita', executar_em: '2026-12-22T13:00:20Z' }), rita, HOJE)).toBeNull()
+  })
+})
+
+describe('o que falta para o Toqqi trabalhar', () => {
+  const quem = (admin: boolean, ...pode: string[]) => ({ admin, pode: (p: string) => pode.includes(p) })
+  const c = (pesquisa: Partial<NonNullable<CarteiraRitmo['pesquisa']>> | null, extra: Partial<CarteiraRitmo> = {}) =>
+    ({ hoje: HOJE, total: 14, motivo: 'sem_notas', notas_ate: null, pesquisa: pesquisa && { estado: 'desligado', mandada: false, respondida: false, ...pesquisa }, ...extra }) as unknown as CarteiraRitmo
+  const oque = (x: CarteiraRitmo | null, q = quem(true), pausado = false) => {
+    const f = oQueFalta(x, pausado, q)
+    return f && [f.titulo, f.passo?.para]
+  }
+  it('sem clientes, sem perguntar, à espera da primeira resposta e em pausa', () => {
+    expect(oque(c({}, { total: 0 }))).toEqual(['Ainda não conheço os seus clientes.', '/comecar'])
+    expect(oque(c({}, { total: 0 }), quem(false))).toEqual(['Ainda não conheço os seus clientes.', undefined])
+    expect(oque(c({}))).toEqual(['Falta perguntar aos seus clientes.', '/comecar?passo=2'])
+    expect(oque(c({}), quem(false))).toEqual(['Falta perguntar aos seus clientes.', undefined])
+    expect(oque(c({ estado: 'manual' }), quem(false, 'envios.disparar'))).toEqual(['Falta perguntar aos seus clientes.', '/envios'])
+    expect(oque(c({ estado: 'parado' }))).toEqual(['Falta perguntar aos seus clientes.', '/pesquisa'])
+    expect(oque(c({ estado: 'ligado' }))).toEqual(['A pesquisa está no ar.', undefined])
+    expect(oque(c({ estado: 'desligado', mandada: true }))).toEqual(['Já perguntei. Agora é com eles.', undefined])
+    expect(oque(c({ estado: 'ligado' }), quem(false, 'decisoes.aceitar'), true)).toEqual(['Os toques estão em pausa.', '/configuracoes/decisoes'])
+  })
+  it('com respostas ou com as compras, não falta nada', () => {
+    expect(oque(c({ respondida: true }))).toBeNull()
+    expect(oque(c({}, { motivo: null }))).toBeNull()
+    expect(oque(c(null))).toBeNull()
+    expect(oque(null)).toBeNull()
+  })
+  it('o que não está andando é dito embaixo da turma', () => {
+    const diz = (x: CarteiraRitmo, admin = true) => avisos(x, quem(admin)).map((a) => [a.texto, a.passo?.para])
+    expect(diz(c({ estado: 'ligado', respondida: true }))).toEqual([])
+    expect(diz(c({ respondida: true }, { motivo: 'notas_paradas', notas_ate: '2026-12-10' }))).toEqual([['A última nota fiscal que li é de 10 de dezembro.', '/integracoes'], ['A pesquisa está desligada.', '/comecar?passo=2']])
+    expect(diz(c({ respondida: true }), false)).toEqual([['A pesquisa está desligada.', undefined]])
+    expect(diz(c({ estado: 'parado' }))).toEqual([['As pesquisas estão paradas.', '/pesquisa']])
+    expect(diz(c({ estado: 'ligado' }, { motivo: 'queda_geral' }))[0]![0]).toContain('não aponto ninguém')
   })
 })
 

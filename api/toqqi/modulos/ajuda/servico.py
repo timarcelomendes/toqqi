@@ -40,7 +40,8 @@ TOPICOS = ("primeiros-passos", "contatos", "formularios", "envios", "respostas",
            "planos-de-acao", "crescimento", "integracoes", "configuracoes", "equipe", "assinatura", "minha-conta",
            "assistente")
 JORNADAS = ("cadastrar-seus-clientes", "preparar-a-pesquisa", "ligar-os-envios", "enviar-a-pesquisa",
-            "ler-as-respostas", "tratar-um-cliente-insatisfeito", "acompanhar-os-numeros", "descobrir-onde-agir",
+            "ler-as-respostas", "dar-um-toque", "tratar-um-cliente-insatisfeito", "acompanhar-os-numeros",
+            "descobrir-onde-agir",
             "crescer-com-quem-esta-feliz", "perguntar-ao-toqqiai", "trazer-a-equipe", "ligar-o-seu-sistema",
             "assinar-um-plano")
 GRUPOS = ("ciclo", "alem")

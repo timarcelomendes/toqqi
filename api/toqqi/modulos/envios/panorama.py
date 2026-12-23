@@ -63,6 +63,15 @@ def _dia_de_saida(cfg: ConfigEnvios, d: date, hoje: date, agora: datetime) -> da
     return d
 
 
+def estado_do_automatico(cfg: ConfigEnvios, pronto: bool) -> str:
+    """desligado (envios desligados), parado (falta uma pré-condição), manual (sem o automático) ou ligado."""
+    if not cfg.envios_ativos:
+        return "desligado"
+    if not pronto:
+        return "parado"
+    return "ligado" if cfg.envio_automatico else "manual"
+
+
 def _agenda(s, cfg: ConfigEnvios, q, tem_canal, hoje: date, agora: datetime, na_fila: int) -> list[dict]:
     fim = hoje + timedelta(days=DIAS_AGENDA - 1)
     vivo = and_(q.c.ativo.is_(True), not_(q.c.saiu))
@@ -128,14 +137,7 @@ def panorama(ctx: Contexto) -> dict:
         elegivel = and_(tem_canal, q.c.descanso_ate.is_(None), q.c.falhas < MAX_FALHAS)
         na_fila, fora = s.execute(select(func.count().filter(elegivel), func.count().filter(not_(elegivel)))
                                   .select_from(q).where(devidos)).one()
-        if not cfg.envios_ativos:
-            estado = "desligado"
-        elif not pc["pronto"]:
-            estado = "parado"
-        elif not cfg.envio_automatico:
-            estado = "manual"
-        else:
-            estado = "ligado"
+        estado = estado_do_automatico(cfg, pc["pronto"])
         proximo_contato = None
         if not na_fila:
             proximo_contato = s.scalar(select(func.min(q.c.proximo_envio)).where(

@@ -6,9 +6,12 @@ docs/api-ritmo.md.
 
 ## 1. Quem vê
 
-`sessao.novoVisual` (hoje: a conta de demonstração). `LayoutLogado.vue` escolhe a moldura: `CaraLayout` ou a de sempre
-(`AppLayout`). Para ligar para mais gente, muda só essa linha. Quem não tem o visual novo não baixa nem vê nada dele, e os
-endereços novos levam à tela de sempre que faz o mesmo.
+**Todas as contas, desde 23/12/2026** (antes, só a de demonstração). `LayoutLogado.vue` escolhe a moldura por
+`sessao.novoVisual`, que agora é sempre verdadeiro. A de sempre (`AppLayout` e o Início antigo) ficou no código só para poder
+voltar: pondo `novoVisual` falso, tudo volta a ser como era. Quando não houver mais volta, ela sai.
+
+Quem já usava o Toqqi lê uma vez, no lugar da saudação de Hoje, "Estou de cara nova. O que mudou?" (`usarCaraNova.ts`), com o
+caminho para a Ajuda › Onde fica cada coisa.
 
 ## 2. A ideia
 
@@ -31,8 +34,33 @@ endereços novos levam à tela de sempre que faz o mesmo.
 | Pesquisas | `/pesquisa` | A pergunta como o cliente a vê e a regra dos envios numa frase. |
 | Resultado | `/voltaram` | Quanto voltou, quem voltou e a comparação com quem ficou sem toque. |
 
+| Começar | `/comecar` | O primeiro dia, em três perguntas, uma por vez (só administrador). |
+
 As páginas de sempre continuam nos endereços delas, com as cores novas, e aparecem embaixo de cada tela (`MaisDetalhes`): lista
-completa, todas as respostas, painel, relatórios, formulários, envios, mês a mês. As Configurações ficam no menu da conta.
+completa, todas as respostas, painel, relatórios, formulários, envios, mês a mês. Na tela de um cliente, "Ficha completa"
+(`/contatos/empresas/:id/ficha`) abre a de antes, com todo o cadastro. As Configurações ficam no menu da conta.
+
+### O topo
+
+- **Ver demo**: só a equipe Toqqi (superadmin). Abre a demonstração na mesma aba; lá dentro, o mesmo botão vira **Sair da demo** e
+  devolve a aba ao login de antes. "Recomeçar a demo" fica no menu da conta. Detalhes em docs/api-demonstracao.md.
+- **Teste: N dias** (ou Grátis): leva aos planos quem cuida da assinatura.
+- **Um ponto nas iniciais**: chegou um pedido de acesso, a resposta a um feedback ou, para a equipe Toqqi, um feedback de cliente.
+  O que chegou é o primeiro item do menu da conta.
+
+### Hoje, quando não há toque para dar (`oQueFalta.ts`)
+
+| Situação | O que diz | O botão |
+| --- | --- | --- |
+| Nenhum cliente | Ainda não conheço os seus clientes. | Começar (ou Trazer uma planilha) e "Ver com dados de exemplo" |
+| Decisões em pausa | Os toques estão em pausa. | Voltar a receber |
+| Sem notas fiscais nem pesquisa mandada | Falta perguntar aos seus clientes. | Ligar a pesquisa, Mandar a pesquisa ou Ver o que falta |
+| Sem notas fiscais, à espera da primeira resposta | A pesquisa está no ar. / Já perguntei. Agora é com eles. | |
+| Quem só acompanha (sem `decisoes.aceitar`) | Bom dia, Ana. Nada espera por você hoje. | |
+| O resto | Tudo em dia | |
+
+Embaixo da turma, em voz baixa, o que não está andando: a última nota é antiga, quase todos comprando menos ao mesmo tempo, a
+pesquisa desligada ou parada. A frase só diz que os outros "estão bem" quando as compras contam isso.
 
 ## 4. O código (`web/src/modulos/cara`)
 
@@ -44,6 +72,8 @@ completa, todas as respostas, painel, relatórios, formulários, envios, mês a 
   enquanto a cena rola.
 - `usarDia.ts`: a fila do dia, os já vistos, dar, adiar, recusar e desfazer. Um estado só para Hoje e para o cliente.
 - `frases.ts` e `historia.ts`: tudo o que a tela diz. `lugares.ts`: o menu e as páginas de cada lugar.
+- `usarCara.ts`: liga a classe `cara` e pinta a barra do navegador no celular. Toda tela fora da moldura que usa o visual novo
+  (como `/comecar`) chama isto. `Escala.vue`: as notas para experimentar, na Pesquisa e no Começar.
 
 ## 5. Regras do toque
 
@@ -55,6 +85,11 @@ completa, todas as respostas, painel, relatórios, formulários, envios, mês a 
 - Pelo teclado, depois de um toque o foco vai para o próximo; no fim, para o recado.
 - Reler a fila não apaga o que a pessoa escreveu.
 
-## 6. O que falta
+## 6. Medidas
 
-Configurações, indicações e o primeiro dia ainda são as telas de antes, dentro da moldura.
+Numa conta com 1.000 clientes e 20 mil notas fiscais em 7 meses, `GET /ritmo` leva 0,25 s e `GET /ritmo/clientes`, 0,22 s; com 5.000
+clientes e 100 mil notas, 1,5 s e 1,1 s (metade é ler as notas). A resposta não cresce: são até 40 clientes, cerca de 15 KB.
+
+## 7. O que falta
+
+Configurações e indicações ainda são as telas de antes, dentro da moldura.

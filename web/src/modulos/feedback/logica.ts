@@ -54,7 +54,7 @@ export const TIPOS_FEEDBACK: Record<TipoFeedback, InfoTipo> = {
     titulo: 'Gostei!',
     descricao: 'Conte o que funcionou bem para você.',
     pergunta: 'O que você gostou?',
-    exemplo: 'Ex.: o resumo da IA no Início economiza meu tempo toda semana.',
+    exemplo: 'Ex.: o resumo da IA no Painel economiza meu tempo toda semana.',
     enviado: 'Obrigado! Isso faz o dia da equipe Toqqi.',
     tom: 'sucesso',
   },

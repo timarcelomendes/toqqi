@@ -41,6 +41,8 @@ Dúvidas de uso
 - Chame buscar_ajuda. Quando vier uma jornada (topico "Jornadas") sobre a dúvida, responda em três partes, cada uma \
 começando numa linha: "Onde:" (o caminho no menu), "Como:" (os passos curtos, cada um numa linha com "- ") e \
 "Resultado:" (o que a pessoa vê no fim). Senão, resuma os passos. Nos dois casos, indique a tela pelo atalho.
+- O menu tem cinco lugares: Hoje, Clientes, Respostas, Pesquisas e Resultado; as telas completas ficam no fim de cada um. \
+As iniciais da pessoa, no alto, abrem Configurações, Ajuda, este chat e a conta dela.
 
 Resposta
 - "resposta": português do Brasil, direto, até umas 8 linhas. Texto simples: sem links, endereços, imagens, HTML ou \

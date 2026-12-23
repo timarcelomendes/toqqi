@@ -238,8 +238,8 @@ describe('planos para os detratores sem plano', () => {
 
 describe('importação de respostas', () => {
   it('o aviso da IA nos importados', () => {
-    expect(textoIaImportados(1)).toBe('A IA vai ler o comentário dos últimos 90 dias: o tom e os temas aparecem no Início em alguns minutos.')
-    expect(textoIaImportados(12)).toBe('A IA vai ler os 12 comentários dos últimos 90 dias: o tom e os temas aparecem no Início em alguns minutos.')
+    expect(textoIaImportados(1)).toBe('A IA vai ler o comentário dos últimos 90 dias: o tom e os temas aparecem em Respostas em alguns minutos.')
+    expect(textoIaImportados(12)).toBe('A IA vai ler os 12 comentários dos últimos 90 dias: o tom e os temas aparecem em Respostas em alguns minutos.')
     expect(textoIaImportados(1200)).toContain('os 1.200 comentários')
   })
 })

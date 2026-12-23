@@ -67,7 +67,7 @@ const linhas = computed(() => {
     { rotulo: 'Contatos ativos', valores: colunas.value.map((c) => valor(c, (p) => (p.contatos === null ? 'Sem limite' : formatarNumero(p.contatos)), contatosPers)) },
     {
       rotulo: 'Perguntas ao ToqqiAI',
-      dica: 'Também os resumos do Início e os pareceres dos Relatórios.',
+      dica: 'Também os resumos do Painel e os pareceres dos Relatórios.',
       valores: colunas.value.map((c) => valor(c, (p) => (p.ia_cota === undefined ? '—' : `${formatarNumero(p.ia_cota)} por mês`), cotaPers)),
     },
     {

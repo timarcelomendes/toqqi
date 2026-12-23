@@ -119,7 +119,7 @@ def test_conteudo_de_uma_semana(client, conta, dono):
         "Mercado Bom Preço · nota 2: Atrasou outra vez",
         "Mercado Bom Preço · nota 1: Atrasou demais",
         "Mercado Bom Preço · nota 0: Reclama de produto quebrado",
-        "Abrir o painel: http://app.teste/inicio",
+        "Abrir o Toqqi: http://app.teste/inicio",
         "Equipe Toqqi",
         "Você recebe este e-mail porque acompanha o painel da Alfa Distribuidora. Para parar, desligue em Minha "
         "conta. http://app.teste/minha-conta",
