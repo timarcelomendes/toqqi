@@ -43,7 +43,8 @@ def test_lista_com_a_cobranca(client, dono, contas, asaas_falso):
     assert set(alfa) == {"id", "nome", "plano", "situacao", "teste_ate", "usuarios", "criada_em", "pago_ate",
                          "atrasada_desde", "assinatura", "admins", "exclusao_em",
                          # Plano Grátis (docs/api-plano-gratis.md): nota de risco e envios pausados
-                         "gratis_desde", "risco", "risco_liberado_em", "envios_pausados"}
+                         "gratis_desde", "risco", "risco_liberado_em", "envios_pausados",
+                         "demonstracao"}
     client.post(f"{API}/assinatura/cancelar", headers=a["h"])
     assert listar(client, root)["Alfa"]["assinatura"] is None  # só a ativa
 

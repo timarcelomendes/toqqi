@@ -11,7 +11,7 @@
 // buscando. "+N dias" numa conta Grátis dá um teste novo.
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Building2, CalendarPlus, Gift, Plus, Search, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-vue-next'
+import { Building2, CalendarPlus, Gift, MonitorPlay, Plus, RotateCcw, Search, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-vue-next'
 import { mensagemDoErro, plataformaApi, type ContaPlataforma } from '@/api'
 import { avisar } from '@/composables/avisos'
 import { confirmar } from '@/composables/confirmacao'
@@ -194,6 +194,27 @@ async function liberar(c: ContaPlataforma) {
   }
 }
 
+/** 0039: refaz a empresa inventada do zero. */
+async function recomecar(c: ContaPlataforma) {
+  const ok = await confirmar({
+    titulo: 'Recomeçar a demonstração?',
+    mensagem: 'O que foi feito nela hoje se perde, e a empresa inventada volta ao começo. Quem estiver com ela aberta precisa abrir de novo.',
+    confirmar: 'Recomeçar',
+    cancelar: 'Voltar',
+  })
+  if (!ok) return
+  ocupado.value = `recomecar-${c.id}`
+  try {
+    await plataformaApi.recomecarDemonstracao()
+    avisar.sucesso('A demonstração voltou ao começo.')
+    await carregar()
+  } catch (e) {
+    avisar.erro(mensagemDoErro(e))
+  } finally {
+    ocupado.value = null
+  }
+}
+
 async function cortesia(c: ContaPlataforma) {
   const ok = await confirmar({
     titulo: `Dar cortesia para ${c.nome}?`,
@@ -240,6 +261,17 @@ onMounted(carregar)
           <span class="tabular-nums" :class="soSuspeitas ? '' : totalSuspeitas ? 'text-erro' : 'text-texto-fraco'">{{ totalSuspeitas }}</span>
         </button>
         <p class="text-sm text-texto-fraco sm:ml-auto">{{ filtradas.length }} {{ filtradas.length === 1 ? 'conta' : 'contas' }}</p>
+        <!-- Outra aba, com `opener`: ela nasce com a sessão desta e troca só a dela (stores/sessao.ts) -->
+        <a
+          href="/demonstracao"
+          target="_blank"
+          rel="opener"
+          class="inline-flex min-h-11 items-center gap-2 self-start rounded-xl border border-borda-forte bg-superficie px-3.5 text-sm font-semibold text-texto transition-colors hover:bg-superficie-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco sm:self-auto"
+          title="Uma empresa inventada, para testar e mostrar o Toqqi. Abre em outra aba."
+          data-abrir-demonstracao
+        >
+          <MonitorPlay class="size-4" aria-hidden="true" /> Abrir demonstração
+        </a>
         <Botao class="self-start sm:self-auto" @click="modalAberto = true"><Plus class="size-4" aria-hidden="true" /> Nova conta</Botao>
       </div>
 
@@ -251,6 +283,7 @@ onMounted(carregar)
           <div class="flex min-w-40 flex-wrap items-center gap-x-2 gap-y-1 xl:min-w-48">
             <p class="font-semibold text-texto">{{ c.nome }}</p>
             <Etiqueta v-if="propria(c)" tom="marca" data-sua-conta>Sua conta</Etiqueta>
+            <Etiqueta v-if="c.demonstracao" tom="neutro" data-demonstracao>Demonstração</Etiqueta>
           </div>
           <p v-if="adminDe(c)" class="text-texto-suave [overflow-wrap:anywhere]" data-admin>
             <TextoEmail :email="adminDe(c)!.email" /><span v-if="!adminDe(c)!.confirmado" class="text-atencao"> (não confirmado)</span>{{ adminDe(c)!.mais }}
@@ -301,7 +334,18 @@ onMounted(carregar)
           <span class="whitespace-nowrap text-texto-suave">{{ formatarData(c.criada_em) }}</span>
         </template>
         <template #cel-acoes="{ linha: c }">
-          <div class="flex flex-wrap justify-end gap-1.5">
+          <Botao
+            v-if="c.demonstracao"
+            variante="secundario"
+            tamanho="sm"
+            :carregando="ocupado === `recomecar-${c.id}`"
+            :desabilitado="!!ocupado"
+            data-recomecar
+            @click="recomecar(c)"
+          >
+            <RotateCcw class="size-4" aria-hidden="true" /> Recomeçar<span class="sr-only"> a demonstração</span>
+          </Botao>
+          <div v-else class="flex flex-wrap justify-end gap-1.5">
             <Botao
               v-if="c.envios_pausados"
               tamanho="sm"

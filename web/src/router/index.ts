@@ -50,6 +50,13 @@ const rotas: RouteRecordRaw[] = [
   },
   // 0038: ligar o ciclo em 3 escolhas, sem o menu em volta
   { path: '/comecar', name: 'comecar', component: () => import('@/modulos/comecar/ComecarView.vue'), meta: { titulo: 'Começar', logado: true, admin: true } },
+  // 0039: abre a conta de demonstração nesta aba (Plataforma › Contas)
+  {
+    path: '/demonstracao',
+    name: 'demonstracao',
+    component: () => import('@/modulos/plataforma/DemonstracaoView.vue'),
+    meta: { titulo: 'Demonstração', logado: true, superadmin: true },
+  },
   {
     path: '/',
     component: () => import('@/layouts/AppLayout.vue'),

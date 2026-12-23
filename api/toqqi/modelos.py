@@ -88,6 +88,8 @@ class Conta(Base):
     risco_em: Mapped[datetime | None] = mapped_column(TZ)
     risco_liberado_pontos: Mapped[int | None] = mapped_column(SmallInteger)
     risco_liberado_em: Mapped[datetime | None] = mapped_column(TZ)
+    # 0039: a conta de demonstração (uma só; `plataforma.demonstracao`): nada sai dela de verdade
+    demonstracao: Mapped[bool] = mapped_column(Boolean, server_default="false")
 
 
 class Usuario(Base):

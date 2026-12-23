@@ -8,6 +8,7 @@ import { useFocoPreso } from '@/composables/focoPreso'
 import { useMenuLateral } from '@/composables/menuLateral'
 import { seloDoTeste } from '@/modulos/assinatura/logica'
 import { iniciais, PERFIS } from '@/utils/rotulos'
+import AvisoDemonstracao from '@/components/app/AvisoDemonstracao.vue'
 import AvisoCobranca from '@/components/app/AvisoCobranca.vue'
 import AbasSecao from './AbasSecao.vue'
 import NavConfiguracoes from './NavConfiguracoes.vue'
@@ -163,6 +164,7 @@ async function sair() {
 
     <!-- Etapa 5a: teste acabando, fatura atrasada, envios pausados... (conta.cobranca.aviso) -->
     <AvisoCobranca />
+    <AvisoDemonstracao v-if="sessao.conta?.demonstracao" />
 
     <!-- Com o botão do assistente no canto, o fim do conteúdo ganha folga para ele não cobrir a última ação. -->
     <!-- Etapa 5l: telas com `larguraTotal` (o editor de formulário, em 3 colunas) usam a largura toda. -->

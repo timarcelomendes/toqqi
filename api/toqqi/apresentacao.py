@@ -31,4 +31,4 @@ def usuario_json(u: Usuario, preferencias: bool = False) -> dict:
 def conta_json(c: Conta) -> dict:
     """`cobranca` (etapa 5a): {liberada, pago_ate, atrasada_desde, pausa_em, aviso} — regras em assinatura.regras."""
     return {"id": c.id, "nome": c.nome, "plano": c.plano, "situacao": c.situacao, "teste_ate": c.teste_ate,
-            "ia_ativa": ia_ativa(c), "cobranca": cobranca_json(c)}
+            "ia_ativa": ia_ativa(c), "cobranca": cobranca_json(c), "demonstracao": bool(c.demonstracao)}

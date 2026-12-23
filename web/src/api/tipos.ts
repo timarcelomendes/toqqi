@@ -82,6 +82,8 @@ export interface Conta {
   cobranca?: CobrancaConta
   /** Plano Grátis (GET /eu e login): limites e uso do mês da conta Grátis; null (ou ausente) fora dele. */
   gratis?: ResumoGratis | null
+  /** 0039: a conta de demonstração da equipe Toqqi (empresa inventada; nada sai de verdade). */
+  demonstracao?: boolean
 }
 
 /** Plano Grátis (docs/api-plano-gratis.md): os limites dele e o que a conta já usou. */
@@ -272,6 +274,8 @@ export interface ContaPlataforma {
   envios_pausados?: boolean
   /** Plano Grátis: quando a equipe liberou os envios da conta pausada (null se nunca liberou). */
   risco_liberado_em?: string | null
+  /** 0039: a conta de demonstração. */
+  demonstracao?: boolean
 }
 
 /** Plano Grátis: denúncia de uma pesquisa (Plataforma › Feedback › Denúncias). */

@@ -166,6 +166,10 @@ export const plataformaApi = {
   reabrirErro: (id: ErroPlataforma['id']) =>
     api.post<ErroPlataforma>(`/plataforma/erros/${encodeURIComponent(String(id))}/reabrir`),
   contas: () => api.get<ContaPlataforma[]>('/plataforma/contas'),
+  /** 0039: uma sessão na conta de demonstração (a mesma forma do login). */
+  entrarNaDemonstracao: () => api.post<Sessao>('/plataforma/demonstracao/entrar'),
+  /** 0039: joga fora o que foi feito na demonstração e volta ao começo. */
+  recomecarDemonstracao: () => api.post<void>('/plataforma/demonstracao/recomecar'),
   criarConta: (dados: {
     empresa: string
     admin_nome: string

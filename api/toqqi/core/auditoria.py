@@ -130,6 +130,7 @@ ROTULOS = {
     # 0036: o Toqqi decide, o gestor dá o aceite (docs/api-decisoes.md)
     "decisao_aceita": "Decisão do Toqqi aceita",
     "decisao_recusada": "Decisão do Toqqi recusada",
+    "demonstracao_recomecada": "Conta de demonstração refeita",
     "decisao_desfeita": "Aceite da decisão desfeito",
     "config_decisoes": "Configurações das decisões do Toqqi alteradas",
     "regra_casa_criada": "Regra da casa criada",

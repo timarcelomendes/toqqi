@@ -178,6 +178,7 @@ def calcular(s) -> dict[int, dict | None]:
             .where(Usuario.perfil == "admin").order_by(Usuario.conta_id, Usuario.id)):
         admins.setdefault(cid, []).append((email.lower(), bool(confirmado), telefone))
     da_equipe = {cid for cid, lista in admins.items() if any(e in equipe for e, _, _ in lista)}
+    da_equipe |= set(s.scalars(select(Conta.id).where(Conta.demonstracao.is_(True))))  # 0039
     cobranca: dict[int, list[tuple[str | None, str | None]]] = {}
     for cid, doc, tel in s.execute(select(Assinatura.conta_id, Assinatura.documento, Assinatura.telefone)):
         cobranca.setdefault(cid, []).append((doc, tel))

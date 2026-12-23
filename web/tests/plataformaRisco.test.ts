@@ -165,6 +165,16 @@ describe('Plataforma › risco: aba Contas', () => {
     expect(t(equipe.findAll('td')[1]!.text())).toBe('Conta da equipe, sem nota')
   })
 
+  it('demonstração (0039): abre em outra aba, com o selo e só o "Recomeçar" na linha', async () => {
+    const w = await montar([...CONTAS, conta({ id: 9, nome: 'Aurora de mentira', situacao: 'cortesia', risco: null, demonstracao: true })])
+    const abrir = w.get('[data-abrir-demonstracao]')
+    expect([abrir.attributes('href'), abrir.attributes('target'), abrir.attributes('rel')]).toEqual(['/demonstracao', '_blank', 'opener'])
+    const demo = linha(w, 'Aurora de mentira')
+    expect(demo.find('[data-demonstracao]').exists()).toBe(true)
+    expect(demo.findAll('button').map((b) => t(b.text()))).toEqual(['Recomeçar a demonstração'])
+    expect(w.findAll('[data-recomecar]')).toHaveLength(1)
+  })
+
   it('até 1024 px (sem a coluna), o mesmo risco aparece embaixo do nome, com a palavra "risco"', async () => {
     const w = await montar()
     const alto = linha(w, 'asdf').get('[data-risco-embaixo]')

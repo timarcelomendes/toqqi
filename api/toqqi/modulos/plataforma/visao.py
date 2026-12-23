@@ -80,7 +80,7 @@ def visao() -> dict:
     trinta = agora - timedelta(days=30)
     with modo_sistema() as s:
         sem_jit(s)
-        contas = list(s.scalars(select(Conta).order_by(Conta.criada_em.desc(), Conta.id.desc())))
+        contas = list(s.scalars(select(Conta).where(Conta.demonstracao.is_(False)).order_by(Conta.criada_em.desc(), Conta.id.desc())))
         usuarios = _por_conta(s, select(Usuario.conta_id, func.count(), func.max(Usuario.ultimo_acesso))
                               .group_by(Usuario.conta_id))
         admins = dict(s.execute(select(Usuario.conta_id, Usuario.email).where(Usuario.perfil == "admin")

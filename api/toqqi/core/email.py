@@ -24,11 +24,11 @@ from dataclasses import dataclass, field
 from email.utils import parseaddr
 
 import httpx
-from sqlalchemy import insert
+from sqlalchemy import insert, select
 
 from toqqi.core.config import config
 from toqqi.core.db import em_conta
-from toqqi.modelos import EmailEnviado
+from toqqi.modelos import Conta, EmailEnviado
 
 log = logging.getLogger("toqqi.email")
 
@@ -176,6 +176,25 @@ def provedor() -> Provedor:
     return _PROVEDORES[config().EMAIL_PROVIDER]()
 
 
+def _entregar(m: Mensagem, conta_id: int | None) -> None:
+    """Entrega ao provedor, menos em nome da conta de demonstração (0039): ali o envio é de faz de conta, e o registro
+    mostra como ficaria. Sem conseguir saber se é ela, entrega: o banco nunca segura o e-mail de um cliente, e os
+    endereços inventados da demonstração (`.example`) não chegam a ninguém."""
+    if not _demonstracao(conta_id):
+        provedor().enviar(m)
+
+
+def _demonstracao(conta_id: int | None) -> bool:
+    if conta_id is None:
+        return False
+    try:
+        with em_conta(conta_id) as s:
+            return bool(s.scalar(select(Conta.demonstracao).where(Conta.id == conta_id)))
+    except Exception:  # noqa: BLE001
+        log.warning("Não deu para saber se a conta %s é a de demonstração; o e-mail segue", conta_id)
+        return False
+
+
 def traduzir_falha(e: Exception) -> str:
     """Erro do provedor → texto simples para quem usa o sistema."""
     if isinstance(e, httpx.HTTPStatusError):
@@ -211,7 +230,7 @@ def enviar_mensagem(m: Mensagem, *, conta_id: int | None = None, tipo: str | Non
     """Envia uma pesquisa. Levanta FalhaEnvio com o texto simples do erro. Com `conta_id` e `tipo` (convite,
     lembrete, agradecimento ou teste), registra a tentativa em `emails_enviados`."""
     try:
-        provedor().enviar(m)
+        _entregar(m, conta_id)
     except Exception as e:  # noqa: BLE001 - qualquer falha do provedor vira FalhaEnvio
         detalhe = e.response.text[:500] if isinstance(e, httpx.HTTPStatusError) else repr(e)
         log.warning("Falha do provedor de e-mail ao enviar '%s' para %s: %s", m.assunto, m.para, detalhe)
@@ -295,7 +314,7 @@ def enviar(para: str, assunto: str, paragrafos: list[Paragrafo], botao: tuple[st
     m = Mensagem(para=para, assunto=assunto, texto=texto, html=_html(paragrafos, botao, rodape), anexos=list(anexos or []))
     erro = None
     try:
-        provedor().enviar(m)
+        _entregar(m, conta_id)
     except Exception as e:  # noqa: BLE001 - e-mail não pode derrubar o fluxo
         log.exception("Falha ao enviar e-mail '%s' para %s", assunto_no_log or assunto, para)
         erro = traduzir_falha(e)

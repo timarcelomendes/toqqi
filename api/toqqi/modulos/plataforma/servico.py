@@ -91,7 +91,7 @@ def _conta_json(c: Conta, usuarios: int, a: Assinatura | None = None, admins: li
                        "forma": a.forma, "contatos": a.contatos, "cota_ia": a.cota_ia} if a is not None else None,
         "admins": admins or [], "exclusao_em": regras.exclusao_em(c),
         "gratis_desde": c.gratis_desde, "envios_pausados": gratis.pausada_por_risco(c),
-        "risco_liberado_em": c.risco_liberado_em,
+        "risco_liberado_em": c.risco_liberado_em, "demonstracao": bool(c.demonstracao),
     }
 
 

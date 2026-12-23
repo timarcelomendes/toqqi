@@ -1,11 +1,11 @@
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Path, Query, Response
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
 
 from toqqi.core.deps import Contexto, requer_superadmin
 from toqqi.core.errors import AppError
 from toqqi.core.validacao import MAX_ID
-from toqqi.modulos.plataforma import denuncias, erros, servico, visao
+from toqqi.modulos.plataforma import demonstracao, denuncias, erros, servico, visao
 from toqqi.modulos.plataforma.esquemas import DenunciaAlterarIn, EstenderTesteIn, ExcluirContaIn, NovaContaIn
 
 router = APIRouter(prefix="/plataforma", tags=["plataforma"])
@@ -21,6 +21,19 @@ def listar(ctx: Contexto = Depends(requer_superadmin)):
 @router.post("/contas", status_code=201)
 def criar(dados: NovaContaIn, ctx: Contexto = Depends(requer_superadmin)):
     return servico.criar_conta(ctx, dados)
+
+
+@router.post("/demonstracao/entrar")
+def entrar_na_demonstracao(request: Request, ctx: Contexto = Depends(requer_superadmin)):
+    """Uma sessão na conta de demonstração (a mesma forma do login). Faz a conta na primeira entrada do dia."""
+    return demonstracao.entrar(ctx, request.client.host if request.client else None, request.headers.get("user-agent"))
+
+
+@router.post("/demonstracao/recomecar", status_code=204)
+def recomecar_demonstracao(ctx: Contexto = Depends(requer_superadmin)):
+    """Joga fora o que foi feito na demonstração e volta ao começo."""
+    demonstracao.recomecar(ctx)
+    return Response(status_code=204)
 
 
 @router.post("/contas/{conta_id}/estender-teste")

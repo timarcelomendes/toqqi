@@ -19,11 +19,16 @@ function armazenamento(lembrar: boolean): Storage | null {
   }
 }
 
+/**
+ * A demonstração (0039) vale só na aba em que abriu: fica no sessionStorage, vem antes da sessão de verdade ao recarregar
+ * e nunca mexe no localStorage, onde está o login de quem a abriu.
+ */
 function lerGuardada(): { dados: SessaoGuardada; lembrar: boolean } | null {
-  for (const lembrar of [true, false]) {
+  for (const [lembrar, soDemonstracao] of [[false, true], [true, false], [false, false]] as const) {
     try {
       const bruto = armazenamento(lembrar)?.getItem(CHAVE)
       if (!bruto) continue
+      if (soDemonstracao && !(JSON.parse(bruto) as SessaoGuardada)?.conta?.demonstracao) continue
       const dados = JSON.parse(bruto) as SessaoGuardada
       if (dados && typeof dados.token === 'string' && dados.token) return { dados, lembrar }
     } catch {
@@ -41,6 +46,8 @@ export const useSessaoStore = defineStore('sessao', () => {
   const permissoes = ref<Permissao[]>([])
   const lembrar = ref(false)
   const inicializada = ref(false)
+  /** Esta aba está na demonstração (continua sabendo ao sair, para não apagar o login das outras abas). */
+  let abaDemonstracao = false
   /** Mensagem para mostrar na tela de entrar (ex.: "sua sessão terminou"). */
   const avisoEntrar = ref<string | null>(null)
   /** Entrar com o Google de quem ainda não tem conta: a tela de cadastro termina com o nome da empresa (só em memória). */
@@ -57,7 +64,7 @@ export const useSessaoStore = defineStore('sessao', () => {
 
   function persistir() {
     // Limpa os dois lugares e grava só no escolhido.
-    armazenamento(true)?.removeItem(CHAVE)
+    if (!abaDemonstracao) armazenamento(true)?.removeItem(CHAVE)
     armazenamento(false)?.removeItem(CHAVE)
     if (!token.value || !usuario.value || !conta.value) return
     const dados: SessaoGuardada = {
@@ -68,7 +75,7 @@ export const useSessaoStore = defineStore('sessao', () => {
       permissoes: permissoes.value,
     }
     try {
-      armazenamento(lembrar.value)?.setItem(CHAVE, JSON.stringify(dados))
+      armazenamento(lembrar.value && !abaDemonstracao)?.setItem(CHAVE, JSON.stringify(dados))
     } catch {
       /* armazenamento cheio/indisponível: a sessão vale só nesta aba */
     }
@@ -80,6 +87,7 @@ export const useSessaoStore = defineStore('sessao', () => {
   function aplicarDados(d: DadosSessao) {
     usuario.value = d.usuario
     conta.value = d.conta
+    abaDemonstracao = !!d.conta?.demonstracao
     permissoes.value = Array.isArray(d.permissoes) ? d.permissoes : []
     atualizadaEm = Date.now()
   }
