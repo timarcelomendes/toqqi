@@ -21,6 +21,7 @@ function executar(a: Aviso) {
     class="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 p-4 sm:bottom-auto sm:left-auto sm:right-0 sm:top-0 sm:items-end"
     aria-live="polite"
     aria-relevant="additions"
+    data-avisos
   >
     <TransitionGroup
       enter-from-class="opacity-0 translate-y-2"

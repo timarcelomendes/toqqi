@@ -28,6 +28,10 @@ TIPOS: dict[str, dict] = {
     },
 }
 CAMADAS = {"cliente": "Cliente", "semana": "Semana", "gestao": "Gestão"}
+# 0040: o toque que o gestor dá por conta própria (docs/api-ritmo.md §4). Fica fora de `TIPOS`: não é decisão do Toqqi,
+# então não se configura, não expira e não entra no resultado nem no Boletim.
+TOQUE = "toque"
+ROTULOS_TIPO = {**{t: x["rotulo"] for t, x in TIPOS.items()}, TOQUE: "Toque por conta própria"}
 
 NIVEIS = ("desligado", "caso_a_caso", "permanente")
 NIVEL_PADRAO = "caso_a_caso"
@@ -58,6 +62,8 @@ JANELA_CANDIDATAS = timedelta(days=3)  # só ações criadas nos últimos 3 dias
 INTERVALO_CONTATO = timedelta(days=14)  # no máximo 1 mensagem do Toqqi por contato a cada 14 dias
 JANELA_RESULTADO = timedelta(days=60)  # o resultado fecha em 60 dias (voltou a comprar ou não)
 JANELA_NOTA_DEPOIS = timedelta(days=90)
+MAX_FOLGA = 30  # segundos para desfazer um toque que sai "agora" (docs/api-ritmo.md §3)
+DESFAZER_RECUSA = timedelta(minutes=10)
 MIN_PARA_PERMANENTE = 20  # aceitas sem ajuste antes de o Toqqi oferecer o aceite permanente
 MAX_REGRAS = 30
 MAX_POR_DIA_PADRAO = 20

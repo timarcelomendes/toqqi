@@ -182,3 +182,9 @@ pendente enquanto não saiu; depois, 409 `ja_saiu`.
   últimos 12 meses (uma vez por empresa), mês a mês, quem voltou, e com × sem conversa na mesma régua (decisões de mais
   de 60 dias; só com 5 ou mais de cada lado). `plano_mensal` só com `assinatura.gerenciar`.
 - `GET /decisoes/achados` (`decisoes.aceitar`): o dinheiro em jogo que as notas já mostram, antes de qualquer resposta.
+
+## 12. O toque com volta e o toque por conta própria (0040)
+
+Em docs/api-ritmo.md: `folga` ao aceitar (segundos para desfazer o que sai agora), desfazer uma recusa de menos de 10 minutos,
+`GET /decisoes/resumo?quantas=`, o campo `celular` e o tipo `toque`, que o gestor dá por conta própria e não conta como decisão do
+Toqqi (Boletim, Resultado, prestação de contas).

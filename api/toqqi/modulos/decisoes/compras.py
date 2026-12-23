@@ -92,12 +92,19 @@ def _avaliar(dias: list[tuple[date, Decimal]], hoje: date) -> tuple[bool, dict |
     return True, None
 
 
-def quedas(s: Session, hoje: date) -> Leitura:
-    """Os clientes da conta que pararam ou caíram, de maior valor em jogo primeiro."""
-    ultima = s.scalar(select(func.max(DIA)).where(NotaFiscal.valor > 0))
+def ultima_nota(s: Session) -> date | None:
+    """O dia da última nota com valor da conta."""
+    return s.scalar(select(func.max(DIA)).where(NotaFiscal.valor > 0))
+
+
+def quedas(s: Session, hoje: date, por: dict[int, list[tuple[date, Decimal]]] | None = None) -> Leitura:
+    """Os clientes da conta que pararam ou caíram, de maior valor em jogo primeiro. `por`: as compras por dia dos
+    últimos 210 dias, quando quem chama já leu."""
+    ultima = ultima_nota(s)
     if ultima is None:
         return Leitura([], 0, "sem_notas")
-    por = _por_dia(s, hoje - timedelta(days=DIAS_ATUAL + DIAS_NORMAL))
+    if por is None:
+        por = _por_dia(s, hoje - timedelta(days=DIAS_ATUAL + DIAS_NORMAL))
     ativas = {e.id: e.nome for e in s.execute(select(Empresa.id, Empresa.nome).where(
         Empresa.id.in_(por), Empresa.ativa.is_(True), Empresa.perdida_em.is_(None)))} if por else {}
     lista, clientes = [], 0
@@ -114,6 +121,16 @@ def quedas(s: Session, hoje: date) -> Leitura:
         return Leitura([], clientes, "queda_geral")
     lista.sort(key=lambda q: (-q.valor, q.empresa_id))
     return Leitura(lista, clientes)
+
+
+def queda_de(s: Session, empresa: Empresa, hoje: date) -> Queda | None:
+    """A queda de uma empresa só, sem os limites da lista (um toque pedido pelo gestor não espera a leitura do dia)."""
+    dias = _por_dia(s, hoje - timedelta(days=DIAS_ATUAL + DIAS_NORMAL), [empresa.id]).get(empresa.id)
+    q = _avaliar(dias, hoje)[1] if dias else None
+    ultima = ultima_nota(s)
+    if q is None or q["valor"] <= 0 or ultima is None or (hoje - ultima).days > DIAS_NOTAS_EM_DIA:
+        return None
+    return Queda(empresa_id=empresa.id, nome=empresa.nome, **q)
 
 
 # ---- o gráfico do porquê --------------------------------------------------------------------------------------------

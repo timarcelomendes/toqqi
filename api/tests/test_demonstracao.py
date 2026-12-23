@@ -60,6 +60,18 @@ def test_a_historia_fecha_em_qualquer_dia(client, root, dono, monkeypatch, dia):
     # o panorama conta as mesmas voltas (mais as indicações), nunca mais do que o Resultado
     p = ver(client, d["h"], "/crescimento/panorama?periodo=90d")
     assert 0 < p["receita"]["recuperada"] <= t["valor"], p["receita"]
+    # as linhas da tela Hoje: quem parou, os dois que compram menos, e os outros no ritmo (ou acabando de voltar)
+    r = ver(client, d["h"], "/ritmo")
+    assert (r["total"], r["motivo"], len(r["clientes"])) == (20, None, 20)
+    fora = {c["nome"]: c["situacao"] for c in r["clientes"] if c["situacao"] not in ("no_ritmo", "voltou")}
+    assert fora == {"Pequi Marista": "parou", "Empório Goiás": "caiu", "Embalagens Meia Ponte": "caiu"}
+    assert r["situacoes"].get("voltou", 0) <= 1 and all(c["passo"] and len(c["compras"]) > 5 for c in r["clientes"])
+    i = next(c["id"] for c in r["clientes"] if c["nome"] == "Embalagens Meia Ponte")
+    h = ver(client, d["h"], f"/ritmo/clientes/{i}")
+    assert [(x["tipo"], x.get("grupo")) for x in h["historia"]] == [
+        ("resposta", "detrator"), ("toque", None), ("resposta", "neutro"), ("resposta", "promotor")]
+    assert h["historia"][1]["resolucao"] == "Carla combinou entrega fixa às terças."
+    assert h["decisao"]["tipo"] == "retorno_detrator" and h["pesquisa_em"]
     agora = relogio.agora().isoformat()
     for tabela, coluna in (("respostas", "criada_em"), ("notas_fiscais", "emitida_em"), ("envios", "enviado_em"),
                            ("acoes", "concluida_em"), ("decisoes", "executada_em")):

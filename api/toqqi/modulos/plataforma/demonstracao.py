@@ -93,6 +93,11 @@ PERDIDOS = (
 PAROU, CAIU, EM_RISCO, RESOLVIDO = "Pequi Marista", "Empório Goiás", "Embalagens Meia Ponte", "Restaurante Ipê"
 # A nota de cada mês, do mais antigo (cinco meses atrás) ao atual: (promotores, neutros, detratores) → NPS
 MESES = ((8, 5, 4), (9, 4, 5), (8, 3, 4), (9, 3, 4), (10, 3, 4), (9, 4, 3))  # 24, 22, 27, 31, 35, 38
+# Quem hoje reclama da entrega já elogiou e já tinha avisado: (mês, resposta do mês) → (contato, o que disse). As notas
+# são as que o sorteio deu: um promotor no primeiro mês e um neutro dois meses atrás.
+LEMBRANCAS = {(0, 0): (0, "A vendedora conhece o meu negócio e acerta no pedido."),
+              (3, 9): (1, "Bom fornecedor, mas a entrega podia ser mais rápida.")}
+COMBINADO = "Carla combinou entrega fixa às terças."
 # Quem voltou a comprar depois de uma conversa: (empresa, meses atrás). Cada uma vale a compra mensal dela.
 VOLTARAM = (("Padaria Sol", 5), ("Buffet Águas Claras", 4), ("Mercado Bom Preço", 3), ("Padaria Trigo Bom", 2),
             ("Cantina da Praça", 1), ("Farmácia Vida", 0))
@@ -248,7 +253,12 @@ class _Aurora:
                 dia = mes + timedelta(days=(j * 7 + 2) % ((fim - mes).days + 1))
                 grupo = reclamam if nota < 7 else falam if dia >= recentes else [*falam, *calados]
                 nome, contato = grupo[(i * 5 + j) % len(grupo)]
-                self.resposta(nome, contato, nota, self.quando(dia))
+                quem, frase = LEMBRANCAS.get((i, j), (None, None))
+                if quem is not None:
+                    nome, contato = EM_RISCO, self.contatos[EM_RISCO][quem]
+                r = self.resposta(nome, contato, nota, self.quando(dia), frase)
+                if quem == 1:
+                    self.toque_antigo(r, dia + timedelta(days=6))
         for k, (nome, contato) in enumerate([*calados, *(x for x in todos if x[0] in (PAROU, CAIU))]):
             self.convite(contato, self.ha(8 + (k * 5) % 75), None)
         marcos = self.contatos[EM_RISCO][0]
@@ -308,6 +318,13 @@ class _Aurora:
         self.s.flush()
         return a
 
+    def toque_antigo(self, r: Resposta, dia: date) -> None:
+        """Um toque que o gestor deu por conta própria, dois meses atrás: a entrega melhorou por um tempo."""
+        a = self._plano(r)
+        a.situacao, a.iniciada_em, a.concluida_em = "concluida", self.quando(dia), self.quando(dia)
+        a.resolucao = COMBINADO
+        self.decisao(EM_RISCO, dia, "executada", tipo="toque", acao_id=a.id)
+
     # ---- o que já deu certo ----
 
     def _volta(self, meses_atras: int) -> tuple[date, date]:
@@ -329,18 +346,21 @@ class _Aurora:
         self.decisao("Pães da Vila", self.hoje - timedelta(days=9), "executada")  # ainda em medição
         self.s.flush()
 
-    def decisao(self, nome: str, dia: date, situacao: str, resultado: dict | None = None) -> None:
+    def decisao(self, nome: str, dia: date, situacao: str, resultado: dict | None = None,
+                tipo: str = "retorno_detrator", acao_id: int | None = None) -> None:
         e, c = self.empresas[nome], self.contatos[nome][0]
         vendedor = next(r for r in self.equipe if r.id == e.responsavel_id)
         em = self.quando(dia)
         aceita = situacao == "executada"
-        dados = {"empresa": nome, "contato": c.nome, "responsavel": vendedor.nome, "nota": 4, "tipo_nota": "nps"}
-        texto, _ = geracao.modelo_mensagem("whatsapp", True)
+        dados = {"empresa": nome, "contato": c.nome, "responsavel": vendedor.nome,
+                 **({} if tipo == "toque" else {"nota": 4, "tipo_nota": "nps"})}
+        texto, _ = geracao.modelo_mensagem("whatsapp", True, tipo)
         texto = geracao.montar_texto(texto, geracao.valores(NOME, c, vendedor, e))
         self.s.add(Decisao(
-            camada="cliente", tipo="retorno_detrator", empresa_id=e.id, contato_id=c.id, responsavel_id=vendedor.id,
-            titulo=geracao._titulo("whatsapp", vendedor, c, e),
-            porque=f'O cliente deu nota 4 (NPS): "{RUINS[0]}"',
+            camada="cliente", tipo=tipo, acao_id=acao_id, empresa_id=e.id, contato_id=c.id, responsavel_id=vendedor.id,
+            titulo=geracao._titulo("whatsapp", vendedor, c, e, tipo),
+            porque=f"Toque pedido por {self.usuario.nome}." if tipo == "toque" else
+            f'O cliente deu nota 4 (NPS): "{RUINS[0]}"',
             dados=dados, valor_em_jogo=e.valor_mensal, canal="whatsapp", texto=texto, texto_original=texto,
             expira_em=em if situacao == "expirada" else em + timedelta(days=3), situacao=situacao,
             aceite="caso_a_caso" if aceita else None, decidida_por=None if situacao == "expirada" else self.usuario.id,

@@ -132,6 +132,7 @@ ROTULOS = {
     "decisao_recusada": "Decisão do Toqqi recusada",
     "demonstracao_recomecada": "Conta de demonstração refeita",
     "decisao_desfeita": "Aceite da decisão desfeito",
+    "toque_pedido": "Toque dado por conta própria",
     "config_decisoes": "Configurações das decisões do Toqqi alteradas",
     "regra_casa_criada": "Regra da casa criada",
     "regra_casa_removida": "Regra da casa removida",

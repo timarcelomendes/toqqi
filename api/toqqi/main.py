@@ -55,6 +55,7 @@ from toqqi.modulos.publico.rotas import router as publico
 from toqqi.modulos.relatorios.rotas import router as relatorios
 from toqqi.modulos.conectores.rotas import router as conectores
 from toqqi.modulos.conectores.rotas import router_publico as conectores_publico
+from toqqi.modulos.ritmo.rotas import router as ritmo
 from toqqi.modulos.saude.rotas import router as saude_conta  # etapa 5i: saúde da conta (não é o /saude)
 from toqqi.modulos.respostas.rotas import router as respostas
 from toqqi.modulos.whatsapp.rotas import router as whatsapp
@@ -146,7 +147,7 @@ def create_app() -> FastAPI:
               contatos_csv, contatos, importacao,
               formularios, imagens, conectores_publico, publico, envios, interno, conectores, integracoes, whatsapp,
               integracao, whatsapp_publico, decisoes_publico,
-              respostas, acoes, decisoes, crescimento, saude_conta, painel, relatorios, assinatura, asaas_webhook,
+              respostas, acoes, decisoes, ritmo, crescimento, saude_conta, painel, relatorios, assinatura, asaas_webhook,
               ajuda, assistente, dados, planos_publicos):
         app.include_router(r, prefix=PREFIXO)
 

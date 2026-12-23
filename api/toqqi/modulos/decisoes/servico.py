@@ -35,13 +35,18 @@ from toqqi.modulos.decisoes.regras import (
     AVISO_DAS,
     CAMADAS,
     CANAIS,
+    DESFAZER_RECUSA,
+    MAX_FOLGA,
     MAX_REGRAS,
     MAX_TEXTO,
     MIN_PARA_PERMANENTE,
     MOTIVOS,
     NIVEIS,
     ROTULOS_NIVEL,
+    ROTULOS_TIPO,
     TIPOS,
+    TOQUE,
+    celular,
     delegado,
     nivel,
     texto_pede_caso_a_caso,
@@ -51,7 +56,7 @@ from toqqi.modulos.envios.configuracao import provedor_ok
 log = logging.getLogger("toqqi.decisoes")
 
 PERMISSAO = "decisoes.aceitar"
-MAX_PROXIMAS = 3
+MAX_PROXIMAS, MAX_PROXIMAS_PEDIDAS = 3, 20
 MAX_RESPONSAVEIS = 50
 MAX_LISTA_EMAIL = 5
 MIN_TEXTO = 10
@@ -109,6 +114,8 @@ def _manchete(d: Decisao, empresa: str | None, contato: str | None, hoje: date) 
         return f"{quem} não compra há {dias} dias." if dias else f"{quem} parou de comprar."
     if d.tipo == geracao.CONCLUIDO:
         return f"O problema de {quem} foi resolvido. Falta contar."
+    if d.tipo == TOQUE:
+        return f"{d.titulo}."
     c = dados.get("compras") or {}
     frase = f"{quem} deu nota {dados['nota']}" if dados.get("nota") is not None else f"{quem} está insatisfeito"
     if c.get("anterior") and c["atual"] < c["anterior"] * 0.8:
@@ -146,6 +153,12 @@ def _ref(id_, nome):
     return {"id": id_, "nome": nome} if id_ is not None else None
 
 
+def _na_folga(d: Decisao) -> bool:
+    """O toque de agora, esperando os segundos em que ainda dá para desfazer."""
+    return (d.situacao == "aceita" and d.executar_em is not None and d.decidida_em is not None
+            and d.executar_em - d.decidida_em <= timedelta(seconds=MAX_FOLGA))
+
+
 def item_json(s: Session, x, ctx: Contexto, cfg, agora: datetime) -> dict:
     d: Decisao = x.Decisao
     pendente = d.situacao == "pendente" and d.expira_em > agora
@@ -153,11 +166,13 @@ def item_json(s: Session, x, ctx: Contexto, cfg, agora: datetime) -> dict:
     canais = geracao.canais_possiveis(s, contato, d.tipo) if pendente else []
     return {
         "id": d.id, "camada": d.camada, "camada_rotulo": CAMADAS[d.camada], "tipo": d.tipo,
-        "tipo_rotulo": TIPOS[d.tipo]["rotulo"], "titulo": d.titulo,
+        "tipo_rotulo": ROTULOS_TIPO[d.tipo], "titulo": d.titulo,
         "manchete": _manchete(d, x.empresa_nome, x.contato_nome, agora.astimezone(relogio.FUSO).date()),
         "porque": d.porque, "dados": d.dados,
         "valor_em_jogo": d.valor_em_jogo, "canal": d.canal, "canal_rotulo": CANAIS[d.canal],
         "canais": [{"valor": c, "rotulo": CANAIS[c]} for c in canais],
+        # 0040: o número da conversa (wa.me), para quem dá o toque do próprio WhatsApp
+        "celular": celular(x.contato_telefone) if "whatsapp" in canais else None,
         "mensagens": (_mensagens(s, d, contato, canais, x.responsavel_nome, x.empresa_nome) if contato else {}),
         "texto": d.texto, "assunto": d.assunto, "texto_origem": d.texto_origem,
         "escrevendo": d.ia_situacao == "pendente" and pendente,
@@ -170,12 +185,12 @@ def item_json(s: Session, x, ctx: Contexto, cfg, agora: datetime) -> dict:
         "acao_id": d.acao_id, "resposta_id": d.resposta_id,
         "empresa": _ref(d.empresa_id, x.empresa_nome),
         "contato": ({"id": d.contato_id, "nome": x.contato_nome,
-                     "telefone": x.contato_telefone if d.canal in ("whatsapp", "ligacao") else None}
+                     "telefone": x.contato_telefone if {"whatsapp", "ligacao"} & {d.canal, *canais} else None}
                     if d.contato_id else None),
         "responsavel": ({"id": d.responsavel_id, "nome": x.responsavel_nome, "tem_email": bool(x.responsavel_email),
                          "tem_teams": bool(x.responsavel_teams)} if d.responsavel_id else None),
         "link_whatsapp": (execucao.link_whatsapp(x.contato_telefone, d.texto)
-                          if d.canal == "whatsapp" and d.situacao == "executada" else None),
+                          if d.canal == "whatsapp" and (d.situacao == "executada" or _na_folga(d)) else None),
         "pede_caso_a_caso": texto_pede_caso_a_caso(d.texto, d.assunto) if pendente else False,
         "pode_desfazer": (d.situacao == "aceita" and d.executar_em is not None and d.executar_em > agora
                           and _pode_aceitar(ctx, d, cfg, x.responsavel_email)),
@@ -228,15 +243,15 @@ def listar(ctx: Contexto, aba: str, pg: Pagina) -> dict:
                 "resumo": _resumo(s, ctx, cfg, agora)}
 
 
-def resumo(ctx: Contexto) -> dict:
-    """O cartão "Para você decidir" do Início e o número do menu: quantas, o valor em jogo e as 3 de maior valor."""
+def resumo(ctx: Contexto, quantas: int = MAX_PROXIMAS) -> dict:
+    """O cartão "Para você decidir" do Início e o número do menu: quantas, o valor em jogo e as de maior valor."""
     agora = relogio.agora()
     with em_conta(ctx.conta_id) as s:
         cfg = configuracao.obter(s, criar=False)
         base = _resumo(s, ctx, cfg, agora)
         linhas = s.execute(_consulta().where(*_vistas(ctx, cfg), *_pendentes(agora))
                            .order_by(Decisao.valor_em_jogo.desc().nulls_last(), Decisao.expira_em, Decisao.id)
-                           .limit(MAX_PROXIMAS)).all() if base["pendentes"] else []
+                           .limit(quantas)).all() if base["pendentes"] else []
         # quem pode falar com o cliente, para trocar na própria frase da decisão
         pessoas = s.execute(select(Responsavel.id, Responsavel.nome, Responsavel.email)
                             .order_by(Responsavel.nome, Responsavel.id).limit(MAX_RESPONSAVEIS)).all() \
@@ -281,7 +296,8 @@ def _regra(s: Session, ctx: Contexto, texto: str | None, origem: str, d: Decisao
     if (s.scalar(select(func.count()).select_from(RegraCasa)) or 0) >= MAX_REGRAS:
         raise AppError(422, "dados_invalidos", "Confira os campos destacados.",
                        {"regra": f"A conta já tem {MAX_REGRAS} regras da casa. Apague uma antes de guardar outra."})
-    s.add(RegraCasa(texto=texto, origem=origem, tipo=d.tipo if d else None, decisao_id=d.id if d else None,
+    s.add(RegraCasa(texto=texto, origem=origem, tipo=d.tipo if d and d.tipo in TIPOS else None,
+                    decisao_id=d.id if d else None,
                     criada_por=ctx.usuario_id, criada_em=relogio.agora()))
     s.flush()
     registrar(s, "regra_casa_criada", "info", {"origem": origem, "decisao": d.id if d else None},
@@ -297,66 +313,78 @@ def aceitar(ctx: Contexto, decisao_id: int, dados, origem: str = "tela") -> tupl
     e-mail "Para você decidir"). Devolve a decisão e o que sai depois do commit."""
     with em_conta(ctx.conta_id) as s:
         cfg = configuracao.obter(s, criar=False)
-        d = _decisao_para_decidir(s, ctx, decisao_id, cfg)
-        agora = relogio.agora()
-        contato = s.get(Contato, d.contato_id) if d.contato_id else None
-        canal = dados.canal or d.canal
-        if canal != d.canal and canal not in geracao.canais_possiveis(s, contato, d.tipo):
-            raise _invalido("canal", "Este canal não serve para este contato.")
-        texto = (dados.texto or "").strip()
-        conta = s.get(Conta, ctx.conta_id)
-        responsavel = s.get(Responsavel, d.responsavel_id) if d.responsavel_id else None
-        empresa = s.get(Empresa, d.empresa_id) if d.empresa_id else None
-        antes = responsavel
-        if dados.responsavel_id is not None and dados.responsavel_id != d.responsavel_id:
-            responsavel = s.get(Responsavel, dados.responsavel_id) if _decide_tudo(ctx) else None
-            if responsavel is None:
-                raise _invalido("responsavel_id", "Escolha outra pessoa para falar com o cliente.")
-        trocou = responsavel is not antes
-        if not texto:
-            if canal == d.canal and not trocou:
-                texto = d.texto or ""
-            elif canal == d.canal and antes is not None:  # a mesma mensagem, com o nome de quem vai falar
-                texto = re.sub(rf"\b{re.escape(geracao.primeiro_nome(antes.nome))}\b",
-                               lambda _: geracao.primeiro_nome(responsavel.nome), d.texto or "")
-            else:  # trocou de canal sem escrever: o modelo do canal novo
-                modelo, _ = geracao.modelo_mensagem(canal, responsavel is not None, d.tipo, d.dados or {})
-                texto = geracao.montar_texto(modelo, geracao.valores(conta.nome, contato, responsavel, empresa))
-        if canal in ("whatsapp", "email") and len(texto) < MIN_TEXTO:
-            raise _invalido("texto", "Escreva a mensagem (pelo menos uma frase).")
-        if len(texto) > MAX_TEXTO:
-            raise _invalido("texto", f"Use no máximo {MAX_TEXTO} caracteres.")
-        assunto = d.assunto
-        if canal == "email":
-            assunto = ((dados.assunto or "").strip() or d.assunto
-                       or geracao.ASSUNTO_PADRAO.get(d.tipo, geracao.ASSUNTO_PADRAO[geracao.TIPO]))
-        ajustada = texto != (d.texto or "") or canal != d.canal or trocou or (
-            canal == "email" and assunto != d.assunto)
-        if trocou:
-            d.responsavel_id = responsavel.id
-        if canal != d.canal or trocou:
-            d.titulo = geracao._titulo(canal, responsavel, contato, empresa, d.tipo) if contato else d.titulo
-        d.canal, d.texto, d.assunto = canal, texto, assunto
-        d.ajustada, d.aceite = ajustada, "caso_a_caso"
-        d.decidida_por, d.decidida_por_nome, d.decidida_em = ctx.usuario_id, ctx.usuario.get("nome"), agora
-        d.ia_situacao = None if d.ia_situacao == "pendente" else d.ia_situacao
-        d.atualizada_em = agora
-        _regra(s, ctx, dados.regra, "ajuste", d)
-        d.executar_em = execucao.adiar(dados.quando, agora)
-        if d.executar_em is not None:  # para depois: a tarefa executa na hora marcada (e até lá dá para desfazer)
-            d.situacao, execucao_ = "aceita", execucao.NADA
+        return aceitar_na_sessao(s, ctx, _decisao_para_decidir(s, ctx, decisao_id, cfg), dados, cfg, origem)
+
+
+def aceitar_na_sessao(s: Session, ctx: Contexto, d: Decisao, dados, cfg,
+                      origem: str) -> tuple[dict, execucao.Execucao]:
+    agora = relogio.agora()
+    contato = s.get(Contato, d.contato_id) if d.contato_id else None
+    canal = dados.canal or d.canal
+    if canal != d.canal and canal not in geracao.canais_possiveis(s, contato, d.tipo):
+        raise _invalido("canal", "Este canal não serve para este contato.")
+    texto = (dados.texto or "").strip()
+    conta = s.get(Conta, ctx.conta_id)
+    responsavel = s.get(Responsavel, d.responsavel_id) if d.responsavel_id else None
+    empresa = s.get(Empresa, d.empresa_id) if d.empresa_id else None
+    antes = responsavel
+    if dados.responsavel_id is not None and dados.responsavel_id != d.responsavel_id:
+        responsavel = s.get(Responsavel, dados.responsavel_id) if _decide_tudo(ctx) else None
+        if responsavel is None:
+            raise _invalido("responsavel_id", "Escolha outra pessoa para falar com o cliente.")
+    trocou = responsavel is not antes
+    if not texto:
+        if canal == d.canal and not trocou:
+            texto = d.texto or ""
+        elif canal == d.canal and antes is not None:  # a mesma mensagem, com o nome de quem vai falar
+            texto = re.sub(rf"\b{re.escape(geracao.primeiro_nome(antes.nome))}\b",
+                           lambda _: geracao.primeiro_nome(responsavel.nome), d.texto or "")
+        else:  # trocou de canal sem escrever: o modelo do canal novo
+            modelo, _ = geracao.modelo_mensagem(canal, responsavel is not None, d.tipo, d.dados or {})
+            texto = geracao.montar_texto(modelo, geracao.valores(conta.nome, contato, responsavel, empresa))
+    if canal in ("whatsapp", "email") and len(texto) < MIN_TEXTO:
+        raise _invalido("texto", "Escreva a mensagem (pelo menos uma frase).")
+    if len(texto) > MAX_TEXTO:
+        raise _invalido("texto", f"Use no máximo {MAX_TEXTO} caracteres.")
+    assunto = d.assunto
+    if canal == "email":
+        assunto = ((dados.assunto or "").strip() or d.assunto
+                   or geracao.ASSUNTO_PADRAO.get(d.tipo, geracao.ASSUNTO_PADRAO[geracao.TIPO]))
+    ajustada = texto != (d.texto or "") or canal != d.canal or trocou or (
+        canal == "email" and assunto != d.assunto)
+    if trocou:
+        d.responsavel_id = responsavel.id
+    if canal != d.canal or trocou:
+        d.titulo = geracao._titulo(canal, responsavel, contato, empresa, d.tipo) if contato else d.titulo
+    d.canal, d.texto, d.assunto = canal, texto, assunto
+    d.ajustada, d.aceite = ajustada, "caso_a_caso"
+    d.decidida_por, d.decidida_por_nome, d.decidida_em = ctx.usuario_id, ctx.usuario.get("nome"), agora
+    d.ia_situacao = None if d.ia_situacao == "pendente" else d.ia_situacao
+    d.atualizada_em = agora
+    _regra(s, ctx, dados.regra, "ajuste", d)
+    d.executar_em = execucao.adiar(dados.quando, agora)
+    if d.executar_em is None and dados.folga:  # sai agora, com uns segundos para desfazer
+        if motivo := execucao.impedimento(s, d, contato, agora):  # o que impede aparece na hora, não depois da folga
+            execucao._falhar(d, motivo)
         else:
-            execucao_ = execucao.executar(s, d, agora, ctx.email)
-        registrar(s, "decisao_aceita", "sucesso",
-                  {"decisao": d.id, "tipo": d.tipo, "canal": d.canal, "ajustada": ajustada, "aceite": "caso_a_caso",
-                   "situacao": d.situacao, "origem": origem}, usuario_id=ctx.usuario_id)
-        s.flush()
-        return _uma(s, ctx, d.id, cfg), execucao_
+            d.executar_em = agora + timedelta(seconds=dados.folga)
+    if d.situacao == "falhou":
+        execucao_ = execucao.NADA
+    elif d.executar_em is not None:  # para depois: a tarefa executa na hora marcada (e até lá dá para desfazer)
+        d.situacao, execucao_ = "aceita", execucao.NADA
+    else:
+        execucao_ = execucao.executar(s, d, agora, ctx.email)
+    registrar(s, "decisao_aceita", "sucesso",
+              {"decisao": d.id, "tipo": d.tipo, "canal": d.canal, "ajustada": ajustada, "aceite": "caso_a_caso",
+               "situacao": d.situacao, "origem": origem}, usuario_id=ctx.usuario_id)
+    s.flush()
+    return _uma(s, ctx, d.id, cfg), execucao_
 
 
 def desfazer(ctx: Contexto, decisao_id: int) -> dict:
-    """Volta atrás numa decisão aceita que ainda não saiu (marcada para depois): ela espera o aceite de novo, por pelo
-    menos mais um dia. O texto ajustado fica."""
+    """Volta atrás numa decisão aceita que ainda não saiu (marcada para depois, ou nos segundos de folga) ou recusada há
+    menos de 10 minutos: ela espera o aceite de novo, por pelo menos mais um dia. O texto ajustado fica. O toque por
+    conta própria não era uma decisão do Toqqi: ele some (`situacao: desfeita`)."""
     with em_conta(ctx.conta_id) as s:
         cfg = configuracao.obter(s, criar=False)
         d = s.get(Decisao, decisao_id, with_for_update=True)
@@ -365,13 +393,18 @@ def desfazer(ctx: Contexto, decisao_id: int) -> dict:
         if d is None or not _pode_aceitar(ctx, d, cfg, email_resp):
             raise nao_encontrado("Decisão não encontrada.")
         agora = relogio.agora()
-        if d.situacao != "aceita" or d.executar_em is None or d.executar_em <= agora:
+        nao_saiu = d.situacao == "aceita" and d.executar_em is not None and d.executar_em > agora
+        if not nao_saiu and not (d.situacao == "recusada" and agora - d.decidida_em <= DESFAZER_RECUSA):
             raise AppError(409, "ja_saiu", "Esta decisão já saiu: não dá mais para desfazer.")
+        registrar(s, "decisao_desfeita", "info", {"decisao": d.id, "tipo": d.tipo}, usuario_id=ctx.usuario_id)
+        if d.tipo == TOQUE:
+            antes = _uma(s, ctx, d.id, cfg)
+            s.delete(d)
+            return {**antes, "situacao": "desfeita", "pode_desfazer": False, "link_whatsapp": None}
         d.situacao, d.executar_em, d.aceite, d.ajustada = "pendente", None, None, False
-        d.decidida_por = d.decidida_por_nome = d.decidida_em = None
+        d.decidida_por = d.decidida_por_nome = d.decidida_em = d.motivo_recusa = d.motivo_detalhe = None
         d.expira_em = max(d.expira_em, agora + timedelta(days=1))
         d.atualizada_em = agora
-        registrar(s, "decisao_desfeita", "info", {"decisao": d.id, "tipo": d.tipo}, usuario_id=ctx.usuario_id)
         s.flush()
         return _uma(s, ctx, d.id, cfg)
 
@@ -532,7 +565,7 @@ def boletim(ctx: Contexto, de: date | None, ate: date | None) -> dict:
         linhas = s.execute(select(Decisao.tipo, Decisao.situacao, Decisao.aceite, Decisao.ajustada,
                                   Decisao.motivo_recusa, Decisao.criada_em, Decisao.decidida_em,
                                   Decisao.valor_em_jogo, Decisao.resultado, Decisao.empresa_id)
-                           .where(*entre_datas(Decisao.criada_em, de, ate))).all()
+                           .where(Decisao.tipo != TOQUE, *entre_datas(Decisao.criada_em, de, ate))).all()
     por_tipo = []
     for tipo, info in TIPOS.items():
         do_tipo = [x for x in linhas if x.tipo == tipo]
@@ -575,16 +608,16 @@ def prestacao(s: Session, de: date, ate: date) -> dict | None:
     decisões criadas no período e como foram decididas, o resultado das executadas nos 90 dias até o fim do período e
     as últimas executadas. None quando não há nada a contar."""
     linhas = s.execute(select(Decisao.situacao, Decisao.aceite, Decisao.ajustada)
-                       .where(*entre_datas(Decisao.criada_em, de, ate))).all()
+                       .where(Decisao.tipo != TOQUE, *entre_datas(Decisao.criada_em, de, ate))).all()
     fim = inicio_do_dia(ate + timedelta(days=1))
     executadas = s.execute(select(Decisao.empresa_id, Decisao.valor_em_jogo, Decisao.resultado, Decisao.dados)
-                           .where(Decisao.situacao == "executada", Decisao.executada_em < fim,
+                           .where(Decisao.situacao == "executada", Decisao.tipo != TOQUE, Decisao.executada_em < fim,
                                   Decisao.executada_em >= fim - timedelta(days=DIAS_RESULTADO))).all()
     itens = s.execute(select(Decisao.id, Decisao.tipo, Decisao.canal, Decisao.situacao, Decisao.resultado,
                              Decisao.executada_em, Decisao.decidida_em, Empresa.nome, Contato.nome)
                       .outerjoin(Empresa, Empresa.id == Decisao.empresa_id)
                       .outerjoin(Contato, Contato.id == Decisao.contato_id)
-                      .where(Decisao.situacao.in_(("aceita", "executada", "falhou")),
+                      .where(Decisao.situacao.in_(("aceita", "executada", "falhou")), Decisao.tipo != TOQUE,
                              *entre_datas(Decisao.decidida_em, de, ate))
                       .order_by(Decisao.decidida_em.desc(), Decisao.id.desc()).limit(MAX_ITENS_PRESTACAO)).all()
     if not linhas and not executadas and not itens:

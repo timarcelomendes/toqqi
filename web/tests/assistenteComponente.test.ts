@@ -335,6 +335,17 @@ describe('botão do assistente', () => {
     await flushPromises()
     expect(w.get('button[data-botao-assistente]').attributes('style')).toContain('bottom: 88px') // 64 + 24
     expect(raiz.style.scrollPaddingBottom).toBe('152px') // 64 + 24 + 48 + 16
+
+    // no visual novo, no celular, a de salvar fica em cima da dos lugares: as duas somam
+    const menu = document.createElement('nav')
+    menu.setAttribute('data-barra-fixa', '')
+    menu.getBoundingClientRect = () => ({ top: window.innerHeight - 66, bottom: window.innerHeight, height: 66 }) as DOMRect
+    Object.assign(barra, { top: window.innerHeight - 130, bottom: window.innerHeight - 66 })
+    document.body.append(menu)
+    window.dispatchEvent(new Event('resize'))
+    await new Promise((r) => setTimeout(r, 40))
+    expect(w.get('button[data-botao-assistente]').attributes('style')).toContain('bottom: 154px') // 66 + 64 + 24
+    menu.remove()
   })
 })
 

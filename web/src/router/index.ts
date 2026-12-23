@@ -59,7 +59,7 @@ const rotas: RouteRecordRaw[] = [
   },
   {
     path: '/',
-    component: () => import('@/layouts/AppLayout.vue'),
+    component: () => import('@/layouts/LayoutLogado.vue'),
     meta: { logado: true },
     children: [
       { path: 'inicio', name: 'inicio', component: () => import('@/modulos/inicio/InicioView.vue'), meta: { titulo: 'Início' } },
@@ -69,6 +69,14 @@ const rotas: RouteRecordRaw[] = [
       // 0036: o Toqqi decide, o gestor dá o aceite. Sem permissão na rota: quem recebeu a decisão delegada também abre
       // (a API mostra só o que a pessoa pode ver).
       { path: 'decisoes', name: 'decisoes', component: () => import('@/modulos/decisoes/DecisoesView.vue'), meta: { titulo: 'Decisões do Toqqi' } },
+      // o visual novo (modulos/ritmo): no de sempre, quem procura é a tela de Contatos
+      {
+        path: 'procurar',
+        name: 'procurar',
+        component: () => import('@/modulos/ritmo/ProcurarView.vue'),
+        meta: { titulo: 'Procurar', permissao: 'contatos.ver' },
+        beforeEnter: () => useSessaoStore().novoVisual || '/contatos',
+      },
       { path: 'contatos', name: 'contatos', component: () => import('@/modulos/contatos/ContatosView.vue'), meta: { titulo: 'Contatos', permissao: 'contatos.ver' } },
       { path: 'contatos/importar', name: 'importar', component: () => import('@/modulos/importacao/ImportacaoView.vue'), meta: { titulo: 'Importar planilha', permissao: 'importacao.usar' } },
       { path: 'contatos/empresas/:id', name: 'empresa', component: () => import('@/modulos/contatos/EmpresaView.vue'), meta: { titulo: 'Empresa', permissao: 'contatos.ver' } },

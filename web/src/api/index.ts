@@ -43,6 +43,7 @@ export * from './etapa5g'
 export * from './empresa'
 export * from './feedback'
 export * from './decisoes'
+export * from './ritmo'
 
 const publico = { autenticar: false } as const
 

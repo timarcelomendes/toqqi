@@ -15,13 +15,12 @@ export function useFolgaDasBarras(): Ref<number> {
 
   function medir() {
     quadro = null
-    const altura = window.innerHeight
-    let maior = 0
-    for (const el of document.querySelectorAll<HTMLElement>('[data-barra-fixa]')) {
-      const r = el.getBoundingClientRect()
-      if (r.height > 0 && r.top < altura && r.bottom >= altura - 48) maior = Math.max(maior, Math.ceil(altura - r.top))
-    }
-    if (maior !== folga.value) folga.value = maior
+    // de baixo para cima: no visual novo, no celular, a barra de salvar fica em cima da dos lugares
+    const barras = [...document.querySelectorAll<HTMLElement>('[data-barra-fixa]')].map((el) => el.getBoundingClientRect()).filter((r) => r.height > 0)
+    let base = window.innerHeight
+    for (const r of barras.sort((a, b) => b.bottom - a.bottom)) if (r.top < base && r.bottom >= base - 48) base = r.top
+    const altura = Math.ceil(window.innerHeight - base)
+    if (altura !== folga.value) folga.value = altura
   }
   function agendar() {
     if (quadro === null) quadro = proximoQuadro(medir)

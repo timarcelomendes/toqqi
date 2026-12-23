@@ -16,6 +16,14 @@ LOGADO = requer()
 GESTOR = requer("decisoes.aceitar")
 
 
+def agendar_saida(tarefas: BackgroundTasks, ctx: Contexto, dados: AceitarIn, resultado: dict,
+                  saida: execucao.Execucao) -> None:
+    """O que sai depois da resposta: na hora ou, com `folga`, passados os segundos de desfazer."""
+    tarefas.add_task(execucao.despachar, saida)
+    if resultado["situacao"] == "aceita" and dados.folga and dados.quando == "agora":
+        tarefas.add_task(execucao.executar_depois, ctx.conta_id, resultado["id"], dados.folga, ctx.email)
+
+
 @router.get("")
 def listar(aba: Annotated[Literal["pendentes", "tomadas"], Query()] = "pendentes", pg: Pagina = Depends(pagina),
            ctx: Contexto = Depends(LOGADO)):
@@ -25,9 +33,10 @@ def listar(aba: Annotated[Literal["pendentes", "tomadas"], Query()] = "pendentes
 
 
 @router.get("/resumo")
-def resumo(ctx: Contexto = Depends(LOGADO)):
-    """O cartão do Início e o número do menu: pendentes, valor em jogo e as 3 de maior valor."""
-    return servico.resumo(ctx)
+def resumo(quantas: Annotated[int, Query(ge=1, le=servico.MAX_PROXIMAS_PEDIDAS)] = servico.MAX_PROXIMAS,
+           ctx: Contexto = Depends(LOGADO)):
+    """O cartão do Início e o número do menu: pendentes, valor em jogo e as de maior valor (3, ou `quantas`)."""
+    return servico.resumo(ctx, quantas)
 
 
 @router.get("/configuracao")
@@ -83,15 +92,17 @@ def obter(decisao_id: int, ctx: Contexto = Depends(LOGADO)):
 @router.post("/{decisao_id}/aceitar")
 def aceitar(decisao_id: int, tarefas: BackgroundTasks, dados: AceitarIn | None = None,
             ctx: Contexto = Depends(LOGADO)):
-    """Aceita como o Toqqi decidiu (corpo vazio) ou com os ajustes; a mensagem sai depois da resposta."""
-    resultado, saida = servico.aceitar(ctx, decisao_id, dados or AceitarIn())
-    tarefas.add_task(execucao.despachar, saida)
+    """Aceita como o Toqqi decidiu (corpo vazio) ou com os ajustes; a mensagem sai depois da resposta (com `folga`, uns
+    segundos depois, para dar tempo de desfazer)."""
+    dados = dados or AceitarIn()
+    resultado, saida = servico.aceitar(ctx, decisao_id, dados)
+    agendar_saida(tarefas, ctx, dados, resultado, saida)
     return resultado
 
 
 @router.post("/{decisao_id}/desfazer")
 def desfazer(decisao_id: int, ctx: Contexto = Depends(LOGADO)):
-    """Volta atrás numa decisão aceita para depois que ainda não saiu."""
+    """Volta atrás numa decisão aceita que ainda não saiu, ou recusada há menos de 10 minutos."""
     return servico.desfazer(ctx, decisao_id)
 
 

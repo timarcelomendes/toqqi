@@ -5,6 +5,7 @@ from pydantic import BaseModel, BeforeValidator, Field
 from pydantic_core import PydanticCustomError
 
 from toqqi.core.validacao import TextoAte
+from toqqi.modulos.decisoes.regras import MAX_FOLGA
 
 Canal = Literal["whatsapp", "email", "ligacao"]
 Motivo = Literal["ja_resolvido", "eu_mesmo", "nao_prioridade", "texto", "cliente_sensivel", "outro"]
@@ -46,6 +47,7 @@ class AceitarIn(BaseModel):
     canal: Canal | None = None
     responsavel_id: int | None = None  # quem fala com o cliente (só quem aceita todas as decisões troca)
     quando: Quando = "agora"
+    folga: Annotated[int, Field(ge=0, le=MAX_FOLGA)] = 0  # segundos para desfazer o que sai agora
     regra: Regra = None
 
 

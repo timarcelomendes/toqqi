@@ -13,7 +13,7 @@ from toqqi.core.deps import Contexto
 from toqqi.modelos import Assinatura, Decisao, Empresa, NotaFiscal
 from toqqi.modulos.decisoes import configuracao, servico
 from toqqi.modulos.decisoes.compras import _meses
-from toqqi.modulos.decisoes.regras import JANELA_RESULTADO, TIPOS
+from toqqi.modulos.decisoes.regras import JANELA_RESULTADO, ROTULOS_TIPO, TOQUE
 from toqqi.modulos.painel import servico as painel
 from toqqi.modulos.respostas.temas import ROTULOS
 
@@ -53,7 +53,7 @@ def _voltas(s: Session, hoje: date) -> list[dict]:
         atual = por.get(x.empresa_id)
         if atual is None:
             por[x.empresa_id] = {
-                "decisao_id": x.id, "tipo_rotulo": TIPOS[x.tipo]["rotulo"], "valor": valor, "voltou_em": em,
+                "decisao_id": x.id, "tipo_rotulo": ROTULOS_TIPO[x.tipo], "valor": valor, "voltou_em": em,
                 "empresa": {"id": x.empresa_id, "nome": x.nome},
                 "conversa_em": x.executada_em.astimezone(relogio.FUSO).date()}
         else:
@@ -96,7 +96,7 @@ def _comparacao(s: Session, agora) -> dict | None:
     fim = func.coalesce(Decisao.executada_em, Decisao.decidida_em, Decisao.expira_em)
     linhas = s.execute(select(Decisao.empresa_id, Decisao.situacao, fim.label("fim")).where(
         Decisao.empresa_id.is_not(None), Decisao.situacao.in_(("executada", "recusada", "expirada")),
-        Decisao.tipo != "retorno_concluido", fim <= agora - JANELA_RESULTADO)
+        Decisao.tipo.not_in(("retorno_concluido", TOQUE)), fim <= agora - JANELA_RESULTADO)
         .order_by(fim, Decisao.id)).all()
     vistas, grupos = set(), {"com": [], "sem": []}
     for x in linhas:
@@ -121,7 +121,8 @@ def resultado(ctx: Contexto) -> dict:
     with em_conta(ctx.conta_id) as s:
         voltas = _voltas(s, hoje)
         situacoes = Counter()
-        for sit, medida in s.execute(select(Decisao.situacao, Decisao.resultado.is_not(None))):
+        for sit, medida in s.execute(select(Decisao.situacao, Decisao.resultado.is_not(None))
+                                     .where(Decisao.tipo != TOQUE)):
             situacoes[sit] += 1
             situacoes["medindo"] += sit == "executada" and not medida
         tem_notas = bool(s.scalar(select(select(NotaFiscal.id).exists())))

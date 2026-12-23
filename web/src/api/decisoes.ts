@@ -8,7 +8,7 @@ export type CanalDecisao = 'whatsapp' | 'email' | 'ligacao'
 export type SituacaoDecisao = 'pendente' | 'aceita' | 'recusada' | 'expirada' | 'executada' | 'falhou'
 export type MotivoRecusa = 'ja_resolvido' | 'eu_mesmo' | 'nao_prioridade' | 'texto' | 'cliente_sensivel' | 'outro'
 export type NivelDecisao = 'desligado' | 'caso_a_caso' | 'permanente'
-export type TipoDecisao = 'retorno_detrator' | 'retorno_concluido' | 'queda_compras' | (string & {})
+export type TipoDecisao = 'retorno_detrator' | 'retorno_concluido' | 'queda_compras' | 'toque' | (string & {})
 
 export interface ResultadoDecisao {
   voltou: boolean
@@ -54,6 +54,8 @@ export interface Decisao {
   canal_rotulo: string
   /** Os canais que servem para o contato (para ajustar), só nas pendentes. */
   canais: { valor: CanalDecisao; rotulo: string }[]
+  /** 0040: o número para abrir a conversa (wa.me), só nas pendentes que aceitam WhatsApp. */
+  celular?: string | null
   /** 0038: por canal que serve, só nas pendentes. */
   mensagens?: Partial<Record<CanalDecisao, MensagemPronta>>
   grafico?: GraficoCompras | null
@@ -113,6 +115,8 @@ export interface AceitarDecisao {
   canal?: CanalDecisao
   responsavel_id?: number
   quando?: QuandoDecisao
+  /** 0040: segundos para desfazer o que sai agora. */
+  folga?: number
   /** Guardar o que mudou como regra da casa. */
   regra?: string
 }
@@ -249,7 +253,7 @@ export const decisoesApi = {
   aceitarLink: (token: string) => api.post<DecisaoPeloLink>(`/publico/decisoes/${seg(token)}/aceitar`, {}, publico),
   listar: (aba: 'pendentes' | 'tomadas', pagina = 1, porPagina = 50) =>
     api.get<ListaDecisoes>('/decisoes', { query: { aba, pagina, por_pagina: porPagina } }),
-  resumo: () => api.get<ResumoInicioDecisoes>('/decisoes/resumo'),
+  resumo: (quantas?: number) => api.get<ResumoInicioDecisoes>('/decisoes/resumo', { query: { quantas } }),
   obter: (id: number) => api.get<Decisao>(`/decisoes/${id}`),
   aceitar: (id: number, dados: AceitarDecisao = {}) => api.post<Decisao>(`/decisoes/${id}/aceitar`, dados),
   desfazer: (id: number) => api.post<Decisao>(`/decisoes/${id}/desfazer`, {}),

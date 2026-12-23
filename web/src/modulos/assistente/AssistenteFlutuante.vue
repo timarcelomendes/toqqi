@@ -22,6 +22,8 @@ import MensagemAssistente from './MensagemAssistente.vue'
 import { useFolgaDasBarras } from './folga'
 import { explicacaoIndisponivel, LIMITE_PERGUNTA, MIDIA_PAINEL, textoCota } from './logica'
 
+/** `semBotao`: a tela tem outro jeito de abrir a conversa (o visual novo, em Procurar). */
+const props = defineProps<{ semBotao?: boolean }>()
 const assistente = useAssistenteStore()
 const sessao = useSessaoStore()
 const rota = useRoute()
@@ -65,7 +67,7 @@ const estiloBotao = computed(() => (folga.value ? { bottom: `${folga.value + (te
 const ALTURA_BOTAO = 48
 const MARGEM_FOCO = 16
 const folgaDoFoco = computed(() =>
-  assistente.visivel && !assistente.aberto ? folga.value + (telaCheia.value ? 16 : 24) + ALTURA_BOTAO + MARGEM_FOCO : 0,
+  assistente.visivel && !props.semBotao && !assistente.aberto ? folga.value + (telaCheia.value ? 16 : 24) + ALTURA_BOTAO + MARGEM_FOCO : 0,
 )
 watch(
   folgaDoFoco,
@@ -305,7 +307,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="print:hidden">
     <button
-      v-if="assistente.visivel"
+      v-if="assistente.visivel && !semBotao"
       v-show="!assistente.aberto"
       ref="botao"
       type="button"

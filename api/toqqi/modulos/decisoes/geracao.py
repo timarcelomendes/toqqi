@@ -77,6 +77,7 @@ from toqqi.modulos.decisoes.regras import (
     MAX_QUEDAS_POR_DIA,
     MAX_TEXTO,
     MAX_TEXTO_WHATSAPP,
+    TOQUE,
     VALIDADE,
     celular,
     nivel,
@@ -179,6 +180,21 @@ def _modelo_queda(canal: str, tem_representante: bool, dados: dict) -> tuple[str
             "me diga o que precisa. É só responder este e-mail.\n\n" + assinatura, "Está tudo bem por aí?")
 
 
+def _modelo_toque(canal: str, tem_representante: bool) -> tuple[str, str | None]:
+    """O toque que o gestor dá por conta própria: sem motivo conhecido, só perguntar como estão as coisas."""
+    quem = "Aqui é {representante}, da {empresa}." if tem_representante else "Aqui é da {empresa}."
+    if canal == "ligacao":
+        return ("Roteiro da ligação:\n1. Pergunte como estão as coisas e se falta algum produto.\n2. Ouça se há algo "
+                "que dá para melhorar.\n3. Combine o próximo passo, com data."), None
+    if canal == "whatsapp":
+        return (f"Olá, {{nome}}! {quem} Passei para saber como estão as coisas por aí. Está precisando de alguma "
+                "coisa?"), None
+    assinatura = "{representante}, {empresa}" if tem_representante else "Equipe {empresa}"
+    return ("Olá, {nome}!\n\nPassei para saber como estão as coisas por aí. Está precisando de alguma coisa, ou tem "
+            "algo que a gente possa melhorar?\n\nÉ só responder este e-mail.\n\n" + assinatura,
+            "Como estão as coisas por aí?")
+
+
 def variantes(canal: str, tem_representante: bool, tipo: str, dados: dict) -> dict:
     """As outras versões prontas da mensagem ({curta, formal}, com as marcas); vazio na ligação."""
     if canal == "ligacao":
@@ -193,6 +209,9 @@ def variantes(canal: str, tem_representante: bool, tipo: str, dados: dict) -> di
             curta = "Seus pedidos diminuíram. Mudou alguma coisa por aí?"
     elif tipo == CONCLUIDO:
         return {}
+    elif tipo == TOQUE:
+        curta, longa = "Tudo bem por aí? Precisa de alguma coisa?", (
+            "Gostaríamos de saber como estão as coisas e se há algo em que possamos ajudar.")
     else:
         curta, longa = "Vi a sua avaliação e quero resolver. Podemos falar hoje?", (
             "Recebemos a sua avaliação e gostaríamos de entender o ocorrido para resolver. Qual seria o melhor horário "
@@ -207,6 +226,8 @@ def modelo_mensagem(canal: str, tem_representante: bool, tipo: str = TIPO,
         return _modelo_concluido(canal, tem_representante, dados or {})
     if tipo == QUEDA:
         return _modelo_queda(canal, tem_representante, dados or {})
+    if tipo == TOQUE:
+        return _modelo_toque(canal, tem_representante)
     quem = "Aqui é {representante}, da {empresa}." if tem_representante else "Aqui é da {empresa}."
     if canal == "whatsapp":
         return (f"Olá, {{nome}}! {quem} Vi a sua avaliação e quero entender melhor o que aconteceu para resolver. "
@@ -232,7 +253,7 @@ def _titulo(canal: str, responsavel: Responsavel | None, contato: Contato, empre
         else:
             frase = f"Contar por e-mail a {alvo} o que foi feito"
         return ia.cortar(frase, 200)
-    if tipo == QUEDA:
+    if tipo in (QUEDA, TOQUE):
         por = {"whatsapp": "pelo WhatsApp", "email": "por e-mail", "ligacao": "por telefone"}[canal]
         frase = f"{quem} procura {alvo} hoje {por}" if quem and canal != "email" else f"Procurar {alvo} hoje {por}"
         return ia.cortar(frase, 200)
@@ -255,7 +276,7 @@ def _alternativa(canal: str, contato: Contato, descadastrado: bool, tipo: str = 
         return None
     if descadastrado:
         return "Mensagem: o contato saiu da lista de pesquisas, então o Toqqi não manda mensagem, só sugere a ligação."
-    if tipo == QUEDA:
+    if tipo in (QUEDA, TOQUE):
         return None
     if canal == "whatsapp" and contato.email:
         return ("E-mail: sai pela plataforma sem depender do responsável, mas quem está insatisfeito costuma "
@@ -488,26 +509,48 @@ def _porque_queda(q: compras_.Queda, ultima_nota: Resposta | None) -> str:
     return ia.cortar(" ".join(partes), 1000)
 
 
-def montar_queda(s: Session, conta: Conta, q: compras_.Queda, agora: datetime) -> dict | None:
-    """Os valores da decisão de quem parou (ou caiu) nas compras, ou None: sem contato com canal, contato que recebeu
-    mensagem há pouco, ou empresa que já teve uma decisão nos últimos 45 dias."""
-    if s.scalar(select(select(Decisao.id).where(Decisao.empresa_id == q.empresa_id,
-                                                Decisao.criada_em >= agora - INTERVALO_QUEDA).exists())):
-        return None
+def quem_ouve(s: Session, empresa_id: int, agora: datetime) -> tuple[list[Contato], Resposta | None]:
+    """(os contatos ativos da empresa, a última resposta com nota dela): primeiro quem respondeu por último (é quem
+    fala com a conta), depois os mais antigos."""
     ultima = s.scalar(select(Resposta).where(
-        Resposta.empresa_id == q.empresa_id, Resposta.arquivada.is_(False), Resposta.nota.is_not(None),
+        Resposta.empresa_id == empresa_id, Resposta.arquivada.is_(False), Resposta.nota.is_not(None),
         Resposta.data_resposta >= agora - timedelta(days=180))
         .order_by(Resposta.data_resposta.desc(), Resposta.id.desc()).limit(1))
-    # primeiro quem respondeu por último (é quem fala com a conta), depois os mais antigos
-    contatos = sorted(s.scalars(select(Contato).where(Contato.empresa_id == q.empresa_id, Contato.ativo.is_(True))
-                                .order_by(Contato.id).limit(20)),
-                      key=lambda c: ultima is None or c.id != ultima.contato_id)
-    for contato in contatos:
-        canal, descadastrado = canal_do_contato(s, contato, QUEDA)
-        if canal is not None and (canal == "ligacao" or not contato_recente(s, contato.id, agora)):
-            break
-    else:
+    return sorted(s.scalars(select(Contato).where(Contato.empresa_id == empresa_id, Contato.ativo.is_(True))
+                            .order_by(Contato.id).limit(20)),
+                  key=lambda c: ultima is None or c.id != ultima.contato_id), ultima
+
+
+def canal_agora(s: Session, contato: Contato, agora: datetime, tipo: str = TIPO) -> tuple[str | None, bool]:
+    """Como `canal_do_contato`, contando a mensagem que o contato já recebeu nos últimos 14 dias (aí, só ligação)."""
+    canal, descadastrado = canal_do_contato(s, contato, tipo)
+    if canal in ("whatsapp", "email") and contato_recente(s, contato.id, agora):
+        canal = "ligacao" if contato.telefone else None
+    return canal, descadastrado
+
+
+def montar_queda(s: Session, conta: Conta, q: compras_.Queda, agora: datetime,
+                 pedido_por: Contato | None = None) -> dict | None:
+    """Os valores da decisão de quem parou (ou caiu) nas compras, ou None: sem contato com canal, contato que recebeu
+    mensagem há pouco, ou empresa que já teve uma decisão nos últimos 45 dias. `pedido_por`: o gestor é quem quer dar o
+    toque, neste contato (os 45 dias não contam)."""
+    if pedido_por is None and s.scalar(select(select(Decisao.id).where(
+            Decisao.empresa_id == q.empresa_id, Decisao.tipo != TOQUE,
+            Decisao.criada_em >= agora - INTERVALO_QUEDA).exists())):
         return None
+    contatos, ultima = quem_ouve(s, q.empresa_id, agora)
+    if pedido_por is not None:
+        contato = pedido_por
+        canal, descadastrado = canal_agora(s, contato, agora, QUEDA)
+        if canal is None:
+            return None
+    else:
+        for contato in contatos:
+            canal, descadastrado = canal_do_contato(s, contato, QUEDA)
+            if canal is not None and (canal == "ligacao" or not contato_recente(s, contato.id, agora)):
+                break
+        else:
+            return None
     empresa = s.get(Empresa, q.empresa_id)
     responsavel = s.get(Responsavel, empresa.responsavel_id) if empresa.responsavel_id else None
     dados = {"sinal": q.sinal, "normal": float(q.normal), "atual": float(q.atual), "dias": q.dias,
@@ -523,6 +566,33 @@ def montar_queda(s: Session, conta: Conta, q: compras_.Queda, agora: datetime) -
         "dados": dados, "valor_em_jogo": q.valor, "canal": canal, "texto": texto, "assunto": assunto,
         "texto_original": texto, "texto_origem": "modelo", "ia_situacao": None,
         "alternativa": _alternativa(canal, contato, descadastrado, QUEDA), "expira_em": agora + VALIDADE[QUEDA],
+        "criada_em": agora, "atualizada_em": agora,
+    }
+
+
+def montar_toque(s: Session, conta: Conta, empresa: Empresa, contato: Contato, quem: str,
+                 agora: datetime) -> dict | None:
+    """Os valores do toque que o gestor (`quem`) dá por conta própria, ou None quando o contato não tem por onde ser
+    procurado. Quem está fora do ritmo das compras vira `queda_compras` (e o resultado é medido); os outros, `toque`."""
+    hoje = agora.astimezone(relogio.FUSO).date()
+    q = compras_.queda_de(s, empresa, hoje)
+    if q is not None:
+        return montar_queda(s, conta, q, agora, pedido_por=contato)
+    canal, descadastrado = canal_agora(s, contato, agora, TOQUE)
+    if canal is None:
+        return None
+    responsavel = s.get(Responsavel, empresa.responsavel_id) if empresa.responsavel_id else None
+    modelo, assunto = modelo_mensagem(canal, responsavel is not None, TOQUE)
+    texto = montar_texto(modelo, valores(conta.nome, contato, responsavel, empresa))
+    return {
+        "camada": "cliente", "tipo": TOQUE, "acao_id": None, "resposta_id": None, "empresa_id": empresa.id,
+        "contato_id": contato.id, "responsavel_id": empresa.responsavel_id,
+        "titulo": _titulo(canal, responsavel, contato, empresa, TOQUE), "porque": f"Toque pedido por {quem}.",
+        "dados": {"descadastrado": descadastrado, "empresa": empresa.nome, "contato": contato.nome,
+                  "responsavel": responsavel.nome if responsavel else None},
+        "valor_em_jogo": None, "canal": canal, "texto": texto, "assunto": assunto, "texto_original": texto,
+        "texto_origem": "modelo", "ia_situacao": None,
+        "alternativa": _alternativa(canal, contato, descadastrado, TOQUE), "expira_em": agora + VALIDADE[QUEDA],
         "criada_em": agora, "atualizada_em": agora,
     }
 
@@ -577,7 +647,7 @@ def gerar_conta(conta_id: int) -> int:
             return 0
         agora = relogio.agora()
         hoje = s.scalar(select(func.count()).select_from(Decisao).where(
-            Decisao.conta_id == conta_id, Decisao.criada_em >= inicio_do_dia(agora.date())))
+            Decisao.conta_id == conta_id, Decisao.tipo != TOQUE, Decisao.criada_em >= inicio_do_dia(agora.date())))
         vagas = max(0, cfg.max_por_dia - (hoje or 0))
         criadas = 0
         for tipo, montar_ in MONTAR.items():
@@ -688,7 +758,8 @@ nem de empresas por extenso.
 ("{{representante}}, {{empresa}}" ou "Equipe {{empresa}}"); "assunto" com até 80 caracteres, sem a nota.
 - Português do Brasil, texto simples: sem links, endereços, HTML, markdown ou emojis."""
 
-ASSUNTO_PADRAO = {TIPO: "Sobre a sua avaliação", CONCLUIDO: "O que fizemos com a sua opinião"}
+ASSUNTO_PADRAO = {TIPO: "Sobre a sua avaliação", CONCLUIDO: "O que fizemos com a sua opinião",
+                  QUEDA: "Está tudo bem por aí?", TOQUE: "Como estão as coisas por aí?"}
 
 
 def instrucoes(hoje: date, estilo: str | None, tipo: str = TIPO) -> str:
