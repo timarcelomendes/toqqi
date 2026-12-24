@@ -606,7 +606,7 @@ onMounted(carregar)
             autocomplete="email"
             placeholder="atendimento@suaempresa.com.br"
             :erro="erros.responder_para"
-            dica="Se o cliente responder o e-mail, a mensagem chega neste endereço."
+            dica="Se o cliente responder o e-mail, a mensagem chega neste endereço. Em branco, vai para quem cuida dele."
             :desabilitado="!!gratis"
             @update:model-value="(v: string) => (f.responder_para = v)"
           />

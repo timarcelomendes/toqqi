@@ -19,6 +19,9 @@ agendados (`escolher_canal`; o e-mail que substitui um WhatsApp que falhou tamb�
 não chega a sair (`NaoEnviar`) devolve o envio. Na hora de enviar, a conta Grátis pausada pela nota de risco não envia
 pesquisa, o formulário que pede dado sensível não vai, e o remetente é o nome da conta com as respostas para o
 administrador.
+
+Os e-mails que convidam o cliente a responder (agradecimento, retorno, mensagem ao cliente) nunca ficam sem quem leia a
+resposta: sem o "Respostas por e-mail vão para" das configurações, ela vai para quem fala com o cliente (`_volta`).
 """
 import logging
 from collections.abc import Iterable
@@ -43,7 +46,9 @@ from toqqi.modelos import (
     Empresa,
     Envio,
     Formulario,
+    Responsavel,
     Resposta,
+    Usuario,
     WhatsappConta,
 )
 from toqqi.modulos.assinatura import gratis
@@ -134,6 +139,20 @@ class MensagemWhatsapp:
     corpo: dict
 
 
+def _volta(s: Session, responder_para: str | None, d: Decisao | None = None) -> str | None:
+    """Para onde vai a resposta de um e-mail que convida o cliente a responder: o endereço das configurações ou, sem
+    ele, quem fala com o cliente (o responsável, quem aceitou) e, por fim, o administrador mais antigo."""
+    if responder_para:
+        return responder_para
+    if d is not None:
+        achado = (d.responsavel_id and s.scalar(select(Responsavel.email).where(Responsavel.id == d.responsavel_id))
+                  or d.decidida_por and s.scalar(select(Usuario.email).where(Usuario.id == d.decidida_por)))
+        if achado:
+            return achado
+    return s.scalar(select(Usuario.email).where(Usuario.perfil == "admin", Usuario.situacao == "ativo")
+                    .order_by(Usuario.id).limit(1))
+
+
 def _montar(s: Session, e: Envio) -> Mensagem | MensagemWhatsapp:
     contato = s.get(Contato, e.contato_id) if e.contato_id else None
     if contato is None:
@@ -155,11 +174,13 @@ def _montar(s: Session, e: Envio) -> Mensagem | MensagemWhatsapp:
         a = s.get(Acao, e.acao_id) if e.acao_id else None
         if a is None or not a.retorno_texto:
             raise NaoEnviar("O plano de ação foi excluído antes do envio.")
+        comum["responder_para"] = _volta(s, responder_para)
         return mensagens.email_retorno(texto=a.retorno_texto, v=v, visual=visual(s, cfg, e.conta_id, None), **comum)
     if e.tipo == "decisao":  # 0036: a mensagem que o Toqqi decidiu e o gestor aceitou
         d = s.get(Decisao, e.decisao_id) if e.decisao_id else None
         if d is None or not d.texto:
             raise NaoEnviar("A decisão foi excluída antes do envio.")
+        comum["responder_para"] = _volta(s, responder_para, d)
         return mensagens.email_decisao(texto=d.texto, assunto=d.assunto, visual=visual(s, cfg, e.conta_id, None),
                                        **comum)
     if e.tipo == "agradecimento":
@@ -169,6 +190,7 @@ def _montar(s: Session, e: Envio) -> Mensagem | MensagemWhatsapp:
         v["nota"] = str(r.nota)
         v["motivo"] = motivo(r.comentario_cliente)  # por último: o comentário não passa por outra troca
         f = s.get(Formulario, r.formulario_id)  # o formulário respondido
+        comum["responder_para"] = _volta(s, responder_para)
         return mensagens.email_agradecimento(texto=cfg.agradecimento[TEXTO_AGRADECIMENTO[r.grupo]], v=v,
                                              visual=visual(s, cfg, e.conta_id, f.tema if f else None), **comum)
     convite = s.get(Convite, e.convite_id) if e.convite_id else None

@@ -35,14 +35,15 @@ npm test           # testes unitários (Vitest + @vue/test-utils, jsdom)
 
 ## Duas entradas (multi-page) e regras do servidor
 
-O build gera **duas páginas**:
+O build gera **três páginas**:
 
 | Arquivo | O que é | Carrega |
 |---|---|---|
 | `dist/index.html` | na raiz (`/`), a **página do site**; em qualquer outro endereço, o app (área logada e telas de acesso) | na raiz, só `site.ts` e `site.css` (sem Vue); nos outros, Vue, router, Pinia, ícones, telas |
 | `dist/responder.html` | a pesquisa pública (`/r/:token` e `/f/:codigo`), a página para sair da lista (`/sair/:token`) e a de pedir esse link por e-mail (`/sair`) | só Vue, o cliente fetch e o componente da pesquisa (~60 KB gzip de JS); o limpador de HTML (DOMPurify, ~11 KB gzip) só desce quando a pesquisa tem conteúdo ou final com texto formatado |
+| `dist/toque.html` | a página do ímã de cada cliente (`/t/:codigo`, docs/api-imas.md): três carinhas e um recado | só Vue e o cliente fetch |
 
-A página pública é separada de propósito: abre rápido no 4G e não baixa nada da área logada.
+As páginas públicas são separadas de propósito: abrem rápido no 4G e não baixam nada da área logada.
 
 **Página do site.** O HTML da página de apresentação do Toqqi está pronto dentro de `index.html` (`<div id="site">`),
 para abrir rápido, aparecer para buscadores e funcionar sem JavaScript. A entrada `src/entrada.ts` olha o endereço: na
@@ -71,14 +72,16 @@ no `render.yaml` e o cartão em `guias.html`.
 Em `npm run dev` e `npm run preview` o próprio Vite já faz o redirecionamento. **Em produção, configure no servidor:**
 
 1. `/r/*`, `/f/*`, `/sair/*` e `/sair` → servir `responder.html` (sem mudar a URL);
-2. arquivos existentes (`/assets/*`, `/widget.js`, `/favicon.svg`) → servir o arquivo;
-3. qualquer outra rota → `index.html` (SPA com histórico HTML5).
+2. `/t/*` → servir `toque.html` (sem a regra, `src/entrada.ts` abre a mesma página a partir do `index.html`);
+3. arquivos existentes (`/assets/*`, `/widget.js`, `/favicon.svg`) → servir o arquivo;
+4. qualquer outra rota → `index.html` (SPA com histórico HTML5).
 
 Exemplo com nginx:
 
 ```nginx
 location ~ ^/(r|f|sair)/ { try_files $uri /responder.html; }
 location = /sair { try_files /responder.html =404; }
+location ~ ^/t/ { try_files $uri /toque.html; }
 location / { try_files $uri $uri/ /index.html; }
 location = /widget.js { add_header Cache-Control "public, max-age=3600"; }
 ```
@@ -90,6 +93,7 @@ Exemplo Netlify (`public/_redirects`) ou equivalente em outro host:
 /f/*  /responder.html  200
 /sair/*  /responder.html  200
 /sair  /responder.html  200
+/t/*  /toque.html  200
 /*    /index.html      200
 ```
 
@@ -106,6 +110,7 @@ manda este cabeçalho nesses caminhos (no Render, em `headers` do `render.yaml`)
 Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://api.toqqi.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors *
 ```
 
+- `/t/*` leva o mesmo cabeçalho, com `frame-ancestors 'none'`: a página do ímã não abre dentro de outra.
 - `responder.html` não pode ter `<script>` inline (o `<style>` inline pode): todo script sai de `/assets/`.
 - `connect-src` leva o endereço da API (`VITE_API_URL`): trocou o domínio da API, troque aqui também.
 - `img-src https:` mantém os logos de fora; `frame-ancestors *` mantém o widget.

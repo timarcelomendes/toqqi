@@ -76,7 +76,7 @@ const temas = computed(() => (d.value?.temas ?? []).map((t) => ({ ...t, nome: CU
             <Cara class="mt-0.5" :humor="daNota(v.nota, v.tipo_nota)" :lado="44" :semente="v.id" />
             <div class="min-w-0">
               <p class="texto">{{ v.texto }}</p>
-              <p class="c-leg !mt-[3px]">{{ v.quem ? `${primeiroNome(v.quem)}, ` : '' }}<template v-if="v.empresa"><RouterLink v-if="sessao.pode('contatos.ver')" :to="`/contatos/empresas/${v.empresa.id}`" class="hover:underline">{{ v.empresa.nome }}</RouterLink><template v-else>{{ v.empresa.nome }}</template>, </template>{{ noDia(d.hoje, v.dia).replace(/^em /, '') }}</p>
+              <p class="c-leg !mt-[3px]">{{ v.quem ? `${primeiroNome(v.quem)}, ` : '' }}{{ v.canal === 'ima' ? (v.quem ? 'pelo ímã, ' : 'Pelo ímã, ') : '' }}<template v-if="v.empresa"><RouterLink v-if="sessao.pode('contatos.ver')" :to="`/contatos/empresas/${v.empresa.id}`" class="hover:underline">{{ v.empresa.nome }}</RouterLink><template v-else>{{ v.empresa.nome }}</template>, </template>{{ noDia(d.hoje, v.dia).replace(/^em /, '') }}</p>
             </div>
           </li>
         </ul>

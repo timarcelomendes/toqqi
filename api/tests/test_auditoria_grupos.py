@@ -39,7 +39,7 @@ def test_todo_evento_em_um_grupo_so():
         "conta_excluida_automatica": "assinatura", "exclusao_automatica": "assinatura",
         "exclusao_avisada": "assinatura", "pagamento_vencido": "assinatura", "teste_estendido": "assinatura",
         "decisao_aceita": "decisoes", "decisao_recusada": "decisoes", "regra_casa_removida": "decisoes",
-        "config_decisoes": "configuracoes",
+        "config_decisoes": "configuracoes", "toque_pedido": "decisoes", "conversa_iniciada": "decisoes",
     }
     assert {e: grupo_de(e) for e in esperado} == esperado
 

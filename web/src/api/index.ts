@@ -44,6 +44,7 @@ export * from './empresa'
 export * from './feedback'
 export * from './decisoes'
 export * from './ritmo'
+export * from './conversas'
 
 const publico = { autenticar: false } as const
 

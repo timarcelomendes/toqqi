@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Hoje, cara a cara (docs/cara-a-cara.md): um cliente por vez, com o motivo, a mensagem pronta e um botão. Embaixo, a turma
 // toda. Quando acaba, "Tudo em dia".
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { mensagemDoErro, type AceitarDecisao, type Decisao, type MotivoRecusa } from '@/api'
 import { avisar } from '@/composables/avisos'
@@ -13,19 +13,29 @@ import MaisDetalhes from './MaisDetalhes.vue'
 import Roda from './Roda.vue'
 import Toque from './Toque.vue'
 import Turma from './Turma.vue'
-import { cenaDoToque, dosOutros, maiuscula, plural, porExtenso, saudacao, type QuemFala } from './frases'
+import { cenaDoToque, dosOutros, maiuscula, nomeDe, plural, porExtenso, saudacao, type QuemFala } from './frases'
 import { humorDaDecisao } from './humor'
-import { avisos, oQueFalta } from './oQueFalta'
+import { aContar, avisos, oQueFalta } from './oQueFalta'
 import { usarCaraNova } from './usarCaraNova'
 import { usarDia } from './usarDia'
 
 const sessao = useSessaoStore()
 const router = useRouter()
 const r = usarDia()
-const { carteira, hoje, fila, faltam, vez, dia, adiados, equipe, pausado, pronto, erro, batendo, acabou, podeDesfazer } = r
+const { carteira, hoje, fila, faltam, vez, dia, adiados, equipe, pausado, chegou, pronto, erro, batendo, acabou, podeDesfazer } = r
+/** De quanto em quanto tempo a tela aberta espia se alguém chamou pelo ímã. */
+const ESPIA_MS = 30_000
+let relogio: ReturnType<typeof setInterval> | undefined
+const espiar = () => document.visibilityState === 'visible' && void r.espiar()
 onMounted(() => {
   document.title = 'Hoje · Toqqi'
   void r.carregar()
+  relogio = setInterval(espiar, ESPIA_MS)
+  document.addEventListener('visibilitychange', espiar)
+})
+onBeforeUnmount(() => {
+  clearInterval(relogio)
+  document.removeEventListener('visibilitychange', espiar)
 })
 
 // ---- quem está em cena ----
@@ -84,7 +94,10 @@ watch(() => vez.value?.id, (novo, antes) => antes !== undefined && novo !== ante
 
 // ---- o que o Toqqi diz ----
 const { novidade, entendi } = usarCaraNova()
+/** Alguém acabou de chamar, e não é o toque que está em cena. */
+const chamou = computed(() => (chegou.value && !podeDesfazer.value && batendo.value === null ? chegou.value : null))
 const voz = computed(() => {
+  if (chamou.value) return `${nomeDe(chamou.value)} acabou de chamar.`
   if (acabou.value) return acabou.value.texto
   if (!pronto.value) return ''
   if (!vez.value) return dia.value.length || !decide.value ? '' : saudacao(sessao.usuario?.nome)
@@ -96,7 +109,9 @@ const fim = computed(() => pronto.value && !vez.value)
 /** Quem só acompanha: os toques são de outras pessoas. */
 const decide = computed(() => sessao.pode('decisoes.aceitar'))
 const falta = computed(() => (fim.value && !dia.value.length ? oQueFalta(carteira.value, pausado.value, sessao) : null))
-const notas = computed(() => (falta.value ? [] : avisos(carteira.value, sessao)))
+/** A notícia que falta contar: no meio da tela quando o dia acabou, em voz baixa enquanto há toques. */
+const contar = computed(() => (falta.value ? null : aContar(carteira.value)))
+const notas = computed(() => (falta.value ? [] : [...(contar.value && !fim.value ? [contar.value] : []), ...avisos(carteira.value, sessao)]))
 
 // ---- a turma ----
 const naFila = computed(() => new Set(dia.value.map((x) => x.cliente.id)))
@@ -117,7 +132,8 @@ const legendaDaTurma = computed(() => {
       </p>
       <p v-else ref="vozEl" class="voz" role="status" tabindex="-1" data-voz>
         {{ voz }}
-        <template v-if="acabou">
+        <button v-if="chamou && chamou.id !== vez?.id" type="button" class="c-liga" data-ver-quem-chamou @click="r.abrir(chamou.id)">Ver agora</button>
+        <template v-else-if="acabou && !chamou">
           <LinkAbrir v-if="acabou.abrir" :abrir="acabou.abrir" />{{ ' ' }}
           <button v-if="podeDesfazer" type="button" class="c-liga" data-desfazer @click="desfazer">Desfazer</button>
         </template>
@@ -125,7 +141,7 @@ const legendaDaTurma = computed(() => {
 
       <Roda v-if="pronto" ref="carinhas" :itens="roda" :vez="lugar" :fim="fim" :batendo="batendo !== null" :abre="abreCliente" @escolher="escolher" @abrir="verCliente(daVez!.cliente.id)" />
 
-      <div v-if="vez && daVez && cena" :key="vez.id" class="c-chega" data-cena>
+      <div v-if="vez && daVez && cena" :key="`toque-${vez.id}`" class="c-chega" data-cena>
         <h1 class="c-t1 nome" data-titulo>{{ daVez.cliente.nome }}</h1>
         <p v-if="cena.sub" class="c-sub">{{ cena.sub }}</p>
         <FalaCliente :texto="cena.fala" />
@@ -148,6 +164,10 @@ const legendaDaTurma = computed(() => {
       <div v-else-if="fim" class="c-chega" data-cena>
         <h1 class="c-t1 nome" data-titulo>Tudo em dia</h1>
         <p class="c-fala">{{ dia.length ? 'Amanhã eu olho de novo.' : 'Ninguém precisa de um toque hoje. Amanhã eu olho de novo.' }}</p>
+        <template v-if="contar">
+          <p class="c-fala">{{ contar.texto }}</p>
+          <p class="mt-7"><RouterLink :to="contar.passo!.para" class="c-botao c-leve" data-continuar-contando>Continuar contando</RouterLink></p>
+        </template>
         <p v-if="adiados.length" class="c-leg">{{ maiuscula(porExtenso(adiados.length)) }} {{ plural(adiados.length, 'ficou', 'ficaram') }} para amanhã. <button type="button" class="c-liga" data-ver-adiado @click="r.abrir(adiados[0]!.id)">Ver agora</button></p>
       </div>
 

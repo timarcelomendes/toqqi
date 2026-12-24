@@ -133,6 +133,10 @@ ROTULOS = {
     "demonstracao_recomecada": "Conta de demonstração refeita",
     "decisao_desfeita": "Aceite da decisão desfeito",
     "toque_pedido": "Toque dado por conta própria",
+    # 0041: a conversa difícil (docs/api-conversas.md) e o ímã de cada cliente (docs/api-imas.md)
+    "conversa_iniciada": "Notícia contada aos clientes",
+    "conversa_encerrada": "Conversa com os clientes terminada",
+    "ima_trocado": "Código do ímã do cliente trocado",
     "config_decisoes": "Configurações das decisões do Toqqi alteradas",
     "regra_casa_criada": "Regra da casa criada",
     "regra_casa_removida": "Regra da casa removida",
@@ -175,7 +179,7 @@ def _grupo(evento: str) -> str:
         return "dados"
     if evento.startswith(("chave_", "webhook_", "whatsapp_", "conector_")):
         return "integracoes"
-    if evento.startswith(("decisao_", "regra_casa_")):
+    if evento.startswith(("decisao_", "regra_casa_", "toque_", "conversa_", "ima_")):
         return "decisoes"
     return "assinatura"
 

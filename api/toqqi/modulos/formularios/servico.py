@@ -99,7 +99,7 @@ def _contar(s: Session, formulario_id: int) -> int:
 
 def _form_ou_404(s: Session, formulario_id: int, travar: bool = False) -> Formulario:
     f = s.get(Formulario, formulario_id, with_for_update=travar)
-    if f is None or f.arquivado:
+    if f is None or f.arquivado or f.do_toque:  # 0041: o dos toques dos ímãs é do sistema
         raise nao_encontrado("Formulário não encontrado.")
     return f
 
@@ -110,7 +110,7 @@ def listar(ctx: Contexto) -> list[dict]:
         linhas = s.execute(
             select(Formulario, func.coalesce(qtd.c.n, 0))
             .outerjoin(qtd, qtd.c.formulario_id == Formulario.id)
-            .where(Formulario.arquivado.is_(False))
+            .where(Formulario.arquivado.is_(False), Formulario.do_toque.is_(False))
             .order_by(Formulario.padrao_nps.desc(), Formulario.padrao_csat.desc(), func.lower(Formulario.nome),
                       Formulario.id)
         ).all()

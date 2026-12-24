@@ -325,7 +325,7 @@ def exigir_vaga_de_usuario(s: Session, conta: Conta, novos: int = 1) -> None:
 def _ativos(s: Session, conta_id: int):
     return s.execute(select(Formulario.id, Formulario.padrao_nps, Formulario.padrao_csat)
                      .where(Formulario.conta_id == conta_id, Formulario.ativo.is_(True),
-                            Formulario.arquivado.is_(False))).all()
+                            Formulario.arquivado.is_(False), Formulario.do_toque.is_(False))).all()
 
 
 def formularios_de_envio(s: Session, conta: Conta) -> frozenset[int] | None:

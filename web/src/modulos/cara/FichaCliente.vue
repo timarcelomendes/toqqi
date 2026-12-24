@@ -81,6 +81,7 @@ async function abrir(qual: 'editar' | 'perda' | 'retorno') {
     <button v-if="ativos.length > CABEM && !todos" type="button" class="c-liga mt-4 min-h-11" @click="todos = true">Mais {{ ativos.length - CABEM }}</button>
     <p class="acoes" data-acoes>
       <RouterLink :to="`/contatos/empresas/${cliente.id}/ficha`" data-ficha-completa>Ficha completa</RouterLink>
+      <RouterLink v-if="ativo && ativos.length && sessao.pode('decisoes.aceitar')" :to="{ path: '/imas', query: { cliente: String(cliente.id) } }" data-ima-do-cliente>O ímã dele</RouterLink>
       <template v-if="edita">
         <button type="button" data-editar @click="abrir('editar')">Editar os dados</button>
         <button v-if="ativo" type="button" data-perda @click="abrir('perda')">Deixou de ser cliente</button>

@@ -852,7 +852,7 @@ export interface Resultados {
 }
 
 /** Etapa 4a: respostas registradas à mão também podem vir por telefone ou reunião. */
-export type CanalResposta = 'email' | 'whatsapp' | 'link' | 'qr' | 'widget' | 'api' | 'importacao' | 'manual' | 'telefone' | 'reuniao'
+export type CanalResposta = 'email' | 'whatsapp' | 'link' | 'qr' | 'widget' | 'api' | 'importacao' | 'manual' | 'telefone' | 'reuniao' | 'ima'
 
 export interface Resposta {
   id: Id
@@ -2148,6 +2148,9 @@ export type ChaveAtalho =
   | 'formularios'
   | 'respostas'
   | 'planos_de_acao'
+  | 'contar'
+  | 'imas'
+  | 'se_alguem_sair'
   | 'relatorios'
   /** Etapa 5c. */
   | 'crescimento'

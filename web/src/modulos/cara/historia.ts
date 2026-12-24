@@ -32,9 +32,12 @@ export function conversa(h: HistoriaCliente, pulaResposta: number | null = null)
     const chave = `${x.tipo}${x.id}`
     if (x.tipo === 'resposta') {
       if (x.id === pulaResposta) return []
-      const texto = x.texto ?? (x.nota === null ? 'Respondeu a pesquisa.' : `Deu nota ${x.nota} e não escreveu nada.`)
-      return [{ chave, lado: 'dele', texto, leg: `${x.quem ? primeiroNome(x.quem) : 'Sem nome'}, ${noDia(h.hoje, x.dia)}`, humor: x.nota === null ? null : daNota(x.nota, x.tipo_nota) }]
+      const ima = x.canal === 'ima'
+      const semNada = ima ? 'Encostou no ímã e só escolheu a carinha.' : x.nota === null ? 'Respondeu a pesquisa.' : `Deu nota ${x.nota} e não escreveu nada.`
+      const quem = [x.quem ? primeiroNome(x.quem) : '', ima ? 'pelo ímã' : ''].filter(Boolean).join(', ') || 'sem nome'
+      return [{ chave, lado: 'dele', texto: x.texto ?? semNada, leg: `${maiuscula(quem)}, ${noDia(h.hoje, x.dia)}`, humor: x.nota === null ? null : daNota(x.nota, x.tipo_nota) }]
     }
+    if (x.tipo === 'noticia') return [{ chave, lado: 'nosso', texto: x.frase, leg: `${x.quem && x.canal !== 'email' ? `${primeiroNome(x.quem)} contou` : 'Contamos'} ${noDia(h.hoje, x.dia)}, ${pelo(x.canal)}.`, humor: null }]
     if (x.tipo === 'toque') return [{ chave, lado: 'nosso', ...doToque(x, h.hoje), humor: null }]
     if (x.tipo === 'resolvido') return [{ chave, lado: 'nosso', texto: ponto(x.texto), leg: `${x.quem ? `${primeiroNome(x.quem)} resolveu` : 'Resolvido'} ${noDia(h.hoje, x.dia)}`, humor: null }]
     const texto = `${x.tipo === 'perdida' ? 'Deixou de ser cliente' : 'Voltou a ser cliente'} ${noDia(h.hoje, x.dia)}.`

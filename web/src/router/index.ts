@@ -77,6 +77,11 @@ const rotas: RouteRecordRaw[] = [
       { path: 'decisoes', name: 'decisoes', component: () => import('@/modulos/decisoes/DecisoesView.vue'), meta: { titulo: 'Decisões do Toqqi' } },
       { path: 'procurar', redirect: '/clientes' },
       { path: 'clientes', name: 'clientes', component: () => import('@/modulos/cara/ClientesView.vue'), meta: { titulo: 'Clientes', permissao: 'contatos.ver' }, beforeEnter: soNoNovo('/contatos') },
+      // 0041: contar uma notícia difícil, o ímã de cada cliente e o que só uma pessoa da equipe conhece
+      { path: 'contar', name: 'contar', component: () => import('@/modulos/cara/ContarView.vue'), meta: { titulo: 'Contar uma notícia', permissao: 'decisoes.aceitar' }, beforeEnter: soNoNovo('/contatos') },
+      { path: 'contar/:id', name: 'contando', component: () => import('@/modulos/cara/ContandoView.vue'), props: (to) => ({ conversaId: Number(to.params.id) || null }), meta: { titulo: 'Contar uma notícia', permissao: 'decisoes.aceitar' }, beforeEnter: soNoNovo('/contatos') },
+      { path: 'imas', name: 'imas', component: () => import('@/modulos/cara/ImasView.vue'), meta: { titulo: 'Ímãs', permissao: 'decisoes.aceitar' }, beforeEnter: soNoNovo('/contatos') },
+      { path: 'se-alguem-sair', name: 'se-alguem-sair', component: () => import('@/modulos/cara/PontesView.vue'), meta: { titulo: 'Se alguém sair', permissao: 'decisoes.aceitar' }, beforeEnter: soNoNovo('/contatos') },
       { path: 'disseram', name: 'disseram', component: () => import('@/modulos/cara/DisseramView.vue'), meta: { titulo: 'O que eles disseram', permissao: 'respostas.ver' }, beforeEnter: soNoNovo('/respostas') },
       { path: 'pesquisa', name: 'pesquisa', component: () => import('@/modulos/cara/PesquisaView.vue'), meta: { titulo: 'A pesquisa', permissao: 'envios.ver' }, beforeEnter: soNoNovo('/envios') },
       { path: 'voltaram', name: 'voltaram', component: () => import('@/modulos/cara/VoltaramView.vue'), meta: { titulo: 'Resultado', permissao: 'decisoes.aceitar' }, beforeEnter: soNoNovo('/resultado') },

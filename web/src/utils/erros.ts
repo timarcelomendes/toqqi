@@ -62,12 +62,12 @@ function texto(v: unknown): string {
   }
 }
 
-/** Páginas públicas: o segundo pedaço do caminho é o token do convite ou do descadastro, ou o código do formulário. */
-const PUBLICAS: Record<string, string> = { r: ':token', sair: ':token', f: ':codigo' }
+/** Páginas públicas: o segundo pedaço do caminho é o token do convite ou do descadastro, ou o código do formulário ou do ímã. */
+const PUBLICAS: Record<string, string> = { r: ':token', sair: ':token', f: ':codigo', t: ':codigo' }
 
 /**
  * O caminho da tela sem query nem hash, com ids (números), tokens (16+ letras, números, - e _, com algum número) e o
- * token ou código das páginas públicas (/r, /f e /sair) trocados pelo nome: o mesmo erro na mesma tela é um erro só.
+ * token ou código das páginas públicas (/r, /f, /t e /sair) trocados pelo nome: o mesmo erro na mesma tela é um erro só.
  */
 export function localDaTela(caminho: string): string {
   const partes = (caminho.split(/[?#]/)[0] ?? '').split('/')

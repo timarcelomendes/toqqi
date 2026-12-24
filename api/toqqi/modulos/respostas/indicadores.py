@@ -2,6 +2,13 @@
 valor exato: 12,5 → 13 e −12,5 → −13 (Decimal com ROUND_HALF_UP)."""
 from decimal import ROUND_HALF_UP, Decimal
 
+from sqlalchemy import and_
+
+from toqqi.modelos import Resposta
+
+# As respostas do CSAT. O toque que o cliente dá pelo ímã (0041, docs/api-imas.md) é um chamado, não a resposta de uma
+# pesquisa: fica fora do índice e da taxa de resposta. Quem chama quase sempre tem um problema, e contaria como queda.
+CSAT = and_(Resposta.tipo_nota == "csat", Resposta.canal != "ima")
 FAIXAS = ((75, "excelente"), (50, "muito_bom"), (0, "pode_melhorar"))
 ROTULOS_GRUPO = {"detrator": "Detrator", "neutro": "Neutro", "promotor": "Promotor",
                  "insatisfeito": "Insatisfeito", "satisfeito": "Satisfeito"}

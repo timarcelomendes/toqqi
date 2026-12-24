@@ -1,6 +1,7 @@
 // Hoje, sem toque para dar: está tudo em dia ou falta alguma coisa para o Toqqi trabalhar. E o que não está andando, em voz
 // baixa, embaixo da turma.
 import type { CarteiraRitmo, Permissao } from '@/api'
+import { faltaContar } from './contar'
 import { diasAtras, noDia } from './frases'
 
 export interface Passo {
@@ -43,6 +44,10 @@ export function oQueFalta(c: CarteiraRitmo | null, pausado: boolean, { pode, adm
 export interface Aviso {
   texto: string
   passo?: Passo
+}
+/** A notícia que ainda falta contar a alguém. */
+export function aContar(c: CarteiraRitmo | null): Aviso | null {
+  return c?.conversa ? { texto: faltaContar(c.conversa), passo: { rotulo: 'Continuar', para: `/contar/${c.conversa.id}` } } : null
 }
 /** O que não está andando, enquanto o resto anda. */
 export function avisos(c: CarteiraRitmo | null, { admin }: Quem): Aviso[] {

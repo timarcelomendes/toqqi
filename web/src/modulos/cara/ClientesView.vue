@@ -11,6 +11,7 @@ import Esperando from './Esperando.vue'
 import MaisDetalhes from './MaisDetalhes.vue'
 import { querProcurar } from './busca'
 import { comoEsta } from './frases'
+import { atalhosDe } from './lugares'
 import { humorDaDecisao, humorDoCliente } from './humor'
 import { usarPaginas } from './usarPaginas'
 
@@ -37,6 +38,7 @@ watch(busca, () => {
 onBeforeUnmount(() => clearTimeout(espera))
 onMounted(() => void ler())
 
+const atalhos = computed(() => (resposta.value && total.value ? atalhosDe('clientes', sessao.pode) : []))
 const campo = ref<HTMLInputElement | null>(null)
 watch(
   querProcurar,
@@ -70,6 +72,9 @@ function abrirPrimeiro() {
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="var(--sombra)" stroke-width="2.2" stroke-linecap="round"><circle cx="8.8" cy="8.8" r="6.3" /><path d="M13.6 13.6L18 18" /></svg>
         <input ref="campo" v-model="busca" type="search" aria-label="Procurar um cliente" :placeholder="total > 1 ? `Procurar entre ${total.toLocaleString('pt-BR')}` : 'Procurar'" autocomplete="off" enterkeyhint="search" @keydown.enter="abrirPrimeiro" />
       </label>
+      <nav v-if="atalhos.length" class="atalhos" aria-label="O que dá para fazer" data-atalhos>
+        <RouterLink v-for="a in atalhos" :key="a.para" :to="a.para">{{ a.rotulo }}</RouterLink>
+      </nav>
     </div>
 
     <ul v-if="grade.length" class="grade" :aria-busy="lendo">
@@ -101,6 +106,9 @@ function abrirPrimeiro() {
 .busca input { flex: 1; min-width: 0; height: 100%; background: none; font: inherit; outline: none !important; }
 .busca input::placeholder { color: var(--sombra); opacity: 1; }
 .busca input::-webkit-search-cancel-button { appearance: none; }
+.atalhos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+.atalhos a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1.5px solid var(--risco); border-radius: 999px; font-size: 15px; font-weight: 600; white-space: nowrap; transition: border-color 0.2s, background 0.2s; }
+.atalhos a:hover { border-color: var(--coral); background: var(--rosa); }
 .grade { display: flex; flex-wrap: wrap; justify-content: center; gap: 36px 12px; width: min(100% - 40px, 860px); margin: 44px auto 0; }
 .grade li { width: 160px; }
 .um { display: flex; flex-direction: column; align-items: center; height: 100%; border-radius: 24px; text-align: center; }
@@ -109,6 +117,7 @@ function abrirPrimeiro() {
 .antigo .rosto { opacity: 0.45; }
 .nome { max-width: 100%; margin-top: 12px; line-height: 21px; font-weight: 700; letter-spacing: -0.01em; overflow-wrap: anywhere; text-wrap: balance; }
 @media (max-width: 719.98px) {
+  .atalhos a { padding: 0 14px; font-size: 14.5px; }
   .grade { gap: 28px 4px; width: calc(100% - 24px); }
   .grade li { width: calc((100% - 8px) / 3); }
 }

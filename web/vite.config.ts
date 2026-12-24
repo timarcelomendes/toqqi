@@ -9,13 +9,15 @@ const raiz = (caminho: string) => fileURLToPath(new URL(caminho, import.meta.url
 
 /**
  * Páginas públicas (/r/:token, /f/:codigo, /sair/:token e /sair) são servidas por responder.html, uma entrada
- * separada e leve. Em produção, configure o mesmo no servidor (veja o README).
+ * separada e leve, e a do ímã (/t/:codigo), por toque.html. Em produção, configure o mesmo no servidor (veja o README).
  */
 function paginasPublicas(): Plugin {
   const reescrever: Connect.NextHandleFunction = (req, _res, next) => {
     if (req.url && (/^\/(r|f|sair)\/[^/]/.test(req.url) || /^\/sair\/?(\?|$)/.test(req.url))) {
       const i = req.url.indexOf('?')
       req.url = '/responder.html' + (i >= 0 ? req.url.slice(i) : '')
+    } else if (req.url && /^\/t\/[^/]/.test(req.url)) {
+      req.url = '/toque.html'
     } else if (req.url) {
       // Guias do site: /guias → guias.html, /reduzir-churn → reduzir-churn.html (no Render, as regras do render.yaml).
       const guia = paginaDoEndereco(req.url)
@@ -130,6 +132,7 @@ export default defineConfig({
       input: {
         app: raiz('./index.html'),
         responder: raiz('./responder.html'),
+        toque: raiz('./toque.html'),
         ...Object.fromEntries(PAGINAS.map((g) => [g.caminho, raiz(`./${g.caminho}.html`)])),
       },
     },

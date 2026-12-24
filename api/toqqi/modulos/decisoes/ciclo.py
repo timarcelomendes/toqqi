@@ -13,7 +13,7 @@ from toqqi.core.deps import Contexto
 from toqqi.modelos import Assinatura, Decisao, Empresa, NotaFiscal
 from toqqi.modulos.decisoes import configuracao, servico
 from toqqi.modulos.decisoes.compras import _meses
-from toqqi.modulos.decisoes.regras import JANELA_RESULTADO, ROTULOS_TIPO, TOQUE
+from toqqi.modulos.decisoes.regras import JANELA_RESULTADO, PROPRIOS, ROTULOS_TIPO
 from toqqi.modulos.painel import servico as painel
 from toqqi.modulos.respostas.temas import ROTULOS
 
@@ -96,7 +96,7 @@ def _comparacao(s: Session, agora) -> dict | None:
     fim = func.coalesce(Decisao.executada_em, Decisao.decidida_em, Decisao.expira_em)
     linhas = s.execute(select(Decisao.empresa_id, Decisao.situacao, fim.label("fim")).where(
         Decisao.empresa_id.is_not(None), Decisao.situacao.in_(("executada", "recusada", "expirada")),
-        Decisao.tipo.not_in(("retorno_concluido", TOQUE)), fim <= agora - JANELA_RESULTADO)
+        Decisao.tipo.not_in(("retorno_concluido", *PROPRIOS)), fim <= agora - JANELA_RESULTADO)
         .order_by(fim, Decisao.id)).all()
     vistas, grupos = set(), {"com": [], "sem": []}
     for x in linhas:
@@ -122,7 +122,7 @@ def resultado(ctx: Contexto) -> dict:
         voltas = _voltas(s, hoje)
         situacoes = Counter()
         for sit, medida in s.execute(select(Decisao.situacao, Decisao.resultado.is_not(None))
-                                     .where(Decisao.tipo != TOQUE)):
+                                     .where(Decisao.tipo.not_in(PROPRIOS))):
             situacoes[sit] += 1
             situacoes["medindo"] += sit == "executada" and not medida
         tem_notas = bool(s.scalar(select(select(NotaFiscal.id).exists())))

@@ -18,6 +18,12 @@ export const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 export const reais = (v: number) => moedaInteira(v).replace(/\s/g, '\u00a0')
 export const mil = (v: number) => (v >= 10_000 ? `R$\u00a0${Math.round(v / 1000).toLocaleString('pt-BR')}\u00a0mil` : reais(v))
 
+/** Cada pessoa pelo primeiro nome; pelo nome inteiro, quando há outra com o mesmo. */
+export function nomesCurtos(pessoas: { id: number; nome: string }[]): Map<number, string> {
+  const curtos = pessoas.map((p) => primeiroNome(p.nome))
+  return new Map(pessoas.map((p, i) => [p.id, curtos.filter((c) => c === curtos[i]).length > 1 ? p.nome : curtos[i]!]))
+}
+
 // ---- os dias ----------------------------------------------------------------------------------------------------------
 
 /** O dia, contado a partir de hoje ("AAAA-MM-DD"), em UTC para não depender do fuso de quem lê. */
@@ -32,7 +38,7 @@ const noFuso = (data: string) => (data.length > 10 ? doDia.format(new Date(data)
 export const diasAtras = (hoje: string, data: string) => Math.round((Date.parse(`${hoje.slice(0, 10)}T00:00:00Z`) - Date.parse(`${noFuso(data)}T00:00:00Z`)) / 86_400_000)
 
 /** "18 de dezembro" (com o ano, quando não é o de hoje e passou de meio ano). */
-function noCalendario(hoje: string, dia: number): string {
+export function noCalendario(hoje: string, dia: number): string {
   const d = dataDe(hoje, dia)
   const outroAno = Math.abs(dia) > 180 && d.getUTCFullYear() !== Number(hoje.slice(0, 4)) ? ` de ${d.getUTCFullYear()}` : ''
   return `${d.getUTCDate() === 1 ? '1º' : d.getUTCDate()} de ${MESES[d.getUTCMonth()]}${outroAno}`
@@ -45,6 +51,13 @@ export function noDia(hoje: string, dia: number): string {
 }
 /** Daqui a `n` dias: "hoje", "amanhã", "na quinta" ou "em 9 dias". */
 export const daquiA = (hoje: string, n: number) => (n <= 0 ? 'hoje' : n < 7 ? noDia(hoje, -n) : `em ${n} dias`)
+
+const HORA = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, hour: 'numeric', minute: '2-digit' })
+/** "8h" ou "8h30", em Brasília. */
+export function horaDe(momento: string): string {
+  const [h, m] = HORA.format(new Date(momento)).split(':')
+  return `${Number(h)}h${m === '00' ? '' : m}`
+}
 
 export function saudacao(nome: string | null | undefined, agora: Date = new Date()): string {
   const hora = Number(new Intl.DateTimeFormat('en-GB', { timeZone: FUSO, hour: '2-digit', hourCycle: 'h23' }).format(agora))
@@ -77,6 +90,9 @@ interface Dados {
   normal?: number
   atual?: number
   compras?: { atual: number; anterior: number } | null
+  /** Foi o cliente quem chamou, pelo ímã (docs/api-imas.md), e o nome que ele escreveu. */
+  ima?: boolean
+  quem?: string | null
 }
 const dadosDe = (d: Pick<Decisao, 'dados'>) => d.dados as Dados
 /** Compra pelo menos 20% menos do que antes. */
@@ -102,6 +118,14 @@ export function cenaDoToque(d: Decisao, porMes: number | null, hoje: string): Ce
       return { sub, fala: `Nos últimos 30 dias, ${quanto}.${x.atual ? (parte < 0.5 ? ' Menos da metade.' : ` ${Math.round(100 * (1 - parte))}% a menos.`) : ''}`, leg: '' }
     }
     return { sub, fala: `Está há ${x.dias} dias sem comprar.${x.intervalo ? ` Antes, comprava ${costume(x.intervalo).replace(/ dias$/, '')}.` : ''}`, leg: '' }
+  }
+  if (x.ima && d.tipo !== 'retorno_concluido') {
+    const quando = x.data_resposta ? `, ${noDia(hoje, diasAtras(hoje, x.data_resposta))} às ${horaDe(x.data_resposta)}` : ''
+    return {
+      sub: quantoCompra(porMes),
+      fala: x.comentario ? `“${x.comentario}”` : x.nota === 3 ? 'Encostou no ímã e escolheu a carinha de mais ou menos.' : 'Encostou no ímã e disse que algo deu errado.',
+      leg: `${x.quem ? `${primeiroNome(x.quem)}, pelo ímã` : 'Pelo ímã'}${quando}`,
+    }
   }
   const quando = x.data_resposta ? `, ${noDia(hoje, diasAtras(hoje, x.data_resposta))}` : ''
   const mais = d.tipo === 'retorno_concluido' ? '. Já resolvemos, falta contar.' : pedeMenos(x) ? '. E está pedindo menos.' : ''

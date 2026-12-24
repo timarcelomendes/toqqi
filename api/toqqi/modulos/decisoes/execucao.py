@@ -39,7 +39,7 @@ from toqqi.modelos import Acao, Contato, Decisao, Empresa, NotaFiscal, Responsav
 from toqqi.modulos.decisoes import configuracao
 from toqqi.modulos.decisoes.compras import voltou_ao_normal
 from toqqi.modulos.decisoes.geracao import CONCLUIDO, QUEDA, contato_recente
-from toqqi.modulos.decisoes.regras import JANELA_NOTA_DEPOIS, JANELA_RESULTADO, TOQUE, celular
+from toqqi.modulos.decisoes.regras import JANELA_NOTA_DEPOIS, JANELA_RESULTADO, NOTICIA, PROPRIOS, celular
 from toqqi.modulos.envios.configuracao import na_janela, provedor_ok
 from toqqi.modulos.envios.configuracao import obter as obter_envios
 from toqqi.modulos.envios.descadastro import esta_descadastrado
@@ -201,7 +201,10 @@ def impedimento(s: Session, d: Decisao, contato: Contato | None, agora: datetime
     if d.canal in ("whatsapp", "email"):
         if not contato.recebe_pesquisas or esta_descadastrado(s, contato.email, contato.telefone):
             return MSG_SAIU
-        if contato_recente(s, contato.id, agora, exceto=d.id, acao_id=d.acao_id if d.tipo == CONCLUIDO else None):
+        # a notícia de uma conversa e a resposta a quem chamou pelo ímã não esperam os 14 dias
+        esperam = d.tipo != NOTICIA and not (d.dados or {}).get("ima")
+        if esperam and contato_recente(s, contato.id, agora, exceto=d.id,
+                                       acao_id=d.acao_id if d.tipo == CONCLUIDO else None):
             return MSG_RECENTE
     if d.canal == "email":
         return MSG_SEM_EMAIL if not contato.email else MSG_PROVEDOR if not provedor_ok() else None
@@ -272,12 +275,13 @@ def despachar(execucao: Execucao) -> None:
 
 def executar_uma(conta_id: int, decisao_id: int, quem_aceitou_email: str | None = None,
                  mesmo_pausado: bool = False) -> bool:
-    """Executa uma decisão aceita cuja hora chegou (e que ninguém desfez). Pausada, a conta segura as que esperam."""
+    """Executa uma decisão aceita cuja hora chegou (e que ninguém desfez). Pausada, a conta segura as que esperam, menos
+    as notícias, que não são decisões do Toqqi."""
     with em_conta(conta_id) as s:
-        if not mesmo_pausado and configuracao.obter(s, criar=False).pausado:
-            return False
         d = s.get(Decisao, decisao_id, with_for_update=True)
         if d is None or d.situacao != "aceita" or d.executar_em is None or d.executar_em > relogio.agora():
+            return False
+        if not mesmo_pausado and d.tipo != NOTICIA and configuracao.obter(s, criar=False).pausado:
             return False
         execucao = executar(s, d, relogio.agora(), quem_aceitou_email)
     despachar(execucao)
@@ -366,14 +370,14 @@ def medir_resultados() -> int:
     agora = relogio.agora()
     with modo_sistema() as s:
         contas = list(s.scalars(select(Decisao.conta_id).where(
-            Decisao.situacao == "executada", Decisao.tipo != TOQUE, Decisao.resultado.is_(None)).distinct()))
+            Decisao.situacao == "executada", Decisao.tipo.not_in(PROPRIOS), Decisao.resultado.is_(None)).distinct()))
     total = 0
     for conta_id in contas:
         try:
             with em_conta(conta_id) as s:
                 tem_notas = bool(s.scalar(select(
                     select(NotaFiscal.id).where(NotaFiscal.conta_id == conta_id).exists())))
-                for d in s.scalars(select(Decisao).where(Decisao.situacao == "executada", Decisao.tipo != TOQUE,
+                for d in s.scalars(select(Decisao).where(Decisao.situacao == "executada", Decisao.tipo.not_in(PROPRIOS),
                                                          Decisao.resultado.is_(None))
                                    .order_by(Decisao.executada_em).limit(LOTE).with_for_update(skip_locked=True)):
                     resultado = medir(s, d, agora, tem_notas)

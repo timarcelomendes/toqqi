@@ -33,8 +33,12 @@ caminho para a Ajuda › Onde fica cada coisa.
 | Respostas | `/disseram` | Felizes, mais ou menos e tristes, do que os tristes falam e as palavras de cada um. |
 | Pesquisas | `/pesquisa` | A pergunta como o cliente a vê e a regra dos envios numa frase. |
 | Resultado | `/voltaram` | Quanto voltou, quem voltou e a comparação com quem ficou sem toque. |
-
 | Começar | `/comecar` | O primeiro dia, em três perguntas, uma por vez (só administrador). |
+| Contar uma notícia | `/contar` | Quem já pode ouvir, para quem ligar e quem ainda não pode (docs/api-conversas.md). |
+| Fazer os ímãs | `/imas` | O ímã de cada cliente, para imprimir (docs/api-imas.md). |
+| Se alguém sair | `/se-alguem-sair` | Quanto só conhece uma pessoa da equipe (docs/api-ritmo.md §8). |
+
+As três últimas são atalhos no alto de **Clientes** (`atalhos` em `lugares.ts`), só para quem tem `decisoes.aceitar`.
 
 As páginas de sempre continuam nos endereços delas, com as cores novas, e aparecem embaixo de cada tela (`MaisDetalhes`): lista
 completa, todas as respostas, painel, relatórios, formulários, envios, mês a mês. Na tela de um cliente, "Ficha completa"
@@ -72,6 +76,8 @@ pesquisa desligada ou parada. A frase só diz que os outros "estão bem" quando 
   enquanto a cena rola.
 - `usarDia.ts`: a fila do dia, os já vistos, dar, adiar, recusar e desfazer. Um estado só para Hoje e para o cliente.
 - `frases.ts` e `historia.ts`: tudo o que a tela diz. `lugares.ts`: o menu e as páginas de cada lugar.
+- `contar.ts`, `pontes.ts` e `qr.ts`: as palavras e as contas de Contar, Se alguém sair e Fazer os ímãs. `NumeroNaFrase.vue` e
+  `DiaNaFrase.vue`: um número e um dia que se trocam na própria frase. `Rostos.vue`: a fila de carinhas em que se escolhe uma.
 - `usarCara.ts`: liga a classe `cara` e pinta a barra do navegador no celular. Toda tela fora da moldura que usa o visual novo
   (como `/comecar`) chama isto. `Escala.vue`: as notas para experimentar, na Pesquisa e no Começar.
 
@@ -84,6 +90,8 @@ pesquisa desligada ou parada. A frase só diz que os outros "estão bem" quando 
 - Quem dá é quem fala, ou a pessoa não tem e-mail para ser avisada: a conversa abre no próprio clique (e a tela diz por quê).
 - Pelo teclado, depois de um toque o foco vai para o próximo; no fim, para o recado.
 - Reler a fila não apaga o que a pessoa escreveu.
+- Com Hoje aberta, a fila é relida a cada 30 segundos. Quem chega é anunciado ("X acabou de chamar. Ver agora"), e quem está em cena
+  continua.
 
 ## 6. Medidas
 

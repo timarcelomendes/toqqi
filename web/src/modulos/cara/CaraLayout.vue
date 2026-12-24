@@ -35,14 +35,15 @@ onMounted(() => {
 onBeforeUnmount(() => document.removeEventListener('visibilitychange', aoVoltarParaAba))
 
 const nome = computed(() => String(rota.name ?? ''))
-const nova = computed(() => ['inicio', 'empresa', 'clientes', 'disseram', 'pesquisa', 'voltaram'].includes(nome.value))
+const NOVAS = ['inicio', 'empresa', 'clientes', 'contar', 'contando', 'imas', 'se-alguem-sair', 'disseram', 'pesquisa', 'voltaram']
+const nova = computed(() => NOVAS.includes(nome.value))
 const emConfiguracoes = computed(() => !!configuracaoAtiva(rota.path))
 const lugares = computed(() => lugaresDe(sessao.pode))
 /** A tela de um cliente fica no lugar de onde se veio. */
 const aqui = ref<IdLugar | null>(null)
 watch(() => rota.path, (caminho) => (aqui.value = nome.value === 'empresa' ? (aqui.value ?? 'clientes') : (lugarDe(caminho)?.id ?? null)), { immediate: true })
 /** De um cliente ou de um formulário direto para outro, a tela monta de novo. */
-const chaveDe = (r: RouteLocationNormalizedLoaded) => (r.name === 'empresa' || r.name === 'formulario' ? `${r.name}-${String(r.params.id)}` : undefined)
+const chaveDe = (r: RouteLocationNormalizedLoaded) => (['empresa', 'formulario', 'contando'].includes(String(r.name)) ? `${String(r.name)}-${String(r.params.id)}` : undefined)
 const daPagina = computed(() => (nova.value || emConfiguracoes.value ? null : lugarDe(rota.path)))
 
 // ---- procurar, com "/" de qualquer tela, menos no meio de um texto ----

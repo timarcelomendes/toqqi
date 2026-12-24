@@ -104,7 +104,8 @@ verificar_configuracao() {
     if [[ -n ${!v:-} ]]; then presentes=$((presentes + 1)); else faltam="$faltam $v"; fi
   done
   if (( presentes == 0 )); then
-    info "Backup ainda não configurado: os segredos do repositório não foram criados. Nada a fazer (veja docs/backup.md)."
+    aviso "BACKUP DESLIGADO: nada foi copiado. Os segredos do repositório não foram criados (veja docs/backup.md)."
+    if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then echo "**Backup desligado: nada foi copiado.** Veja docs/backup.md." >> "$GITHUB_STEP_SUMMARY"; fi
     exit 0
   fi
   if [[ -n $faltam ]]; then

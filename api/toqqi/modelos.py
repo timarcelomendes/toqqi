@@ -225,6 +225,7 @@ class Empresa(Base):
     # 19/12/2026: o valor mensal veio das notas fiscais (`conectores/notas.py`); o gatilho `empresas_valor_manual`
     # desliga quando alguém muda o valor por outro caminho
     valor_mensal_auto: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    codigo_toque: Mapped[str | None] = mapped_column(Text)  # 0041: o código do ímã do cliente (/t/{codigo})
 
 
 class EmpresaHistorico(Base):
@@ -278,6 +279,7 @@ class Formulario(Base):
     ativo: Mapped[bool] = mapped_column(Boolean, server_default="true")
     publico: Mapped[bool] = mapped_column(Boolean, server_default="true")
     codigo_publico: Mapped[str] = mapped_column(Text)
+    do_toque: Mapped[bool] = mapped_column(Boolean, server_default="false")  # 0041: guarda os toques dos ímãs
     padrao_nps: Mapped[bool] = mapped_column(Boolean, server_default="false")
     padrao_csat: Mapped[bool] = mapped_column(Boolean, server_default="false")
     arquivado: Mapped[bool] = mapped_column(Boolean, server_default="false")
@@ -1094,6 +1096,41 @@ class Decisao(Base):
     avisada_em: Mapped[datetime | None] = mapped_column(TZ)
     criada_em: Mapped[datetime] = mapped_column(TZ, server_default=AGORA)
     atualizada_em: Mapped[datetime] = mapped_column(TZ, server_default=AGORA)
+    conversa_id: Mapped[int | None] = mapped_column(BigInteger)  # 0041: a notícia contada numa conversa
+
+
+class Conversa(Base):
+    """0041: uma notícia difícil contada aos clientes (docs/api-conversas.md)."""
+    __tablename__ = "conversas"
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    conta_id: Mapped[int] = mapped_column(BigInteger, server_default=CONTA_ATUAL)
+    tipo: Mapped[str] = mapped_column(Text)  # preco | atraso | vendedor | outra
+    frase: Mapped[str] = mapped_column(Text)
+    dados: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    texto: Mapped[str] = mapped_column(Text)
+    roteiro: Mapped[str] = mapped_column(Text)
+    assunto: Mapped[str] = mapped_column(Text)
+    criada_por: Mapped[int | None] = mapped_column(BigInteger)
+    criada_por_nome: Mapped[str | None] = mapped_column(Text)
+    criada_em: Mapped[datetime] = mapped_column(TZ, server_default=AGORA)
+    encerrada_em: Mapped[datetime | None] = mapped_column(TZ)
+
+
+class ConversaCliente(Base):
+    """Um cliente da conversa: o grupo dele, por quê, por onde falar e, depois de contado, a decisão `noticia`."""
+    __tablename__ = "conversas_clientes"
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    conta_id: Mapped[int] = mapped_column(BigInteger, server_default=CONTA_ATUAL)
+    conversa_id: Mapped[int] = mapped_column(BigInteger)
+    empresa_id: Mapped[int] = mapped_column(BigInteger)
+    contato_id: Mapped[int | None] = mapped_column(BigInteger)
+    responsavel_id: Mapped[int | None] = mapped_column(BigInteger)
+    decisao_id: Mapped[int | None] = mapped_column(BigInteger)
+    grupo: Mapped[str] = mapped_column(Text)  # avisar | ligar | esperar
+    motivo: Mapped[str | None] = mapped_column(Text)  # reclamou | parou | caiu | falta_contar | aberto | pesa | pedido
+    canal: Mapped[str | None] = mapped_column(Text)  # whatsapp | email | ligacao
+    valor_mes: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    fora: Mapped[bool] = mapped_column(Boolean, server_default="false")
 
 
 class DecisoesConfig(Base):

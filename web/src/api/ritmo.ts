@@ -42,6 +42,8 @@ export interface CarteiraRitmo {
   clientes: ClienteRitmo[]
   /** Como anda a pesquisa: se está saindo, se alguma já saiu e se alguém respondeu (null para quem não vê os envios). */
   pesquisa: { estado: 'ligado' | 'manual' | 'parado' | 'desligado'; mandada: boolean; respondida: boolean } | null
+  /** A notícia que ainda falta contar (docs/api-conversas.md); `nome`, quando é a um cliente só. */
+  conversa?: { id: number; tipo: 'preco' | 'atraso' | 'vendedor' | 'outra'; faltam: number; nome: string | null } | null
 }
 
 /** Um cliente na lista de todos: como ele está, sem a linha das compras. */
@@ -73,7 +75,8 @@ export interface Vozes {
   /** Do que quem está triste fala, do mais citado ao menos. */
   temas: { chave: string; rotulo: string; vezes: number }[]
   mais: boolean
-  vozes: { id: number; dia: number; quem: string | null; nota: number; tipo_nota: string; texto: string; empresa: { id: number; nome: string } | null }[]
+  /** `canal` "ima": ele encostou no ímã e mandou por conta própria. */
+  vozes: { id: number; dia: number; quem: string | null; nota: number; tipo_nota: string; canal?: string; texto: string; empresa: { id: number; nome: string } | null }[]
 }
 
 export type CanalPesquisa = 'email' | 'whatsapp' | 'whatsapp_e_email'
@@ -94,7 +97,7 @@ export interface PesquisaToqqi {
 }
 
 export type ItemHistoria = { id: number; dia: number } & (
-  | { tipo: 'resposta'; quem: string | null; nota: number | null; tipo_nota: string | null; grupo: string | null; texto: string | null }
+  | { tipo: 'resposta'; quem: string | null; nota: number | null; tipo_nota: string | null; grupo: string | null; canal?: string; texto: string | null }
   | {
       tipo: 'toque'
       quem: string | null
@@ -106,6 +109,7 @@ export type ItemHistoria = { id: number; dia: number } & (
       voltou_em: number | null
     }
   | { tipo: 'resolvido'; quem: string | null; texto: string }
+  | { tipo: 'noticia'; quem: string | null; com: string | null; canal: CanalDecisao; texto: string | null; frase: string; conversa: number | null }
   | { tipo: 'perdida' | 'reativada'; texto: string | null }
 )
 

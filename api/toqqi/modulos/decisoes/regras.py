@@ -31,7 +31,15 @@ CAMADAS = {"cliente": "Cliente", "semana": "Semana", "gestao": "Gestão"}
 # 0040: o toque que o gestor dá por conta própria (docs/api-ritmo.md §4). Fica fora de `TIPOS`: não é decisão do Toqqi,
 # então não se configura, não expira e não entra no resultado nem no Boletim.
 TOQUE = "toque"
-ROTULOS_TIPO = {**{t: x["rotulo"] for t, x in TIPOS.items()}, TOQUE: "Toque por conta própria"}
+# 0041: a notícia contada numa conversa (docs/api-conversas.md). Também não é decisão do Toqqi, e não conta como toque:
+# não aparece na fila, não pinta a carinha de "tocado" e não ocupa os 14 dias entre uma mensagem e outra.
+NOTICIA = "noticia"
+PROPRIOS = (TOQUE, NOTICIA)
+# 0041: o canal da resposta que o cliente deu pelo ímã (docs/api-imas.md): ele chamou, então quem responde não espera
+# os 14 dias, e "mais ou menos" também pede um toque.
+IMA = "ima"
+ROTULOS_TIPO = {**{t: x["rotulo"] for t, x in TIPOS.items()}, TOQUE: "Toque por conta própria",
+                NOTICIA: "Notícia contada"}
 
 NIVEIS = ("desligado", "caso_a_caso", "permanente")
 NIVEL_PADRAO = "caso_a_caso"

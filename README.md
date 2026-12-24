@@ -56,14 +56,17 @@ Dois serviços apontando para este mesmo repositório:
 
 Assim, um commit que só mexe no backend republica só a API, e vice-versa. Os testes no GitHub seguem a mesma regra.
 
-**Tarefas agendadas** (robô de envio, lembretes, envios pendentes, webhooks, fila da IA, alerta de pico de reclamações,
-resumo semanal e rotinas da assinatura): a rotina do GitHub `.github/workflows/tarefas.yml` chama
-`POST /api/v1/interno/tarefas` a cada 30 minutos, sem custo. Ela precisa do segredo `TAREFAS_TOKEN` no GitHub
-(*Settings › Secrets and variables › Actions*), com o mesmo valor da variável `TAREFAS_TOKEN` da toqqi-api no Render; dá
-para rodar à mão em *Actions › Tarefas agendadas › Run workflow*. Cada conta decide se é hora, então os atrasos do GitHub
-não fazem mal. O GitHub desliga a rotina depois de 60 dias sem commits (avisa por e-mail; religar em *Actions*).
-O Cron Job do Render (`toqqi-tarefas`, `python -m toqqi.tarefas` direto no banco, mais pontual, mínimo de US$ 1 por mês)
-está comentado no `render.yaml` com o passo a passo para voltar, quando a API estiver no plano pago.
+**Tarefas agendadas** (robô de envio, lembretes, envios pendentes, webhooks, fila da IA, toques, alerta de pico de
+reclamações, resumo semanal e rotinas da assinatura): rodam **dentro da toqqi-api**, a cada `ROBO_MINUTOS` (10, no
+`render.yaml`; 0 desliga), uma rodada por vez (`api/toqqi/robo.py`). Isso pede a API no plano que não dorme (0,5 CPU e 512 MB,
+US$ 7 por mês, escolhido no painel): no grátis, ela para com 15 minutos sem uso, e o robô junto. `GET /api/v1/saude` mostra
+em `robo.ultima` quando ele passou.
+De reserva, a rotina do GitHub `.github/workflows/tarefas.yml` chama `POST /api/v1/interno/tarefas`, com o segredo
+`TAREFAS_TOKEN` (*Settings › Secrets and variables › Actions*, o mesmo valor da toqqi-api no Render). Ela pede uma rodada a
+cada 30 minutos, mas o GitHub pula a maioria: não conte com ela para nada com hora. Dá para rodar à mão em *Actions › Tarefas
+agendadas › Run workflow*. O GitHub a desliga depois de 60 dias sem commits (avisa por e-mail; religar em *Actions*).
+O Cron Job do Render (`toqqi-tarefas`, `python -m toqqi.tarefas` direto no banco, mínimo de US$ 1 por mês) está comentado no
+`render.yaml`, para o caso de o robô precisar sair da API.
 
 **IA (OpenAI)**: a chave `OPENAI_API_KEY` vai no painel do Render, em *Environment*, na toqqi-api (e no toqqi-tarefas,
 se o Cron Job estiver ligado), e não no `render.yaml`. Sem ela, tudo funciona e os temas seguem por palavras-chave. Detalhes em
@@ -122,8 +125,8 @@ volta dos não tratados), a indicação aberta vira "cliente" sozinha quando a p
 custo de cada tema (valor mensal das empresas com nota baixa que o citam).
 
 ## Monitor externo
-`GET /api/v1/saude` (sem login) responde `{"ok": true, "banco": true, "versao": "a1b2c3d"}` quando a API e o banco
-respondem (um `SELECT 1` de até 3 s); com o banco fora, **503** com `ok` e `banco` em `false`. `versao` é o commit
+`GET /api/v1/saude` (sem login) responde `{"ok": true, "banco": true, "versao": "a1b2c3d", "robo": {"minutos": 10,
+"ultima": "…"}}` quando a API e o banco respondem (um `SELECT 1` de até 3 s); com o banco fora, **503** com `ok` e `banco` em `false`. `versao` é o commit
 publicado (`RENDER_GIT_COMMIT`, curto; "local" fora do Render): mostra se o deploy subiu. Ligue um monitor grátis que
 confira a cada 5 minutos e mande e-mail quando cair (ação do Marcelo; escolha um dos dois):
 - **UptimeRobot** (uptimerobot.com, plano grátis): *New monitor* › tipo *HTTP(s)*, URL

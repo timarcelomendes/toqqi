@@ -6,6 +6,8 @@ from toqqi.core.deps import Contexto, requer, requer_admin
 from toqqi.core.paginacao import Pagina, pagina
 from toqqi.modulos.acoes.automatica import coletar_alertas, enviar_alertas
 from toqqi.modulos.acoes.passos import coletar_passos, sugerir_passos
+from toqqi.modulos.decisoes.na_hora import coletar_toques
+from toqqi.modulos.decisoes.na_hora import gerar as gerar_toques
 from toqqi.modulos.ia.servico import analisar as analisar_com_ia
 from toqqi.modulos.ia.servico import coletar_analises
 from toqqi.modulos.integracoes.webhooks import coletar_entregas, entregar_lista
@@ -40,12 +42,13 @@ def listar(filtros: Annotated[FiltrosRespostas, Query()], pg: Pagina = Depends(p
 @router.post("/respostas", status_code=201)
 def registrar(dados: RespostaManualIn, tarefas: BackgroundTasks, ctx: Contexto = Depends(EDITAR)):
     with (coletar_entregas() as entregas, coletar_alertas() as alertas, coletar_analises() as analises,
-          coletar_passos() as passos):
+          coletar_passos() as passos, coletar_toques() as toques):
         resultado = servico.registrar_manual(ctx, dados)
     tarefas.add_task(entregar_lista, entregas)  # webhooks de saída (resposta.criada), depois do commit
     tarefas.add_task(enviar_alertas, alertas)   # "Alerta de risco" ao responsável
     tarefas.add_task(analisar_com_ia, analises)  # análise do comentário pela IA
     tarefas.add_task(sugerir_passos, passos)  # passos da ação automática sugeridos pela IA
+    tarefas.add_task(gerar_toques, toques)  # a nota baixa vira toque na hora
     return resultado
 
 

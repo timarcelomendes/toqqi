@@ -24,6 +24,10 @@ class Config(BaseSettings):
     AMBIENTE: Literal["desenvolvimento", "producao"] = "desenvolvimento"
     # Protege POST /interno/tarefas (rodar as tarefas à mão). Vazio = rota desligada (404).
     TAREFAS_TOKEN: str = ""
+    # O robô dentro da API (toqqi/robo.py): de quantos em quantos minutos as tarefas rodam. 0 = desligado.
+    ROBO_MINUTOS: int = Field(default=0, ge=0, le=60)
+    # A nota baixa vira toque logo depois da resposta (decisoes/na_hora.py). False = só na rodada das tarefas.
+    TOQUE_NA_HORA: bool = True
     SUPERADMIN_EMAILS: str = ""
     # Entrar com o Google (docs/api-login-google.md): o "ID do cliente OAuth" (tipo Aplicativo da Web) criado no Google
     # Cloud, terminado em .apps.googleusercontent.com. Não é segredo (vai para o navegador). Vazio = sem o botão.

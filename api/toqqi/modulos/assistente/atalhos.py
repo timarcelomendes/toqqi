@@ -22,6 +22,9 @@ ATALHOS: dict[str, Atalho] = {a.chave: a for a in (
     Atalho("respostas", "Respostas", "/respostas", "respostas.ver"),
     Atalho("planos_de_acao", "Planos de ação", "/planos-de-acao", "acoes.ver"),
     Atalho("decisoes", "Decisões do Toqqi", "/decisoes", "decisoes.aceitar"),  # 0036
+    Atalho("contar", "Contar uma notícia", "/contar", "decisoes.aceitar"),  # 0041
+    Atalho("imas", "Ímãs", "/imas", "decisoes.aceitar"),
+    Atalho("se_alguem_sair", "Se alguém sair", "/se-alguem-sair", "decisoes.aceitar"),
     Atalho("crescimento", "Crescimento", "/crescimento/indicacoes", "crescimento.ver"),
     Atalho("relatorios", "Relatórios", "/relatorios/empresas", "relatorios.ver"),
     Atalho("equipe", "Equipe", "/equipe", "equipe.gerenciar"),

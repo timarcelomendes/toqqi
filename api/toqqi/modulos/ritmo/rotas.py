@@ -4,7 +4,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Query
 
 from toqqi.core.deps import Contexto, requer
 from toqqi.modulos.decisoes.rotas import agendar_saida
-from toqqi.modulos.ritmo import servico
+from toqqi.modulos.ritmo import pontes, servico
 from toqqi.modulos.ritmo.esquemas import ToqueIn
 
 router = APIRouter(prefix="/ritmo", tags=["ritmo"])
@@ -36,6 +36,12 @@ def vozes(humor: Literal["feliz", "neutro", "triste"] | None = None,
 def pesquisa(ctx: Contexto = Depends(requer("envios.ver"))):
     """A pergunta que os clientes recebem, a regra dos envios e o que sai no próximo dia."""
     return servico.pesquisa(ctx)
+
+
+@router.get("/pontes")
+def se_alguem_sair(ctx: Contexto = Depends(requer("contatos.ver", "decisoes.aceitar"))):
+    """Quanto das compras só conhece uma pessoa da equipe, e quais clientes."""
+    return pontes.ver(ctx)
 
 
 @router.get("/clientes/{empresa_id}")

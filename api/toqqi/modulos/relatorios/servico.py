@@ -63,7 +63,7 @@ from toqqi.modulos.respostas import temas as temas_mod
 from toqqi.modulos.respostas.servico import ROTULOS_CANAL, ROTULOS_SENTIMENTO, bloco_csat, valor_contexto
 
 NPS = Resposta.tipo_nota == "nps"
-CSAT = Resposta.tipo_nota == "csat"
+CSAT = ind.CSAT
 COM_NOTA = Resposta.tipo_nota.in_(("nps", "csat"))
 MAX_PONTOS = 1000
 MAX_SEM_RESPOSTA = 1000

@@ -89,7 +89,7 @@ Resultados:
 - `GET /formularios/{id}/respostas.csv?de=&ate=` → CSV `;` com Data, Contato, E-mail, Empresa, Canal, Referência, contexto e uma coluna por pergunta.
 
 `Resposta` = `{id, formulario: {id,nome}, contato: {id,nome,email}|null, empresa: {id,nome}|null, canal
-("email"|"whatsapp"|"link"|"qr"|"widget"|"api"|"importacao"|"manual"), nota|null, tipo_nota: "nps"|"csat"|null, grupo|null,
+("email"|"whatsapp"|"link"|"qr"|"widget"|"api"|"importacao"|"manual"|"ima" desde a 0041), nota|null, tipo_nota: "nps"|"csat"|null, grupo|null,
 comentario (resumo "Pergunta: resposta"), respostas: {pergunta_id: valor}, contexto: {pedido?, nota_fiscal?, rota?, motorista?,
 filial?, transportadora?}, referencia|null, criada_em}`.
 

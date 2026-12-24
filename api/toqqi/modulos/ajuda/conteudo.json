@@ -284,6 +284,122 @@
       ]
     },
     {
+      "id": "contar-uma-noticia",
+      "grupo": "ciclo",
+      "titulo": "Contar uma notícia difícil",
+      "objetivo": "Avisar que o preço sobe, que a entrega atrasa ou que mudou quem atende, sem perder quem está por um fio.",
+      "somente_admin": false,
+      "onde": [
+        "Clientes",
+        "Contar uma notícia"
+      ],
+      "atalho": "contar",
+      "como": [
+        "Em Clientes, toque em “Contar uma notícia” e escolha o que é.",
+        "Ajuste a frase: toque nas partes sublinhadas para mudar quanto, quando e por quê.",
+        "Confira os três grupos: “Pode avisar”, “Ligue você” e “Ainda não”. Toque numa carinha para ver a mensagem dela ou o motivo.",
+        "Mude o texto se quiser: vale para o grupo todo. Em “Com este, melhor…”, passe um cliente para outro grupo.",
+        "Clique em “Avisar”. Os e-mails saem, e os outros aparecem um por um, com o telefone e o que dizer."
+      ],
+      "resultado": "Quem ainda não podia ouvir fica guardado, com o motivo, e entra na fila sozinho quando puder. Depois, a mesma tela mostra quem continuou comprando e, no aumento de preço, quanto entrou a mais por mês.",
+      "veja": [
+        "contatos#contar-uma-noticia-dificil",
+        "planos-de-acao#decisoes-do-toqqi"
+      ],
+      "palavras": [
+        "contar uma notícia difícil",
+        "aumento de preço",
+        "aumentar o preço",
+        "subir o preço",
+        "reajuste",
+        "atraso na entrega",
+        "entrega atrasada",
+        "avisar os clientes",
+        "contar uma notícia",
+        "má notícia",
+        "mudou o vendedor",
+        "trocar o vendedor",
+        "aviso para todos",
+        "mensagem para todos",
+        "fechar no fim do ano"
+      ]
+    },
+    {
+      "id": "fazer-os-imas",
+      "grupo": "ciclo",
+      "titulo": "Dar um ímã a cada cliente",
+      "objetivo": "Deixar o cliente avisar na hora em que algo acontece, sem esperar a pesquisa.",
+      "somente_admin": false,
+      "onde": [
+        "Clientes",
+        "Fazer os ímãs"
+      ],
+      "atalho": "imas",
+      "como": [
+        "Em Clientes, toque em “Fazer os ímãs”. Cada cliente já tem o dele, com um código só seu.",
+        "Clique em “Imprimir” e corte: cabem oito por folha A4, em papel comum ou adesivo.",
+        "Entregue junto com o pedido, para ficar no balcão, na geladeira ou no caixa.",
+        "O cliente aponta a câmera, escolhe uma carinha e escreve se quiser."
+      ],
+      "resultado": "Se algo deu errado, o recado vira um toque em Hoje na mesma hora, com a mensagem pronta para responder. Com Hoje aberta, aparece “acabou de chamar”.",
+      "veja": [
+        "contatos#ima-de-cada-cliente"
+      ],
+      "palavras": [
+        "dar um ímã a cada cliente",
+        "ímã",
+        "ima",
+        "adesivo",
+        "qr code",
+        "nfc",
+        "cliente avisar",
+        "cliente chamar",
+        "reclamação na hora",
+        "recado do cliente",
+        "carinha",
+        "acabou de chamar",
+        "geladeira",
+        "ímãs",
+        "imprimir ímãs",
+        "folha de ímãs"
+      ]
+    },
+    {
+      "id": "se-alguem-sair",
+      "grupo": "ciclo",
+      "titulo": "Se alguém da equipe sair",
+      "objetivo": "Ver quanto das compras só conhece uma pessoa, e apresentar outra antes que ela saia.",
+      "somente_admin": false,
+      "onde": [
+        "Clientes",
+        "Se alguém sair"
+      ],
+      "atalho": "se_alguem_sair",
+      "como": [
+        "Em Clientes, toque em “Se alguém sair”. Cada parte mostra quanto só conhece aquela pessoa e quais são os clientes.",
+        "Clique em “Apresentar outra pessoa”. O Toqqi começa por quem mais compra e escreve a apresentação.",
+        "Escolha quem se apresenta e por onde, e clique em “Apresentar”.",
+        "Se a pessoa já saiu, clique em “já saiu”: os clientes passam para outra, e cada um fica sabendo."
+      ],
+      "resultado": "Cada apresentação diminui o que depende de uma pessoa só. Quem já falou com outra pessoa da equipe no último ano sai da conta.",
+      "veja": [
+        "contatos#se-alguem-sair",
+        "contatos#empresas-e-responsaveis"
+      ],
+      "palavras": [
+        "se alguém da equipe sair",
+        "vendedor saiu",
+        "vendedor vai sair",
+        "funcionário saiu",
+        "demissão",
+        "troca de vendedor",
+        "carteira do vendedor",
+        "risco de perder clientes",
+        "apresentar outra pessoa",
+        "substituto"
+      ]
+    },
+    {
       "id": "acompanhar-os-numeros",
       "grupo": "ciclo",
       "titulo": "Acompanhar os números",
@@ -845,7 +961,7 @@
               "tipo": "lista",
               "itens": [
                 "Hoje: os toques do dia. No fim da tela: Todos os toques e Planos de ação.",
-                "Clientes: todos, com a busca (a lupa, no alto, ou a tecla /). No fim da tela: Lista completa, que é a tela Contatos, e Indicações e ofertas, que é a tela Crescimento.",
+                "Clientes: todos, com a busca (a lupa, no alto, ou a tecla /) e três atalhos: Contar uma notícia, Fazer os ímãs e Se alguém sair. No fim da tela: Lista completa, que é a tela Contatos, e Indicações e ofertas, que é a tela Crescimento.",
                 "Respostas: o que eles disseram. No fim da tela: Todas as respostas, Painel, com os gráficos que antes ficavam no Início, e Relatórios.",
                 "Pesquisas: a pergunta e a regra dos envios. No fim da tela: Formulários e Envios.",
                 "Resultado: quem voltou a comprar. No fim da tela: Mês a mês."
@@ -1063,6 +1179,142 @@
             {
               "tipo": "paragrafo",
               "texto": "No cadastro do responsável, o campo “Aviso no Microsoft Teams” recebe o endereço de um fluxo do app Workflows do Teams: no canal, abra Fluxos de trabalho e use o modelo que posta no canal quando chega um webhook (em inglês, “Send webhook alerts to a channel”); ele gera o endereço para colar aqui. Com ele, o alerta de risco de cada nota baixa das empresas desse responsável chega também no canal, com o botão “Tratar no Toqqi”, mesmo que ele não tenha e-mail cadastrado. “Testar Teams” envia uma mensagem de teste. Os webhooks antigos do Teams (endereços com webhook.office.com) foram desligados pela Microsoft em 2026: troque pelo endereço do fluxo."
+            }
+          ]
+        },
+        {
+          "id": "contar-uma-noticia-dificil",
+          "titulo": "Contar uma notícia difícil aos clientes",
+          "somente_admin": false,
+          "atalho": "contar",
+          "palavras": [
+            "aumento",
+            "reajuste",
+            "preço",
+            "atraso",
+            "entrega",
+            "vendedor",
+            "aviso",
+            "comunicado",
+            "notícia",
+            "grupos"
+          ],
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "Um aumento de preço dito na hora errada vira motivo para o cliente sair. Em Clientes › Contar uma notícia, o Toqqi olha como cada um está e separa todos em três grupos."
+            },
+            {
+              "tipo": "lista",
+              "itens": [
+                "Pode avisar: quem está bem. O Toqqi manda por e-mail ou, se você preferir, deixa a conversa pronta no WhatsApp, uma por uma.",
+                "Ligue você: os que mais compram (até oito) e quem só tem telefone. A tela mostra o número e o que dizer.",
+                "Ainda não: quem reclamou há pouco, parou de comprar, está pedindo menos, tem um problema em aberto ou ainda não sabe que o problema dele foi resolvido. O motivo aparece ao tocar na carinha."
+              ]
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "O atraso de uma entrega e a troca de quem atende não podem esperar. Nesses casos, quem ficaria em “Ainda não” vai para “Ligue você”, com o cuidado a tomar."
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Num aviso para todos, fica de fora quem não compra há mais de quatro meses, quando as suas notas fiscais estão ligadas, e quem não tem telefone nem e-mail. A tela diz quantos são."
+            },
+            {
+              "tipo": "passos",
+              "itens": [
+                "Depois de começar, cada cliente que falta aparece na sua vez. “Já falei” passa ao próximo, e “Desfazer” volta atrás.",
+                "“Agora não” deixa para depois, e “Não contar” tira o cliente desta conversa.",
+                "Enquanto faltar alguém, Hoje lembra você. “Terminar esta” encerra a conversa e não manda o que ainda não saiu."
+              ]
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "O Toqqi acompanha as compras de cada um por 60 dias depois da notícia. No aumento, comprar antes de o preço novo valer ainda não conta como resposta."
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Quando muda quem atende, os clientes, os planos de ação abertos e os toques que esperavam passam para a pessoa nova."
+            },
+            {
+              "tipo": "dica",
+              "texto": "A notícia não conta como toque e não ocupa os 14 dias entre uma mensagem e outra. Quem saiu da lista só aparece para ligação. No plano Grátis, cada e-mail usa um dos envios do mês."
+            }
+          ]
+        },
+        {
+          "id": "ima-de-cada-cliente",
+          "titulo": "O ímã de cada cliente",
+          "somente_admin": false,
+          "atalho": "imas",
+          "palavras": [
+            "ímã",
+            "adesivo",
+            "qr",
+            "nfc",
+            "recado",
+            "carinha",
+            "código",
+            "balcão",
+            "ímãs",
+            "imprimir"
+          ],
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "Cada cliente pode ter um ímã com um QR Code só dele. Ele aponta a câmera, escolhe uma de três carinhas (Tudo certo, Mais ou menos, Algo deu errado), escreve se quiser e manda. Não precisa de aplicativo nem de senha."
+            },
+            {
+              "tipo": "lista",
+              "itens": [
+                "“Mais ou menos” e “Algo deu errado” viram um toque em Hoje na mesma hora e um plano de ação. Quem cuida do cliente recebe um e-mail quando algo deu errado.",
+                "“Tudo certo” fica em Respostas e na conversa com o cliente.",
+                "Se ele mandar de novo antes de alguém responder, o recado novo entra no mesmo toque."
+              ]
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Como foi o cliente quem chamou, a sua resposta não espera os 14 dias entre uma mensagem e outra."
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Em Clientes › Fazer os ímãs, imprima todos ou “Só este”. “Experimentar” abre a página como o cliente vê. “Copiar o link” serve para gravar o endereço num adesivo NFC: aí basta encostar o celular."
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Perdeu um ímã, ou ele foi parar na mão errada? “O ímã sumiu” troca o código, e o antigo para de funcionar."
+            },
+            {
+              "tipo": "dica",
+              "texto": "Quem chama quase sempre tem um problema. Por isso os toques do ímã ficam fora do CSAT e da taxa de resposta, mas os comentários entram nos assuntos das reclamações."
+            }
+          ]
+        },
+        {
+          "id": "se-alguem-sair",
+          "titulo": "Se alguém da equipe sair",
+          "somente_admin": false,
+          "atalho": "se_alguem_sair",
+          "palavras": [
+            "vendedor",
+            "saída",
+            "substituto",
+            "apresentar",
+            "carteira",
+            "dependência"
+          ],
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "A tela mostra, para cada pessoa que cuida de clientes, quanto das compras do mês só conhece ela. É sobre o risco da empresa, não sobre o trabalho de ninguém."
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Um cliente “só conhece” quem cuida dele quando nenhuma outra pessoa da equipe deu um toque nele no último ano. “Apresentar outra pessoa” resolve: a mensagem vai em nome dela, e as respostas chegam no e-mail dela."
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Se a pessoa já saiu, “já saiu” leva para Contar uma notícia: você escolhe quem assume, e cada cliente é avisado do jeito certo."
             }
           ]
         },
@@ -2292,14 +2544,14 @@
                 "A resposta aparece em Respostas e entra nos números do Painel e dos Relatórios.",
                 "A situação do contato passa a Respondeu.",
                 "Se “Agradecer quem responde” estiver ligado em Configurações › Envios, o cliente que tem e-mail recebe um agradecimento com texto conforme a nota.",
-                "Pela nota, o Toqqi cria um plano de ação sozinho (veja o tópico Planos de ação).",
+                "Pela nota, o Toqqi cria um plano de ação sozinho (veja o tópico Planos de ação). A nota baixa vira um toque em Hoje logo em seguida.",
                 "Com a IA ligada, essa ação ganha até 3 passos sugeridos pela IA, a partir do comentário.",
                 "Se a ação é de prioridade alta e a empresa tem responsável com e-mail, ele recebe um e-mail com o título “Alerta de risco”."
               ]
             },
             {
               "tipo": "paragrafo",
-              "texto": "O cliente pode responder por e-mail, WhatsApp, link, QR Code ou botão no site. O canal aparece em cada resposta."
+              "texto": "O cliente pode responder por e-mail, WhatsApp, link, QR Code ou botão no site, e pode chamar por conta própria pelo ímã dele. O canal aparece em cada resposta."
             }
           ]
         }
@@ -2520,6 +2772,10 @@
             {
               "tipo": "paragrafo",
               "texto": "Sem dados no período, o indicador fica apagado e traz um atalho, se o seu perfil abre a tela: “Incluir a pergunta 1–5 num formulário” no CSAT e “Ir para Envios” na taxa."
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Os toques que os clientes dão pelo ímã ficam fora desses dois números: não são respostas de uma pesquisa."
             }
           ]
         },
@@ -3226,7 +3482,7 @@
           "blocos": [
             {
               "tipo": "paragrafo",
-              "texto": "Quando chega uma nota baixa (NPS de 0 a 6 ou CSAT 1 e 2), o Toqqi decide o que fazer: quem fala com o cliente, por onde (WhatsApp do responsável, e-mail ou ligação) e com que mensagem. Ele mostra o porquê (a nota, o comentário, os temas, outras notas baixas e se a empresa está comprando menos) e o valor em jogo, e espera o seu aceite. Nada sai sem você."
+              "texto": "Quando chega uma nota baixa (NPS de 0 a 6 ou CSAT 1 e 2) ou um recado pelo ímã do cliente, o Toqqi decide na hora o que fazer: quem fala com o cliente, por onde (WhatsApp do responsável, e-mail ou ligação) e com que mensagem. Ele mostra o porquê (a nota, o comentário, os temas, outras notas baixas e se a empresa está comprando menos) e o valor em jogo, e espera o seu aceite. Nada sai sem você."
             },
             {
               "tipo": "paragrafo",
@@ -4428,6 +4684,10 @@
                 "A Mensagem do WhatsApp precisa ter {link}: é por ele que a pessoa abre a pesquisa.",
                 "Ao lado, “Como o cliente vê” mostra a prévia do Convite, do Lembrete e do WhatsApp."
               ]
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Em “Respostas por e-mail vão para”, diga onde chegam as respostas dos clientes. Em branco, a resposta de uma mensagem ou de um agradecimento vai para quem cuida do cliente ou, sem ninguém, para o administrador mais antigo."
             },
             {
               "tipo": "paragrafo",

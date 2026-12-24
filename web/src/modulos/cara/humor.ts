@@ -25,8 +25,9 @@ export function humorDoCliente(situacao: SituacaoRitmo, nota: Nota | null | unde
 export const aindaTriste = (nota: Nota | null | undefined) => !!nota && nota[0] <= DIAS_DA_NOTA && daNota(nota[1], nota[2]) < 0
 
 export function humorDaDecisao(d: Pick<Decisao, 'tipo' | 'dados'>): Humor {
-  const x = d.dados as { sinal?: string; nota?: number; tipo_nota?: string }
+  const x = d.dados as { sinal?: string; nota?: number; tipo_nota?: string; ima?: boolean }
   if (d.tipo === 'queda_compras') return x.sinal === 'parou' ? 'dormindo' : 0
+  if (x.ima && x.nota === 3) return 0 // encostou no ímã: mais ou menos
   return x.nota === undefined ? -0.65 : Math.min(-0.65, daNota(x.nota, x.tipo_nota ?? 'nps'))
 }
 

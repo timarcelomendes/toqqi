@@ -96,7 +96,7 @@ def _com_empresa(consulta):
 
 
 NPS = Resposta.tipo_nota == "nps"
-CSAT = Resposta.tipo_nota == "csat"
+CSAT = ind.CSAT
 COM_NOTA = Resposta.tipo_nota.in_(("nps", "csat"))
 
 
@@ -162,7 +162,8 @@ def _taxa_resposta(s: Session, f: Filtro, canal: str | None = None) -> dict:
                   .subquery())
     responderam_ = (select(Resposta.contato_id).distinct()
                     .where(Resposta.conta_id == f.conta_id, Resposta.contato_id.is_not(None),
-                           Resposta.arquivada.is_(False), *entre_datas(Resposta.data_resposta, f.de, f.ate))
+                           Resposta.arquivada.is_(False), Resposta.canal != "ima",
+                           *entre_datas(Resposta.data_resposta, f.de, f.ate))
                     .subquery())
     total, responderam = s.execute(
         select(func.count(), func.count(responderam_.c.contato_id))

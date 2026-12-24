@@ -8,7 +8,7 @@ from toqqi.core.filtros import DataFiltro
 from toqqi.core.validacao import TextoAte
 from toqqi.modulos.respostas.temas import CHAVES
 
-CANAIS = ("email", "whatsapp", "link", "qr", "widget", "api", "importacao", "manual", "telefone", "reuniao")
+CANAIS = ("email", "whatsapp", "link", "qr", "widget", "api", "importacao", "manual", "telefone", "reuniao", "ima")
 CANAIS_MANUAIS = ("manual", "whatsapp", "telefone", "email", "reuniao")
 CATEGORIAS = ("detrator", "neutro", "promotor", "insatisfeito", "satisfeito")
 ORIGENS = ("pesquisa", "manual", "importacao")

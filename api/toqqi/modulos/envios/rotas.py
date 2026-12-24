@@ -3,6 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, Query
 
+from toqqi import robo
 from toqqi.core.config import config
 from toqqi.core.deps import Contexto, requer
 from toqqi.core.errors import AppError, nao_encontrado
@@ -11,7 +12,6 @@ from toqqi.modulos.envios import descadastro, panorama, servico
 from toqqi.modulos.envios.esquemas import ConfigIn, DescadastroManualIn, DispararIn, FiltrosFila, FiltrosHistorico
 from toqqi.modulos.envios.processamento import processar_lista
 from toqqi.modulos.integracoes.webhooks import coletar_entregas, entregar_lista
-from toqqi.tarefas import executar
 
 router = APIRouter(prefix="/envios", tags=["envios"])
 router_interno = APIRouter(prefix="/interno", tags=["infra"])
@@ -108,10 +108,11 @@ def adicionar_descadastro(dados: DescadastroManualIn, tarefas: BackgroundTasks,
 
 @router_interno.post("/tarefas")
 def tarefas(x_tarefas_token: Annotated[str | None, Header()] = None):
-    """Roda as tarefas à mão (o Cron Job do Render usa o comando direto). Comparação do token em tempo constante."""
+    """Roda as tarefas à mão ou pela rotina do GitHub, de reserva: quem roda sempre é o robô da API (toqqi/robo.py). Com
+    uma rodada em curso, `{"ocupado": true}`. Comparação do token em tempo constante."""
     esperado = config().TAREFAS_TOKEN
     if not esperado:
         raise nao_encontrado()
     if not x_tarefas_token or not hmac.compare_digest(x_tarefas_token.encode(), esperado.encode()):
         raise AppError(401, "token_invalido", "Token de tarefas inválido.")
-    return executar("tudo")
+    return robo.rodada()

@@ -117,6 +117,7 @@ export const CANAIS: Record<CanalResposta, string> = {
   manual: 'Manual',
   telefone: 'Telefone',
   reuniao: 'Reunião',
+  ima: 'Ímã',
 }
 
 export const TIPOS_FORMULARIO: Record<TipoFormulario, { rotulo: string; tom: Tom }> = {

@@ -34,8 +34,10 @@ def coletar_envios() -> Iterator[list[tuple[int, int]]]:
 
 
 def ao_registrar_resposta(s: Session, r: Resposta) -> None:
-    if r.contato_id is None or r.origem == "importacao":
-        return  # resposta importada (histórico) não mexe na fila de envios nem recebe agradecimento
+    if r.contato_id is None or r.origem == "importacao" or r.canal == "ima":
+        # resposta importada (histórico) não mexe na fila de envios nem recebe agradecimento; o toque do ímã (0041)
+        # também não: não foi uma pesquisa
+        return
     contato = s.get(Contato, r.contato_id)
     cfg = obter(s)
     hoje = relogio.hoje()

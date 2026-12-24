@@ -40,7 +40,7 @@ def salvar(ctx: Contexto, cor: str) -> dict:
             cfg.atualizado_em = relogio.agora()
         atualizados = s.execute(
             update(Formulario)
-            .where(Formulario.conta_id == ctx.conta_id, Formulario.arquivado.is_(False),
+            .where(Formulario.conta_id == ctx.conta_id, Formulario.arquivado.is_(False), Formulario.do_toque.is_(False),
                    func.lower(Formulario.tema["cor"].astext) == COR_DOS_MODELOS)
             .values(tema=Formulario.tema.op("||")(func.jsonb_build_object("cor", cor.lower())),
                     atualizado_em=func.now())

@@ -77,6 +77,9 @@ from toqqi.modulos.decisoes.regras import (
     MAX_QUEDAS_POR_DIA,
     MAX_TEXTO,
     MAX_TEXTO_WHATSAPP,
+    IMA,
+    NOTICIA,
+    PROPRIOS,
     TOQUE,
     VALIDADE,
     celular,
@@ -153,11 +156,14 @@ def _modelo_concluido(canal: str, tem_representante: bool, dados: dict) -> tuple
     feito = (dados.get("resolucao") or "").strip()
     if canal == "whatsapp":
         feito = ia.cortar(" ".join(feito.split()), MAX_FEITO_WHATSAPP)
-        sobre = "Sobre o que você contou na nossa pesquisa" if comentario else "Depois da sua resposta à nossa pesquisa"
+        sobre = ("Sobre o recado que você mandou" if dados.get("ima")
+                 else "Sobre o que você contou na nossa pesquisa" if comentario
+                 else "Depois da sua resposta à nossa pesquisa")
         return (f"Olá, {{nome}}! {quem} {sobre}: {feito}" + ("" if feito.endswith((".", "!", "?")) else ".")
                 + " Obrigado por nos ajudar a melhorar!"), None
     assinatura = "{representante}, {empresa}" if tem_representante else "Equipe {empresa}"
-    inicio = (f"Na nossa pesquisa, você contou: \"{comentario}\"." if comentario
+    inicio = ((f"Você mandou um recado: \"{comentario}\"." if comentario else "Obrigado pelo recado que você mandou.")
+              if dados.get("ima") else f"Na nossa pesquisa, você contou: \"{comentario}\"." if comentario
               else "Obrigado por responder à nossa pesquisa.")
     return (f"Olá, {{nome}}!\n\n{inicio}\n\nO que fizemos: {feito}\n\nObrigado por nos ajudar a melhorar. Se ainda "
             f"faltar alguma coisa, é só responder este e-mail.\n\n{assinatura}", "O que fizemos com a sua opinião")
@@ -178,6 +184,22 @@ def _modelo_queda(canal: str, tem_representante: bool, dados: dict) -> tuple[str
     assinatura = "{representante}, {empresa}" if tem_representante else "Equipe {empresa}"
     return (f"Olá, {{nome}}!\n\n{falta}\n\nSe algo não saiu como você esperava, quero resolver. Se for só reposição, "
             "me diga o que precisa. É só responder este e-mail.\n\n" + assinatura, "Está tudo bem por aí?")
+
+
+def _modelo_ima(canal: str, tem_representante: bool, dados: dict) -> tuple[str, str | None]:
+    """A resposta a quem encostou no ímã: ele chamou, então nada de "vi a sua avaliação"."""
+    quem = "Aqui é {representante}, da {empresa}." if tem_representante else "Aqui é da {empresa}."
+    triste = dados.get("grupo") != "neutro"
+    quero = ("quero entender o que aconteceu para resolver" if triste
+             else "quero saber o que dá para melhorar")
+    if canal == "ligacao":
+        return ("Roteiro da ligação:\n1. Diga que recebeu o recado e agradeça.\n2. Pergunte o que aconteceu e o que "
+                "resolveria para o cliente.\n3. Combine o próximo passo, com data, e registre no plano de ação."), None
+    if canal == "whatsapp":
+        return f"Olá, {{nome}}! {quem} Recebi o recado de vocês e {quero}. Podemos conversar agora?", None
+    assinatura = "{representante}, {empresa}" if tem_representante else "Equipe {empresa}"
+    return (f"Olá, {{nome}}!\n\nRecebi o recado de vocês e {quero}.\n\nPode me contar um pouco mais por aqui? Se "
+            f"preferir, diga o melhor horário para uma ligação.\n\n{assinatura}", "Recebi o seu recado")
 
 
 def _modelo_toque(canal: str, tem_representante: bool) -> tuple[str, str | None]:
@@ -212,6 +234,10 @@ def variantes(canal: str, tem_representante: bool, tipo: str, dados: dict) -> di
     elif tipo == TOQUE:
         curta, longa = "Tudo bem por aí? Precisa de alguma coisa?", (
             "Gostaríamos de saber como estão as coisas e se há algo em que possamos ajudar.")
+    elif dados.get("ima"):
+        curta, longa = "Recebi o seu recado e quero resolver. Podemos falar agora?", (
+            "Recebemos o seu recado e gostaríamos de entender o ocorrido para resolver. Qual seria o melhor horário "
+            "para conversarmos?")
     else:
         curta, longa = "Vi a sua avaliação e quero resolver. Podemos falar hoje?", (
             "Recebemos a sua avaliação e gostaríamos de entender o ocorrido para resolver. Qual seria o melhor horário "
@@ -228,6 +254,8 @@ def modelo_mensagem(canal: str, tem_representante: bool, tipo: str = TIPO,
         return _modelo_queda(canal, tem_representante, dados or {})
     if tipo == TOQUE:
         return _modelo_toque(canal, tem_representante)
+    if (dados or {}).get("ima"):
+        return _modelo_ima(canal, tem_representante, dados)
     quem = "Aqui é {representante}, da {empresa}." if tem_representante else "Aqui é da {empresa}."
     if canal == "whatsapp":
         return (f"Olá, {{nome}}! {quem} Vi a sua avaliação e quero entender melhor o que aconteceu para resolver. "
@@ -240,6 +268,23 @@ def modelo_mensagem(canal: str, tem_representante: bool, tipo: str = TIPO,
                 "Sobre a sua avaliação")
     return ("Roteiro da ligação:\n1. Agradeça a resposta e diga que leu o comentário.\n2. Pergunte o que aconteceu e o "
             "que resolveria para o cliente.\n3. Combine o próximo passo, com data, e registre no plano de ação."), None
+
+
+def com_outro_nome(texto: str | None, antes: Responsavel, depois: Responsavel) -> str:
+    """A mesma mensagem, com o nome de quem vai falar no lugar do de quem ia."""
+    return re.sub(rf"\b{re.escape(primeiro_nome(antes.nome))}\b", lambda _: primeiro_nome(depois.nome), texto or "")
+
+
+def trocar_quem_fala(s: Session, d: Decisao, sai: Responsavel, entra: Responsavel) -> None:
+    """O toque que esperava quem saiu passa para quem entrou (0041: alguém saiu da empresa), com o nome trocado."""
+    contato = s.get(Contato, d.contato_id) if d.contato_id else None
+    empresa = s.get(Empresa, d.empresa_id) if d.empresa_id else None
+    d.responsavel_id = entra.id
+    d.texto = com_outro_nome(d.texto, sai, entra) or None
+    d.texto_original = com_outro_nome(d.texto_original, sai, entra) or None
+    if contato is not None:
+        d.titulo = _titulo(d.canal, entra, contato, empresa, d.tipo)
+    d.atualizada_em = relogio.agora()
 
 
 def _titulo(canal: str, responsavel: Responsavel | None, contato: Contato, empresa: Empresa | None,
@@ -333,7 +378,8 @@ def _porque(r: Resposta, temas: list[str], baixas: int, frase_compra: str | None
     escala = "NPS" if r.tipo_nota == "nps" else "CSAT"
     comentario = _uma_linha(r.comentario_cliente, MAX_COMENTARIO_PORQUE).rstrip(" .!;,")
     citacao = f": \"{comentario}\"" if comentario else ", sem comentário"
-    partes = [f"Nota {r.nota} ({escala}) em {data:%d/%m}{citacao}."]
+    partes = [f"Encostou no ímã em {data:%d/%m}, às {data:%Hh%M}{citacao}." if r.canal == IMA
+              else f"Nota {r.nota} ({escala}) em {data:%d/%m}{citacao}."]
     if temas:
         partes.append(("Tema: " if len(temas) == 1 else "Temas: ") + ", ".join(ROTULOS_TEMA[t] for t in temas) + ".")
     if baixas == 1:
@@ -349,7 +395,7 @@ def contato_recente(s: Session, contato_id: int, agora: datetime, exceto: int | 
                     acao_id: int | None = None) -> bool:
     """O contato recebeu (ou vai receber) uma mensagem do Toqqi nos últimos 14 dias. Com `acao_id` (o retorno de um
     plano concluído), as mensagens do mesmo plano não contam."""
-    conds = [Decisao.contato_id == contato_id, Decisao.canal.in_(("whatsapp", "email")),
+    conds = [Decisao.contato_id == contato_id, Decisao.canal.in_(("whatsapp", "email")), Decisao.tipo != NOTICIA,
              or_(Decisao.situacao == "aceita",
                  (Decisao.situacao == "executada") & (Decisao.executada_em >= agora - INTERVALO_CONTATO))]
     if exceto is not None:
@@ -399,6 +445,13 @@ def ia_ok(conta: Conta) -> bool:
     return ia.disponivel() and bool(conta.ia_passos_acoes) and liberada(conta)
 
 
+def _do_ima(r: Resposta) -> dict:
+    """O que a decisão guarda quando foi o cliente quem chamou: `ima` e o nome que ele escreveu, se escreveu."""
+    if r.canal != IMA:
+        return {}
+    return {"ima": True, "quem": _uma_linha((r.respostas or {}).get("p_nome"), 80) or None}
+
+
 def montar(s: Session, conta: Conta, a: Acao, agora: datetime) -> dict | None:
     """Os valores da decisão de uma ação (sem gravar), ou None quando não cabe decisão."""
     r = s.get(Resposta, a.resposta_id) if a.resposta_id else None
@@ -411,7 +464,7 @@ def montar(s: Session, conta: Conta, a: Acao, agora: datetime) -> dict | None:
     canal, descadastrado = canal_do_contato(s, contato)
     if canal is None:
         return None
-    if canal != "ligacao" and contato_recente(s, contato.id, agora):
+    if canal != "ligacao" and r.canal != IMA and contato_recente(s, contato.id, agora):
         return None
     responsavel = s.get(Responsavel, a.responsavel_id) if a.responsavel_id else None
     hoje = agora.astimezone(relogio.FUSO).date()
@@ -419,16 +472,16 @@ def montar(s: Session, conta: Conta, a: Acao, agora: datetime) -> dict | None:
     baixas = notas_baixas(s, r, agora)
     sinais_compra = compras(s, empresa.id, hoje) if empresa is not None else None
     frase = frase_compras(sinais_compra, hoje)
-    modelo, assunto = modelo_mensagem(canal, responsavel is not None)
-    texto = montar_texto(modelo, valores(conta.nome, contato, responsavel, empresa))
     dados = {
         "nota": r.nota, "tipo_nota": r.tipo_nota, "grupo": r.grupo,
         "comentario": _uma_linha(r.comentario_cliente, MAX_COMENTARIO) or None,
         "data_resposta": r.data_resposta.isoformat(), "temas": temas, "notas_baixas_90d": baixas,
         "compras": sinais_compra, "frase_compras": frase, "descadastrado": descadastrado,
         "empresa": empresa.nome if empresa else None, "contato": contato.nome,
-        "responsavel": responsavel.nome if responsavel else None,
+        "responsavel": responsavel.nome if responsavel else None, **_do_ima(r),
     }
+    modelo, assunto = modelo_mensagem(canal, responsavel is not None, TIPO, dados)
+    texto = montar_texto(modelo, valores(conta.nome, contato, responsavel, empresa))
     return {
         "camada": "cliente", "tipo": TIPO, "acao_id": a.id, "resposta_id": r.id, "empresa_id": a.empresa_id,
         "contato_id": contato.id, "responsavel_id": a.responsavel_id,
@@ -439,6 +492,24 @@ def montar(s: Session, conta: Conta, a: Acao, agora: datetime) -> dict | None:
         "alternativa": _alternativa(canal, contato, descadastrado), "expira_em": agora + VALIDADE[TIPO],
         "criada_em": agora, "atualizada_em": agora,
     }
+
+
+def reler_resposta(s: Session, r: Resposta) -> None:
+    """O cliente mudou a resposta (ou completou o recado do ímã): o toque que ainda esperava mostra a nova. Se a nota
+    deixou de ser baixa, não há mais o que responder, e ele sai da fila."""
+    agora = relogio.agora()
+    for d in s.scalars(select(Decisao).where(Decisao.resposta_id == r.id, Decisao.tipo == TIPO,
+                                             Decisao.situacao == "pendente").with_for_update()):
+        a = s.get(Acao, d.acao_id) if d.acao_id else None
+        if not (r.grupo in BAIXA or r.canal == IMA and r.grupo == "neutro"):
+            d.situacao, d.ia_situacao, d.atualizada_em = "expirada", None, agora
+            continue
+        novos = montar(s, s.get(Conta, r.conta_id), a, agora) if a is not None else None
+        if novos is not None:
+            for campo in ("titulo", "porque", "dados", "texto", "assunto", "texto_original", "texto_origem",
+                          "ia_situacao", "canal", "contato_id", "alternativa"):
+                setattr(d, campo, novos[campo])
+            d.atualizada_em = agora
 
 
 def _porque_concluido(a: Acao, r: Resposta) -> str:
@@ -479,7 +550,7 @@ def montar_concluido(s: Session, conta: Conta, a: Acao, agora: datetime) -> dict
         "resolucao": ia.cortar((a.resolucao or "").strip(), MAX_RESOLUCAO),
         "concluida_em": a.concluida_em.isoformat() if a.concluida_em else None,
         "empresa": empresa.nome if empresa else None, "contato": contato.nome,
-        "responsavel": responsavel.nome if responsavel else None,
+        "responsavel": responsavel.nome if responsavel else None, **_do_ima(r),
     }
     modelo, assunto = modelo_mensagem(canal, responsavel is not None, CONCLUIDO, dados)
     texto = montar_texto(modelo, valores(conta.nome, contato, responsavel, empresa))
@@ -535,7 +606,7 @@ def montar_queda(s: Session, conta: Conta, q: compras_.Queda, agora: datetime,
     mensagem há pouco, ou empresa que já teve uma decisão nos últimos 45 dias. `pedido_por`: o gestor é quem quer dar o
     toque, neste contato (os 45 dias não contam)."""
     if pedido_por is None and s.scalar(select(select(Decisao.id).where(
-            Decisao.empresa_id == q.empresa_id, Decisao.tipo != TOQUE,
+            Decisao.empresa_id == q.empresa_id, Decisao.tipo.not_in(PROPRIOS),
             Decisao.criada_em >= agora - INTERVALO_QUEDA).exists())):
         return None
     contatos, ultima = quem_ouve(s, q.empresa_id, agora)
@@ -623,7 +694,8 @@ def _filtro_candidatas(tipo: str, agora: datetime) -> list:
     if tipo == CONCLUIDO:
         return [Acao.situacao == "concluida", Acao.concluida_em >= agora - JANELA_CANDIDATAS,
                 Acao.retorno_em.is_(None), Acao.resposta_id.is_not(None), Acao.contato_id.is_not(None), ~ja]
-    return [Acao.origem == "automatica", Acao.situacao == "a_fazer", Acao.grupo.in_(BAIXA),
+    return [Acao.origem == "automatica", Acao.situacao == "a_fazer",
+            or_(Acao.grupo.in_(BAIXA), (Acao.grupo == "neutro") & (Acao.tipo_nota == "csat")),  # neutro: só pelo ímã
             Acao.resposta_id.is_not(None), Acao.contato_id.is_not(None),
             Acao.criada_em >= agora - JANELA_CANDIDATAS, ~ja]
 
@@ -631,6 +703,14 @@ def _filtro_candidatas(tipo: str, agora: datetime) -> list:
 def _candidatas(s: Session, conta_id: int, agora: datetime, limite: int, tipo: str = TIPO) -> list[Acao]:
     return list(s.scalars(select(Acao).where(Acao.conta_id == conta_id, *_filtro_candidatas(tipo, agora))
                           .order_by(Acao.criada_em, Acao.id).limit(limite)))
+
+
+def _chamaram(s: Session, acoes: list[Acao]) -> set[int]:
+    """Dos planos, os que nasceram de um toque do cliente pelo ímã."""
+    if not acoes:
+        return set()
+    return set(s.scalars(select(Acao.id).join(Resposta, Resposta.id == Acao.resposta_id)
+                         .where(Acao.id.in_([a.id for a in acoes]), Resposta.canal == IMA)))
 
 
 MONTAR = {TIPO: montar, CONCLUIDO: montar_concluido}
@@ -647,13 +727,18 @@ def gerar_conta(conta_id: int) -> int:
             return 0
         agora = relogio.agora()
         hoje = s.scalar(select(func.count()).select_from(Decisao).where(
-            Decisao.conta_id == conta_id, Decisao.tipo != TOQUE, Decisao.criada_em >= inicio_do_dia(agora.date())))
+            Decisao.conta_id == conta_id, Decisao.tipo.not_in(PROPRIOS),
+            Decisao.criada_em >= inicio_do_dia(agora.date())))
         vagas = max(0, cfg.max_por_dia - (hoje or 0))
         criadas = 0
         for tipo, montar_ in MONTAR.items():
             if nivel(cfg, tipo) == "desligado":
                 continue
-            for a in _candidatas(s, conta_id, agora, LOTE_CONTA, tipo) if criadas < vagas else []:
+            candidatas = _candidatas(s, conta_id, agora, LOTE_CONTA, tipo)
+            chamou = _chamaram(s, candidatas) if tipo == TIPO else set()
+            for a in candidatas:
+                if criadas >= vagas and a.id not in chamou:  # quem chamou não espera o limite do dia
+                    continue
                 valores_ = montar_(s, conta, a, agora)
                 if valores_ is None:
                     continue
@@ -664,8 +749,6 @@ def gerar_conta(conta_id: int) -> int:
                                 .returning(Decisao.id))
                 if novo is not None:
                     criadas += 1
-                    if criadas >= vagas:
-                        break
         if nivel(cfg, QUEDA) != "desligado" and criadas < vagas:
             # a linha travada: duas rodadas ao mesmo tempo não leem as compras em dobro
             criadas += _ler_compras(s, conta, configuracao.obter(s, travar=True), vagas - criadas, agora)
@@ -719,6 +802,8 @@ Tarefa
 Escreva a mensagem.
 - Reconheça o problema que o cliente apontou, com as palavras dele quando ajudar, sem repetir o comentário inteiro. \
 Sem comentário, agradeça a resposta e pergunte o que aconteceu.
+- Se "origem" for "ima", o cliente não respondeu a uma pesquisa: ele encostou o celular no ímã da empresa e mandou um \
+recado por conta própria. Comece dizendo que recebeu o recado, sem falar em pesquisa, nota nem avaliação.
 - Proponha conversar: no WhatsApp, pergunte se podem falar hoje; no e-mail, peça para responder ou combinar uma ligação.
 - Não prometa desconto, brinde, reembolso, troca, devolução, crédito, frete ou prazo. Não invente fatos que não estão \
 nos dados. Não diga que a mensagem é automática nem fale em inteligência artificial.
@@ -806,6 +891,7 @@ def entrada(s: Session, d: Decisao) -> dict | None:
     return {
         "hoje": relogio.hoje().strftime("%d/%m/%Y"),
         "tipo": TIPO,
+        "origem": "ima" if r.canal == IMA else "pesquisa",
         "canal": d.canal,
         "tem_representante": d.responsavel_id is not None,
         "resposta": {"tipo": ROTULOS_TIPO.get(r.tipo_nota, "Sem nota"), "nota": r.nota,
@@ -999,8 +1085,9 @@ def escrever(conta_id: int, decisao_id: int, tempo_limite: float = ia_texto.TEMP
         return _registrar_falha(reserva, ia_texto.Falha("transitoria", "erro ao gravar o resultado", tokens=tokens))
 
 
-def escrever_pendentes(inicio: float | None = None) -> dict:
-    """Parte da tarefa `decisoes`: até 50 mensagens pendentes, das mais antigas, no tempo da rodada.
+def escrever_pendentes(inicio: float | None = None, conta_id: int | None = None) -> dict:
+    """Parte da tarefa `decisoes`: até 50 mensagens pendentes, das mais antigas, no tempo da rodada (só as de uma conta,
+    com `conta_id`).
     Devolve {prontas, falharam, limite}."""
     resumo = {"prontas": 0, "falharam": 0, "limite": 0}
     if not ia.disponivel():
@@ -1011,6 +1098,7 @@ def escrever_pendentes(inicio: float | None = None) -> dict:
         pares = s.execute(select(Decisao.conta_id, Decisao.id).where(
             Decisao.ia_situacao == "pendente", Decisao.situacao == "pendente",
             or_(Decisao.ia_reservada_em.is_(None), Decisao.ia_reservada_em < agora - RESERVA),
+            *([Decisao.conta_id == conta_id] if conta_id is not None else []),
         ).order_by(Decisao.criada_em, Decisao.id).limit(LOTE_TEXTOS)).all()
     for conta_id, decisao_id in pares:
         if relogio_real.monotonic() - inicio > TEMPO_TAREFA:

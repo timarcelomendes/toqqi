@@ -3,6 +3,7 @@ integrações, WhatsApp automático, respostas, planos de ação, painel, IA por
 assistente, crescimento, IA sob demanda, e-mails: banco de imagens e e-mails enviados, e dados da conta: exportação,
 zona de risco, registros de acesso e exclusão automática; 5g: parâmetros da plataforma; 5h: aviso de erros e
 `GET /saude` com o banco, para o monitor externo)."""
+import asyncio
 import logging
 import uuid
 from contextlib import asynccontextmanager
@@ -13,6 +14,7 @@ from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
 from sqlalchemy import text
 
+from toqqi import robo
 from toqqi.core import erros, log_seguro, logs
 from toqqi.core.config import config
 from toqqi.core.db import engine, migrar
@@ -44,6 +46,8 @@ from toqqi.modulos.feedback.rotas import router as feedback
 from toqqi.modulos.feedback.rotas import router_plataforma as feedback_plataforma
 from toqqi.modulos.formularios.rotas import router as formularios
 from toqqi.modulos.imagens.rotas import router as imagens
+from toqqi.modulos.imas.rotas import router as imas
+from toqqi.modulos.imas.rotas import router_publico as imas_publico
 from toqqi.modulos.importacao.rotas import router as importacao
 from toqqi.modulos.integracoes.rotas import router as integracoes
 from toqqi.modulos.integracoes.rotas import router_chave as integracao
@@ -55,6 +59,7 @@ from toqqi.modulos.publico.rotas import router as publico
 from toqqi.modulos.relatorios.rotas import router as relatorios
 from toqqi.modulos.conectores.rotas import router as conectores
 from toqqi.modulos.conectores.rotas import router_publico as conectores_publico
+from toqqi.modulos.conversas.rotas import router as conversas
 from toqqi.modulos.ritmo.rotas import router as ritmo
 from toqqi.modulos.saude.rotas import router as saude_conta  # etapa 5i: saúde da conta (não é o /saude)
 from toqqi.modulos.respostas.rotas import router as respostas
@@ -99,7 +104,10 @@ async def _ciclo(app: FastAPI):
         migrar()
     garantir_admin_inicial()
     parametros.aquecer()          # etapa 5g: o cache dos parâmetros já lido (a primeira rota não espera o banco)
+    laco = asyncio.create_task(robo.morar()) if config().ROBO_MINUTOS else None
     yield
+    if laco is not None:
+        laco.cancel()
 
 
 def create_app() -> FastAPI:
@@ -147,7 +155,8 @@ def create_app() -> FastAPI:
               contatos_csv, contatos, importacao,
               formularios, imagens, conectores_publico, publico, envios, interno, conectores, integracoes, whatsapp,
               integracao, whatsapp_publico, decisoes_publico,
-              respostas, acoes, decisoes, ritmo, crescimento, saude_conta, painel, relatorios, assinatura,
+              respostas, acoes, decisoes, ritmo, conversas, imas, imas_publico,
+              crescimento, saude_conta, painel, relatorios, assinatura,
               asaas_webhook, ajuda, assistente, dados, planos_publicos):
         app.include_router(r, prefix=PREFIXO)
 
@@ -155,7 +164,8 @@ def create_app() -> FastAPI:
     @limiter.limit(LIMITE_SAUDE)
     def saude(request: Request):
         """Para o monitor externo (etapa 5h, README "Monitor externo"), sem login: a API respondeu e o banco também
-        (`SELECT 1`, até 3 s). {ok, banco, versao}; com o banco fora, 503 com ok e banco false. Sem cache."""
+        (`SELECT 1`, até 3 s). {ok, banco, versao}; com o banco fora, 503 com ok e banco false. Sem cache. Com o robô
+        ligado, também `robo`: de quantos em quantos minutos ele passa e quando passou por último."""
         sem_cache = {"Cache-Control": "no-store"}
         versao = erros.versao_api()
         try:
@@ -166,7 +176,9 @@ def create_app() -> FastAPI:
             log.warning("Saúde: o banco não respondeu (%s).", log_seguro.descrever_erro(e) if log_seguro.do_banco(e)
                         else type(e).__name__)
             return JSONResponse({"ok": False, "banco": False, "versao": versao}, status_code=503, headers=sem_cache)
-        return JSONResponse({"ok": True, "banco": True, "versao": versao}, headers=sem_cache)
+        do_robo = robo.situacao()
+        return JSONResponse({"ok": True, "banco": True, "versao": versao, **({"robo": do_robo} if do_robo else {})},
+                            headers=sem_cache)
 
     return app
 

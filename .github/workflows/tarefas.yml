@@ -1,7 +1,8 @@
 name: Tarefas agendadas
-# Chama a API a cada 30 minutos para rodar as tarefas: robô de envio, lembretes, envios pendentes, webhooks, fila da IA,
-# alertas de pico, resumo semanal e rotinas da assinatura. Cada conta decide se é hora, então os atrasos do GitHub em
-# horário de pico não fazem mal. Segredos do repositório: TAREFAS_TOKEN (o mesmo valor da toqqi-api no Render) e,
+# DE RESERVA desde 24/12/2026: quem roda as tarefas é o robô dentro da API (api/toqqi/robo.py), a cada 10 minutos. Esta
+# rotina pede uma rodada a cada 30 minutos, mas o GitHub pula a maioria (de 10/11 a 22/12/2026, 2,9 por dia): serve só para
+# acordar a API se ela parar. Com uma rodada em curso, a API responde {"ocupado": true}.
+# Segredos do repositório: TAREFAS_TOKEN (o mesmo valor da toqqi-api no Render) e,
 # opcional, TOQQI_API_URL. Sem o segredo, a rotina não faz nada.
 # 30 minutos, e não 15: a API grátis do Render dorme depois de 15 min sem uso, e acordá-la a cada 15 min a deixaria ligada o
 # mês inteiro, no limite das 750 horas grátis. Para voltar ao Cron Job do Render, veja o bloco comentado no render.yaml e

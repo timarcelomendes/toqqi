@@ -7,7 +7,6 @@ decisões da conta. Sem ela, só as dos tipos que o gestor delegou ao responsáv
 empresa (o e-mail do usuário é o do responsável) e pode tratar planos de ação (`acoes.tratar`).
 """
 import logging
-import re
 import statistics
 import time as relogio_real
 from collections import Counter
@@ -45,6 +44,8 @@ from toqqi.modulos.decisoes.regras import (
     ROTULOS_NIVEL,
     ROTULOS_TIPO,
     TIPOS,
+    NOTICIA,
+    PROPRIOS,
     TOQUE,
     celular,
     delegado,
@@ -114,8 +115,10 @@ def _manchete(d: Decisao, empresa: str | None, contato: str | None, hoje: date) 
         return f"{quem} não compra há {dias} dias." if dias else f"{quem} parou de comprar."
     if d.tipo == geracao.CONCLUIDO:
         return f"O problema de {quem} foi resolvido. Falta contar."
-    if d.tipo == TOQUE:
+    if d.tipo in PROPRIOS:
         return f"{d.titulo}."
+    if dados.get("ima"):
+        return f"{quem} deu um toque."
     c = dados.get("compras") or {}
     frase = f"{quem} deu nota {dados['nota']}" if dados.get("nota") is not None else f"{quem} está insatisfeito"
     if c.get("anterior") and c["atual"] < c["anterior"] * 0.8:
@@ -207,8 +210,9 @@ def _uma(s: Session, ctx: Contexto, decisao_id: int, cfg) -> dict:
 
 
 def _vistas(ctx: Contexto, cfg) -> list:
+    """As decisões que a pessoa vê nas listas e na fila. As notícias de uma conversa têm a tela delas."""
     escopo = _escopo(ctx, cfg)
-    return [Decisao.conta_id == ctx.conta_id] + ([escopo] if escopo is not None else [])
+    return [Decisao.conta_id == ctx.conta_id, Decisao.tipo != NOTICIA] + ([escopo] if escopo is not None else [])
 
 
 def _pendentes(agora: datetime) -> list:
@@ -337,8 +341,7 @@ def aceitar_na_sessao(s: Session, ctx: Contexto, d: Decisao, dados, cfg,
         if canal == d.canal and not trocou:
             texto = d.texto or ""
         elif canal == d.canal and antes is not None:  # a mesma mensagem, com o nome de quem vai falar
-            texto = re.sub(rf"\b{re.escape(geracao.primeiro_nome(antes.nome))}\b",
-                           lambda _: geracao.primeiro_nome(responsavel.nome), d.texto or "")
+            texto = geracao.com_outro_nome(d.texto, antes, responsavel)
         else:  # trocou de canal sem escrever: o modelo do canal novo
             modelo, _ = geracao.modelo_mensagem(canal, responsavel is not None, d.tipo, d.dados or {})
             texto = geracao.montar_texto(modelo, geracao.valores(conta.nome, contato, responsavel, empresa))
@@ -565,7 +568,7 @@ def boletim(ctx: Contexto, de: date | None, ate: date | None) -> dict:
         linhas = s.execute(select(Decisao.tipo, Decisao.situacao, Decisao.aceite, Decisao.ajustada,
                                   Decisao.motivo_recusa, Decisao.criada_em, Decisao.decidida_em,
                                   Decisao.valor_em_jogo, Decisao.resultado, Decisao.empresa_id)
-                           .where(Decisao.tipo != TOQUE, *entre_datas(Decisao.criada_em, de, ate))).all()
+                           .where(Decisao.tipo.not_in(PROPRIOS), *entre_datas(Decisao.criada_em, de, ate))).all()
     por_tipo = []
     for tipo, info in TIPOS.items():
         do_tipo = [x for x in linhas if x.tipo == tipo]
@@ -608,16 +611,17 @@ def prestacao(s: Session, de: date, ate: date) -> dict | None:
     decisões criadas no período e como foram decididas, o resultado das executadas nos 90 dias até o fim do período e
     as últimas executadas. None quando não há nada a contar."""
     linhas = s.execute(select(Decisao.situacao, Decisao.aceite, Decisao.ajustada)
-                       .where(Decisao.tipo != TOQUE, *entre_datas(Decisao.criada_em, de, ate))).all()
+                       .where(Decisao.tipo.not_in(PROPRIOS), *entre_datas(Decisao.criada_em, de, ate))).all()
     fim = inicio_do_dia(ate + timedelta(days=1))
     executadas = s.execute(select(Decisao.empresa_id, Decisao.valor_em_jogo, Decisao.resultado, Decisao.dados)
-                           .where(Decisao.situacao == "executada", Decisao.tipo != TOQUE, Decisao.executada_em < fim,
+                           .where(Decisao.situacao == "executada", Decisao.tipo.not_in(PROPRIOS),
+                                  Decisao.executada_em < fim,
                                   Decisao.executada_em >= fim - timedelta(days=DIAS_RESULTADO))).all()
     itens = s.execute(select(Decisao.id, Decisao.tipo, Decisao.canal, Decisao.situacao, Decisao.resultado,
                              Decisao.executada_em, Decisao.decidida_em, Empresa.nome, Contato.nome)
                       .outerjoin(Empresa, Empresa.id == Decisao.empresa_id)
                       .outerjoin(Contato, Contato.id == Decisao.contato_id)
-                      .where(Decisao.situacao.in_(("aceita", "executada", "falhou")), Decisao.tipo != TOQUE,
+                      .where(Decisao.situacao.in_(("aceita", "executada", "falhou")), Decisao.tipo.not_in(PROPRIOS),
                              *entre_datas(Decisao.decidida_em, de, ate))
                       .order_by(Decisao.decidida_em.desc(), Decisao.id.desc()).limit(MAX_ITENS_PRESTACAO)).all()
     if not linhas and not executadas and not itens:
@@ -688,13 +692,16 @@ def linha_item(x: dict) -> str:
 
 # ---- aceite permanente (tarefa) -------------------------------------------------------------------------------------
 
-def aceitar_permanentes() -> int:
+def aceitar_permanentes(so_da_conta: int | None = None) -> int:
     """Tarefa: as pendentes dos tipos com aceite permanente, com a mensagem pronta (a IA não está escrevendo), dentro do
     valor do aceite caso a caso e sem promessa no texto (desconto, prazo, reembolso…: essas esperam o gestor)."""
     agora = relogio.agora()
-    with modo_sistema() as s:
-        contas = list(s.scalars(select(Decisao.conta_id).where(
-            Decisao.situacao == "pendente", Decisao.expira_em > agora).distinct()))
+    if so_da_conta is not None:
+        contas = [so_da_conta]
+    else:
+        with modo_sistema() as s:
+            contas = list(s.scalars(select(Decisao.conta_id).where(
+                Decisao.situacao == "pendente", Decisao.expira_em > agora).distinct()))
     total = 0
     for conta_id in contas:
         try:

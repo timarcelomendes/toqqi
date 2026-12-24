@@ -36,7 +36,7 @@ from toqqi.modulos.ia.regras import ia_ativa, texto_qualifica
 from toqqi.modulos.ia.servico import limpar_analise, marcar_pendente, temas_automaticos
 from toqqi.modulos.respostas import temas as temas_mod
 from toqqi.modulos.respostas.convites import CHAVES_CONTEXTO
-from toqqi.modulos.respostas.indicadores import ROTULOS_GRUPO, ROTULOS_TIPO, bloco_nps, media, percentual
+from toqqi.modulos.respostas.indicadores import CSAT, ROTULOS_GRUPO, ROTULOS_TIPO, bloco_nps, media, percentual
 from toqqi.modulos.respostas.registro import (
     atualizar_ultima_nota,
     formatar_valor,
@@ -50,7 +50,7 @@ HORA_INFORMADA = time(12, 0)  # resposta com data informada (à mão, importaç�
 PERGUNTA_REMOVIDA = "Pergunta que não existe mais no formulário"
 ROTULOS_CANAL = {"email": "E-mail", "whatsapp": "WhatsApp", "link": "Link", "qr": "QR Code", "widget": "Widget",
                  "api": "API", "importacao": "Importação", "manual": "Manual", "telefone": "Telefone",
-                 "reuniao": "Reunião"}
+                 "reuniao": "Reunião", "ima": "Ímã"}
 ROTULOS_ORIGEM = {"pesquisa": "Pesquisa", "manual": "Registrada à mão", "importacao": "Importação"}
 CABECALHO_CSV = ["Data", "Contato", "E-mail", "Empresa", "Grupo de empresas", "Perfil", "Tipo", "Nota", "Categoria",
                  "Temas", "Comentário", "O que faltou", "O que combinamos", "Canal", "Origem", "Referência",
@@ -203,7 +203,7 @@ def condicoes(f, triagem: bool = True) -> list:
 def contagens(s: Session, conds: list):
     """Total, grupos do NPS e CSAT sobre as respostas das condições (todas as páginas)."""
     nps = Resposta.tipo_nota == "nps"
-    csat = Resposta.tipo_nota == "csat"
+    csat = CSAT
     consulta = select(
         func.count().label("total"),
         func.count().filter(nps, Resposta.grupo == "promotor").label("promotores"),

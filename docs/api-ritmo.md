@@ -6,7 +6,8 @@ Permissão: `contatos.ver`, menos onde está dito. Dar o toque pede também `dec
 
 ## 1. A linha de cada cliente: `GET /ritmo`
 
-`{hoje, dias: 120, motivo, notas_ate, total, situacoes: {situação: quantos}, tristes: {total, nome}, clientes: […], pesquisa}`
+`{hoje, dias: 120, motivo, notas_ate, total, situacoes: {situação: quantos}, tristes: {total, nome}, clientes: […], pesquisa,
+conversa}`
 
 Cada cliente: `{id, nome, segmento, responsavel, situacao, passo, por_compra, proxima, por_mes, compras: [[dias atrás, valor]],
 respostas: [[dias atrás, nota, tipo]], toques: [dias atrás], marcado}`. Tudo em **dias atrás**, da mais recente para a mais
@@ -27,6 +28,8 @@ antiga: a tela não faz conta de data.
   `envios.ver`.
 - **`tristes`**: quem não pede um toque hoje, mas deu nota baixa (NPS até 6, satisfação até 2) há menos de 45 dias; `nome` é o que
   mais compra.
+- **`conversa`**: `{id, tipo, faltam, nome}` da notícia que ainda falta contar a alguém (docs/api-conversas.md), ou null. Só para quem tem
+  `decisoes.aceitar`; `nome` só quando falta um.
 - `motivo`: null, `sem_notas` (sem ERP ligado: a linha é feita de respostas) ou o que impede a leitura das compras.
 
 ### Todos eles: `GET /ritmo/clientes?busca=&pagina=`
@@ -43,7 +46,8 @@ mais compra. Cada um: `{id, nome, situacao, passo, proxima, por_mes, marcado, no
 Seis meses (`dias: 180`): `cliente` (a mesma forma da §1), `empresa`, `historia`, `decisao` (a que espera o aceite), `marcado` (a
 que já tem hora), `prontos`, `pesquisa_em` (a próxima pesquisa), `contatos` e `equipe`.
 
-- **`historia`**: `resposta`, `toque` (com a `resolucao` do plano e se `voltou`), `resolvido`, `perdida` e `reativada`, até 40.
+- **`historia`**: `resposta`, `toque` (com a `resolucao` do plano e se `voltou`), `noticia`, `resolvido`, `perdida` e `reativada`, até 40.
+  A `resposta` traz o `canal` (`ima`: ele chamou pelo ímã, docs/api-imas.md) e a `noticia`, a `frase` e a `conversa` de onde veio.
 - **`prontos`**: um toque por contato que pode ser procurado, na forma de uma decisão com `id: null`. Só vem quando nada espera
   nem está marcado, o cliente está ativo e quem pede aceita decisões. `recente: true`: o contato recebeu uma mensagem há menos
   de 14 dias, então só por telefone.
@@ -79,7 +83,8 @@ Permissão: `respostas.ver`. Os últimos seis meses: `{hoje, dias: 180, total, h
 
 - `humor`: `feliz` (promotor, satisfeito), `neutro` ou `triste` (detrator, insatisfeito). `nps` é null sem respostas de NPS.
 - `temas`: os três assuntos mais citados por quem está triste (`chave`, `rotulo`, `vezes`).
-- `vozes`: 12 por página, só quem escreveu, da mais nova à mais antiga. As contagens e os temas não mudam com o filtro.
+- `vozes`: 12 por página, só quem escreveu, da mais nova à mais antiga. As contagens e os temas não mudam com o filtro. Cada uma traz o
+  `canal`: a tela diz "pelo ímã" quando foi o cliente quem chamou.
 
 ## 6. A pesquisa: `GET /ritmo/pesquisa`
 
@@ -93,3 +98,18 @@ vez.
 
 `GET /decisoes/resumo?quantas=` (padrão 3, até 20) e o campo `celular` (só enquanto espera e se o WhatsApp serve): o número da
 conversa, para abrir o WhatsApp no próprio clique. Depois da resposta da API, o navegador bloqueia a janela.
+
+## 8. Se alguém sair: `GET /ritmo/pontes` (0041)
+
+Permissão: `contatos.ver` e `decisoes.aceitar`. Quanto das compras de cada mês só conhece uma pessoa da equipe, antes de ela sair.
+
+`{hoje, conta, equipe: [{id, nome, tem_email}], pessoas: […], sem_ninguem: {clientes, por_mes}, tem_compras}`. Cada pessoa: `{id, nome,
+total: {clientes, por_mes}, so: {clientes, por_mes}, clientes: […], com_ponte: […]}`, até 40 clientes em cada lista, os que mais
+compram primeiro.
+
+- **A ponte** de um cliente é quem cuida dele. Se outra pessoa da equipe também deu um toque nele no último ano, ele tem duas (`ponte`) e
+  sai da conta. Uma notícia não vale como ponte.
+- Cada cliente traz o `contato`, os `canais` que servem (só telefone, se ele recebeu mensagem há menos de 14 dias) e se `espera` um toque.
+- **Apresentar outra pessoa** é um toque por conta própria (§4) com `responsavel_id` de quem se apresenta.
+- É uma leitura da carteira, nunca uma nota para a pessoa: não há comparação entre elas.
+- A pessoa já saiu? A tela (`/se-alguem-sair`) leva a `/contar?tipo=vendedor&sai={id}` (docs/api-conversas.md).

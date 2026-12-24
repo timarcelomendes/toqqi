@@ -40,6 +40,8 @@ nota (ou na primeira obrigatória antes dela).
 - **Plano de ação:** com plano, ele fica como está e guarda a nota nova (`acoes.nota_editada`/`nota_editada_em`); o
   painel do plano mostra "O cliente mudou a nota — De 3 para 9, em …"; voltando à nota do plano, a marca sai. Sem plano,
   a nota nova pode pedir um, como numa resposta nova (com o alerta ao responsável).
+- **O toque que esperava em Hoje acompanha** (0041): a mensagem é refeita com a nota e o comentário novos; se a nota deixou de pedir um
+  toque, ele sai da fila (`geracao.reler_resposta`). O que já foi aceito fica como está.
 - **IA:** texto, nota ou opções diferentes → a análise anterior sai e a resposta passa pela IA de novo (ou fica sem
   análise, sem texto que qualifique).
 - **Webhook `resposta.atualizada`:** o mesmo formato de `resposta.criada`, com `editada_em`, `edicoes` e

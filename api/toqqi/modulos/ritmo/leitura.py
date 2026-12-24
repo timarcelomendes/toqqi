@@ -15,6 +15,7 @@ from toqqi.core import relogio
 from toqqi.core.filtros import inicio_do_dia
 from toqqi.modelos import Decisao, Empresa, Responsavel, Resposta, Segmento
 from toqqi.modulos.decisoes import compras
+from toqqi.modulos.decisoes.regras import NOTICIA
 
 DIAS, DIAS_CLIENTE = 120, 180
 DIAS_RITMO = compras.DIAS_ATUAL + compras.DIAS_NORMAL
@@ -96,7 +97,7 @@ def toques(s: Session, hoje: date, janela: int) -> dict[int, dict]:
     por = defaultdict(lambda: {"dados": [], "marcado": None, "voltou": False})
     for e, situacao, saiu, sai, resultado in s.execute(
             select(Decisao.empresa_id, Decisao.situacao, Decisao.executada_em, Decisao.executar_em, Decisao.resultado)
-            .where(Decisao.empresa_id.is_not(None),
+            .where(Decisao.empresa_id.is_not(None), Decisao.tipo != NOTICIA,
                    or_(and_(Decisao.situacao == "executada",
                             Decisao.executada_em >= inicio_do_dia(hoje - timedelta(days=janela))),
                        Decisao.situacao == "aceita"))
@@ -129,8 +130,9 @@ def carteira(s: Session, hoje: date) -> dict:
     em_dia = leitura.motivo in (None, "sem_notas")
     falas, dados = respostas(s, hoje, DIAS), toques(s, hoje, DIAS)
     vez = set(s.scalars(select(Decisao.empresa_id).where(
-        Decisao.empresa_id.is_not(None), or_(Decisao.situacao == "pendente", Decisao.situacao == "aceita",
-                                             Decisao.decidida_em >= inicio_do_dia(hoje)))))
+        Decisao.empresa_id.is_not(None), Decisao.tipo != NOTICIA,
+        or_(Decisao.situacao == "pendente", Decisao.situacao == "aceita",
+            Decisao.decidida_em >= inicio_do_dia(hoje)))))
     todos = [cliente_json(e, por.get(e.id, []), hoje, em_dia, DIAS, falas.get(e.id, []), dados.get(e.id))
              for e in empresas(s, Empresa.ativa.is_(True), Empresa.perdida_em.is_(None))]
     todos.sort(key=lambda c: (-(c["por_mes"] or 0), c["nome"].lower(), c["id"]))

@@ -7,7 +7,9 @@ resposta; o banco garante com índice único parcial):
 - NPS neutro (7–8): media, hoje + prazo_neutro, "[Neutro NPS {nota}] Ação requerida: {alvo}";
 - NPS promotor (9–10), só com acao_promotor: baixa, hoje + prazo_promotor,
   "[Promotor NPS {nota}] Ação requerida: {alvo}";
-- CSAT insatisfeito (1–2): alta, hoje + prazo_detrator, "[CSAT {nota}] Cliente insatisfeito: {assunto}".
+- CSAT insatisfeito (1–2): alta, hoje + prazo_detrator, "[CSAT {nota}] Cliente insatisfeito: {assunto}";
+- o toque que o cliente deu pelo ímã (docs/api-imas.md): triste como o insatisfeito, e mais ou menos com media e
+  hoje + prazo_neutro; "[Toque do cliente] Algo deu errado: {alvo}".
 
 `alvo` = empresa, senão contato, senão "cliente sem cadastro"; `assunto` = contexto.assunto, senão o assunto do
 convite, senão `alvo`. Responsável = responsável da empresa. Hoje = data em São Paulo (`relogio`). Etapa 5d: a ação
@@ -39,6 +41,8 @@ from toqqi.core.config import config
 from toqqi.modelos import Acao, Contato, Convite, Empresa, Formulario, Responsavel, Resposta
 from toqqi.modulos.acoes import passos
 from toqqi.modulos.acoes.configuracao import obter
+from toqqi.modulos.decisoes import na_hora
+from toqqi.modulos.decisoes.regras import IMA
 from toqqi.modulos.envios.configuracao import provedor_ok
 from toqqi.modulos.formularios.servico import ROTULOS_CONTEXTO
 from toqqi.modulos.respostas.convites import CHAVES_CONTEXTO
@@ -109,7 +113,7 @@ def _cortar(texto: str, limite: int) -> str:
     return texto if len(texto) <= limite else texto[: limite - 1] + "…"
 
 
-def regra(cfg, tipo_nota: str | None, grupo: str | None) -> tuple[str, int] | None:
+def regra(cfg, tipo_nota: str | None, grupo: str | None, canal: str | None = None) -> tuple[str, int] | None:
     """(prioridade, dias de prazo) da ação automática, ou None se a resposta não gera ação."""
     if tipo_nota == "nps":
         if grupo == "detrator":
@@ -120,6 +124,8 @@ def regra(cfg, tipo_nota: str | None, grupo: str | None) -> tuple[str, int] | No
             return "baixa", cfg.prazo_promotor
     elif tipo_nota == "csat" and grupo == "insatisfeito":
         return "alta", cfg.prazo_detrator
+    elif tipo_nota == "csat" and grupo == "neutro" and canal == IMA:  # ele chamou: alguém responde
+        return "media", cfg.prazo_neutro
     return None
 
 
@@ -139,13 +145,15 @@ def _descricao(r: Resposta, escolhas: list[str], contato: Contato | None) -> str
 def _alerta(acao: Acao, r: Resposta, alvo: str, contato: Contato | None, para: str | None,
             teams_webhook: str | None = None) -> Alerta:
     link = f"{config().FRONTEND_URL.rstrip('/')}/planos-de-acao/{acao.id}"
-    comentario = r.comentario_cliente
+    comentario, do_ima = r.comentario_cliente, r.canal == IMA
     return Alerta(
         para=para,
-        assunto=f"Alerta de risco: {alvo} deu nota {r.nota}",
+        assunto=f"{alvo} deu um toque" if do_ima else f"Alerta de risco: {alvo} deu nota {r.nota}",
         paragrafos=[
-            f"{alvo} deu nota {r.nota} e precisa de atenção.",
-            f"Nota: {r.nota} · Categoria: {ROTULOS_GRUPO[r.grupo]} ({ROTULOS_TIPO[r.tipo_nota]})",
+            f"{alvo} encostou no ímã e disse que algo deu errado." if do_ima
+            else f"{alvo} deu nota {r.nota} e precisa de atenção.",
+            *([] if do_ima else
+              [f"Nota: {r.nota} · Categoria: {ROTULOS_GRUPO[r.grupo]} ({ROTULOS_TIPO[r.tipo_nota]})"]),
             f"Comentário: {_cortar(comentario, MAX_COMENTARIO_ALERTA)}" if comentario
             else "Comentário: o cliente não deixou comentário.",
             f"Contato: {contato.nome if contato else SEM_CADASTRO}",
@@ -169,14 +177,16 @@ def montar_acao(s: Session, r: Resposta, cfg=None, origem: str = "automatica",
     """A ação de uma resposta pelas regras da automática (título, prioridade, prazo, responsável e descrição), sem
     gravar; None se a nota não pede ação. `cfg` = a configuração das ações (padrão: a da conta). Etapa 5h: também a
     dos planos para os detratores sem plano (`acoes.detratores`, origem `manual` e quem pediu)."""
-    prioridade_prazo = regra(cfg if cfg is not None else obter(s, criar=False), r.tipo_nota, r.grupo)
+    prioridade_prazo = regra(cfg if cfg is not None else obter(s, criar=False), r.tipo_nota, r.grupo, r.canal)
     if prioridade_prazo is None:
         return None
     prioridade, dias = prioridade_prazo
     empresa = s.get(Empresa, r.empresa_id) if r.empresa_id else None
     contato = s.get(Contato, r.contato_id) if r.contato_id else None
     alvo = (empresa.nome if empresa else None) or (contato.nome if contato else None) or SEM_CADASTRO
-    if r.tipo_nota == "csat":
+    if r.canal == IMA:
+        titulo = f"[Toque do cliente] {'Algo deu errado' if r.grupo == 'insatisfeito' else 'Mais ou menos'}: {alvo}"
+    elif r.tipo_nota == "csat":
         convite = s.get(Convite, r.convite_id) if r.convite_id else None
         assunto = (r.contexto or {}).get("assunto") or (convite.assunto if convite else None) or alvo
         titulo = f"[CSAT {r.nota}] Cliente insatisfeito: {assunto}"
@@ -204,6 +214,8 @@ def criar_acao_automatica(s: Session, r: Resposta) -> Acao | None:
     s.add(acao)
     s.flush()
     passos.marcar(s, r.conta_id, acao, r)  # etapa 5d: passos sugeridos pela IA, depois do commit
+    if acao.grupo in ("detrator", "insatisfeito") or r.canal == IMA:
+        na_hora.marcar(r.conta_id)  # vira toque logo depois do commit
     if acao.prioridade == "alta" and acao.responsavel_id is not None:
         responsavel = s.get(Responsavel, acao.responsavel_id)
         lista = _coletados.get()

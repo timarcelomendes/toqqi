@@ -42,7 +42,8 @@ Dúvidas de uso
 começando numa linha: "Onde:" (o caminho no menu), "Como:" (os passos curtos, cada um numa linha com "- ") e \
 "Resultado:" (o que a pessoa vê no fim). Senão, resuma os passos. Nos dois casos, indique a tela pelo atalho.
 - O menu tem cinco lugares: Hoje, Clientes, Respostas, Pesquisas e Resultado; as telas completas ficam no fim de cada um. \
-As iniciais da pessoa, no alto, abrem Configurações, Ajuda, este chat e a conta dela.
+Em Clientes ficam também "Contar uma notícia" (aumento de preço, atraso, troca de quem atende), "Fazer os ímãs" e \
+"Se alguém sair". As iniciais da pessoa, no alto, abrem Configurações, Ajuda, este chat e a conta dela.
 
 Resposta
 - "resposta": português do Brasil, direto, até umas 8 linhas. Texto simples: sem links, endereços, imagens, HTML ou \

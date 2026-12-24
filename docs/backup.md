@@ -62,7 +62,7 @@ de API) e o código (está no GitHub). Veja a seção 3, passo 7, sobre guardar 
 
 3. Com o `backup.yml` já no ramo principal (o agendamento e o botão só passam a existir lá), rode **Actions › Backup do banco ›
    Run workflow** e espere ficar verde. No log, o fim tem que ser `ok: N tabelas conferidas` e `Backup concluído: toqqi/…`.
-   Se aparecer `Backup ainda não configurado`, falta criar os segredos (verde não quer dizer que o backup rodou);
+   Se aparecer `BACKUP DESLIGADO`, falta criar os segredos (verde não quer dizer que o backup rodou);
    `configurado pela metade` diz quais faltam. Confira também que o arquivo apareceu no bucket.
 4. Faça o **ensaio de restauração** da seção 4 uma vez, antes do lançamento.
 
@@ -172,7 +172,7 @@ A mensagem aparece em vermelho no fim do log. As mais comuns:
 
 | Mensagem | O que fazer |
 |---|---|
-| `Backup ainda não configurado` | Faltam os segredos (seção 2.3). Não é erro, mas também não há backup. |
+| `BACKUP DESLIGADO` | Faltam os segredos (seção 2.3). Não é erro, mas também não há backup. |
 | `configurado pela metade: faltam …` | Crie os segredos que a mensagem lista. |
 | `Não consegui conectar no banco de origem` | `BACKUP_DATABASE_URL` errada ou trocada (o banco mudou?), ou o Render não aceita conexões externas (2.2). |
 | `Não consegui ler o banco de origem` | A URL é de outro usuário que não o dono (por exemplo, o `toqqi_app`), ou o banco está em manutenção. |

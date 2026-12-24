@@ -43,6 +43,8 @@ const ultimo = ref<Ultimo | null>(null)
 const equipe = ref<Pessoa[]>([])
 /** Os toques estão em pausa, nas Configurações. */
 const pausado = ref(false)
+/** Quem acabou de chamar pelo ímã (docs/api-imas.md), com a tela já aberta. */
+const chegou = ref<Decisao | null>(null)
 const pronto = ref(false)
 const erro = ref<string | null>(null)
 /** Muda a cada segundo só enquanto há o que desfazer: o "Desfazer" some na hora certa. */
@@ -61,7 +63,7 @@ export function limparDia() {
   adiadas.value = []
   ordem.value = []
   equipe.value = []
-  foco.value = batendo.value = ultimo.value = erro.value = ultimoVisto.value = null
+  foco.value = batendo.value = ultimo.value = erro.value = ultimoVisto.value = chegou.value = null
   total.value = 0
   pausado.value = false
   pronto.value = false
@@ -154,6 +156,7 @@ export function usarDia() {
       if (v !== versao) return void setTimeout(() => void carregar(), 0)
       carteira.value = linhas
       const lido = linhas?.hoje ?? hojeDaqui()
+      if (pronto.value) chegou.value = resumo.proximas.find((d) => d.dados.ima && !ordem.value.includes(d.id)) ?? resumo.proximas.find((d) => d.id === chegou.value?.id) ?? null
       pendentes.value = resumo.proximas
       total.value = resumo.pendentes
       pausado.value = resumo.pausado
@@ -174,6 +177,13 @@ export function usarDia() {
         lendo = null
       })
     return lendo
+  }
+
+  /** Uma espiada leve, de tempos em tempos: só relê tudo quando chegou um toque que a tela ainda não tem. */
+  async function espiar() {
+    if (!pronto.value || batendo.value !== null || lendo) return
+    const { proximas } = await decisoesApi.resumo(MAX_FILA).catch(() => ({ proximas: [] as Decisao[] }))
+    if (batendo.value === null && proximas.some((d) => !ordem.value.includes(d.id))) await carregar()
   }
 
   async function lerCliente(id: number): Promise<HistoriaCliente> {
@@ -279,11 +289,12 @@ export function usarDia() {
     adiadas.value = adiadas.value.filter((x) => x !== id)
     guardarAdiadas()
     foco.value = id
+    if (chegou.value?.id === id) chegou.value = null
     if (ultimo.value?.tipo === 'adiado' && ultimo.value.decisao.id === id) ultimo.value = null
   }
 
   return {
-    carteira, historias, hoje, fila, faltam, vez, dia, adiados, equipe, pausado, pronto, erro, batendo, acabou, podeDesfazer,
-    carregar, lerCliente, dar, adiar, recusar, desfazer, abrir, linhaDe, tocado,
+    carteira, historias, hoje, fila, faltam, vez, dia, adiados, equipe, pausado, chegou, pronto, erro, batendo, acabou, podeDesfazer,
+    carregar, espiar, lerCliente, dar, adiar, recusar, desfazer, abrir, linhaDe, tocado,
   }
 }

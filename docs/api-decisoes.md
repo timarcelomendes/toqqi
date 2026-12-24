@@ -11,7 +11,8 @@ em jogo (`valor_em_jogo`, o valor mensal da empresa), o canal e a mensagem (`can
 que o Toqqi pesou, até quando vale (`expira_em`) e, depois, quem decidiu, como e o resultado.
 
 - Camadas: `cliente` (todo dia), `semana`, `gestao` (as duas últimas ficam para as próximas entregas).
-- Tipos: `retorno_detrator` e, desde a 0037, `retorno_concluido` (§10).
+- Tipos: `retorno_detrator`; desde a 0037, `retorno_concluido` (§10); desde a 0038, `queda_compras`. `toque` (0040) e `noticia` (0041) usam a mesma
+  tabela, mas não são decisões do Toqqi (`regras.PROPRIOS`).
 - Situações: `pendente` → `aceita` (o e-mail ainda vai sair) → `executada`; ou `recusada`, `expirada`, `falhou` (com
   `erro`). Na lista, uma pendente que passou do prazo já aparece como `expirada` (a tarefa grava depois).
 - `aceite`: `caso_a_caso` (alguém aceitou na tela) ou `permanente` (a tarefa aceitou pelo aceite permanente).
@@ -104,6 +105,10 @@ está perdida; o valor recuperado é o valor em jogo.
 
 ## 9. Tarefa `decisoes`
 
+**O retorno ao insatisfeito não espera a tarefa** (24/12/2026): a nota baixa vira decisão logo depois do commit da resposta
+(`na_hora.py`: gerar, escrever pela IA, aceite permanente e o e-mail, só da conta dela). `TOQUE_NA_HORA=false` volta ao de antes. O que
+falhar ali, a tarefa faz na rodada seguinte, em até 10 minutos (o robô, README).
+
 Depois da `ia`: {expiradas, criadas, textos: {prontas, falharam, limite}, permanentes, agendadas, resultados, emails}.
 Cada passo roda no seu try/except (o que falha vai para Plataforma › Erros como `decisoes.<passo>`).
 
@@ -188,3 +193,10 @@ pendente enquanto não saiu; depois, 409 `ja_saiu`.
 Em docs/api-ritmo.md: `folga` ao aceitar (segundos para desfazer o que sai agora), desfazer uma recusa de menos de 10 minutos,
 `GET /decisoes/resumo?quantas=`, o campo `celular` e o tipo `toque`, que o gestor dá por conta própria e não conta como decisão do
 Toqqi (Boletim, Resultado, prestação de contas).
+
+## 13. O recado do ímã e a notícia (0041)
+
+- O cliente que chama pelo ímã (docs/api-imas.md) vira `retorno_detrator` com `dados.ima` e `dados.quem`: também com a carinha do meio,
+  fora do máximo por dia e sem os 14 dias entre uma mensagem e outra.
+- `noticia` é a mensagem de uma conversa (docs/api-conversas.md), com `conversa_id`. Não aparece em `/decisoes`, no Boletim nem no Resultado, não
+  vale como toque e não para com a pausa.

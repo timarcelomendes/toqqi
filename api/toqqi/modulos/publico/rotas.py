@@ -22,6 +22,8 @@ from toqqi.modulos.acoes.automatica import coletar_alertas, enviar_alertas
 from toqqi.modulos.acoes.passos import coletar_passos, sugerir_passos
 from toqqi.modulos.crescimento.esquemas import IndicacaoPublicaIn
 from toqqi.modulos.crescimento.indicacoes import coletar_avisos, enviar_avisos
+from toqqi.modulos.decisoes.na_hora import coletar_toques
+from toqqi.modulos.decisoes.na_hora import gerar as gerar_toques
 from toqqi.modulos.envios import descadastro
 from toqqi.modulos.envios.agradecimento import coletar_envios
 from toqqi.modulos.envios.esquemas import DescadastroPublicoIn, PedirLinkIn
@@ -51,13 +53,14 @@ def abrir_convite(request: Request, token: str):
 @limiter.limit(LIMITE_RESPONDER_CONVITE)
 def responder_convite(request: Request, token: str, dados: ResponderIn, tarefas: BackgroundTasks):
     with (coletar_envios() as envios, coletar_entregas() as entregas, coletar_alertas() as alertas,
-          coletar_analises() as analises, coletar_passos() as passos):
+          coletar_analises() as analises, coletar_passos() as passos, coletar_toques() as toques):
         resultado = servico.responder_convite(token, dados.respostas, _ip(request))
     tarefas.add_task(processar_lista, envios)  # agradecimento, depois do commit
     tarefas.add_task(entregar_lista, entregas)  # webhooks de saída (resposta.criada)
     tarefas.add_task(enviar_alertas, alertas)  # "Alerta de risco" ao responsável (ação alta)
     tarefas.add_task(analisar_com_ia, analises)  # análise do comentário pela IA
     tarefas.add_task(sugerir_passos, passos)  # passos da ação automática sugeridos pela IA
+    tarefas.add_task(gerar_toques, toques)  # a nota baixa vira toque na hora
     return resultado
 
 
@@ -90,13 +93,14 @@ def abrir_formulario(request: Request, codigo: str,
 @limiter.limit(LIMITE_RESPONDER_LINK)
 def responder_formulario(request: Request, codigo: str, dados: ResponderLinkIn, tarefas: BackgroundTasks):
     with (coletar_envios() as envios, coletar_entregas() as entregas, coletar_alertas() as alertas,
-          coletar_analises() as analises, coletar_passos() as passos):
+          coletar_analises() as analises, coletar_passos() as passos, coletar_toques() as toques):
         resultado = servico.responder_formulario(codigo, dados, _ip(request))
     tarefas.add_task(processar_lista, envios)
     tarefas.add_task(entregar_lista, entregas)
     tarefas.add_task(enviar_alertas, alertas)
     tarefas.add_task(analisar_com_ia, analises)
     tarefas.add_task(sugerir_passos, passos)
+    tarefas.add_task(gerar_toques, toques)
     return resultado
 
 
@@ -105,12 +109,13 @@ def responder_formulario(request: Request, codigo: str, dados: ResponderLinkIn, 
 def editar_formulario(request: Request, codigo: str, dados: EditarLinkIn, tarefas: BackgroundTasks):
     """Link público: o cliente muda a resposta que acabou de enviar (docs/api-editar-resposta.md), com a chave."""
     with (coletar_entregas() as entregas, coletar_alertas() as alertas, coletar_analises() as analises,
-          coletar_passos() as passos):
+          coletar_passos() as passos, coletar_toques() as toques):
         resultado = servico.editar_formulario(codigo, dados, _ip(request))
     tarefas.add_task(entregar_lista, entregas)  # resposta.atualizada
     tarefas.add_task(enviar_alertas, alertas)  # a nota nova pediu um plano de ação alto
     tarefas.add_task(analisar_com_ia, analises)
     tarefas.add_task(sugerir_passos, passos)
+    tarefas.add_task(gerar_toques, toques)
     return resultado
 
 

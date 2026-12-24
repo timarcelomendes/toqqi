@@ -1,5 +1,6 @@
 // Os cinco lugares do menu. Cada um tem a tela simples, nova, e as páginas de sempre com mais detalhes, que continuam nos
-// endereços delas e aparecem embaixo de cada tela (MaisDetalhes). As Configurações ficam no menu da conta.
+// endereços delas e aparecem embaixo de cada tela (MaisDetalhes). `atalhos`: o que se faz a partir dali, no alto da tela. As
+// Configurações ficam no menu da conta.
 import type { Permissao } from '@/api'
 
 export type IdLugar = 'hoje' | 'clientes' | 'respostas' | 'pesquisas' | 'resultado'
@@ -19,6 +20,7 @@ export interface Lugar {
   /** O traço do ícone, no celular (26 por 26). */
   icone: string
   paginas: PaginaLugar[]
+  atalhos?: PaginaLugar[]
 }
 
 export const LUGARES: Lugar[] = [
@@ -34,6 +36,11 @@ export const LUGARES: Lugar[] = [
     paginas: [
       { rotulo: 'Lista completa', para: '/contatos', permissao: 'contatos.ver' },
       { rotulo: 'Indicações e ofertas', para: '/crescimento/indicacoes', prefixo: '/crescimento', permissao: 'crescimento.ver' },
+    ],
+    atalhos: [
+      { rotulo: 'Contar uma notícia', para: '/contar', permissao: 'decisoes.aceitar' },
+      { rotulo: 'Fazer os ímãs', para: '/imas', permissao: 'decisoes.aceitar' },
+      { rotulo: 'Se alguém sair', para: '/se-alguem-sair', permissao: 'decisoes.aceitar' },
     ],
   },
   {
@@ -62,11 +69,12 @@ const libera = (pode: Pode) => (x: { permissao?: Permissao }) => !x.permissao ||
 const dela = (p: PaginaLugar, caminho: string) => caminho === p.para || caminho.startsWith(`${p.prefixo ?? p.para}/`)
 
 export const paginasDe = (l: Lugar, pode: Pode) => l.paginas.filter(libera(pode))
+export const atalhosDe = (id: IdLugar, pode: Pode) => (LUGARES.find((l) => l.id === id)?.atalhos ?? []).filter(libera(pode))
 /** Os lugares que a pessoa abre; sem a tela simples, o lugar abre na primeira página que ela pode ver. */
 export const lugaresDe = (pode: Pode): Lugar[] =>
   LUGARES.flatMap((l) => {
     const para = libera(pode)(l) ? l.para : paginasDe(l, pode)[0]?.para
     return para ? [{ ...l, para }] : []
   })
-export const lugarDe = (caminho: string): Lugar | null => LUGARES.find((l) => caminho === l.para || l.paginas.some((p) => dela(p, caminho))) ?? null
+export const lugarDe = (caminho: string): Lugar | null => LUGARES.find((l) => caminho === l.para || [...l.paginas, ...(l.atalhos ?? [])].some((p) => dela(p, caminho))) ?? null
 export const paginaDe = (l: Lugar, caminho: string): PaginaLugar | null => l.paginas.find((p) => dela(p, caminho)) ?? null

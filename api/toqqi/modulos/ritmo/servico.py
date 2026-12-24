@@ -26,8 +26,10 @@ from toqqi.modelos import (
     Responsavel,
     Resposta,
 )
+from toqqi.modulos.conversas import servico as conversas
 from toqqi.modulos.decisoes import ciclo, compras, configuracao, execucao, geracao
 from toqqi.modulos.decisoes import servico as decisoes
+from toqqi.modulos.decisoes.regras import IMA, NOTICIA
 from toqqi.modulos.empresas import desfecho
 from toqqi.modulos.envios.configuracao import obter as obter_envios
 from toqqi.modulos.envios.configuracao import pre_condicoes
@@ -53,7 +55,9 @@ MSG_SEM_CANAL = "Este contato não tem por onde ser procurado."
 
 def linhas(ctx: Contexto) -> dict:
     with em_conta(ctx.conta_id) as s:
-        return {**leitura.carteira(s, relogio.hoje()), "pesquisa": _como_anda(s, ctx)}
+        return {**leitura.carteira(s, relogio.hoje()), "pesquisa": _como_anda(s, ctx),
+                # 0041: a notícia que ainda falta contar (docs/api-conversas.md)
+                "conversa": conversas.em_curso(s, relogio.agora()) if decisoes._decide_tudo(ctx) else None}
 
 
 def _como_anda(s: Session, ctx: Contexto) -> dict | None:
@@ -72,16 +76,25 @@ def _como_anda(s: Session, ctx: Contexto) -> dict | None:
 def _toque_json(d: Decisao, quem: str | None, com: str | None, resolucao: str | None, hoje: date) -> dict:
     r = d.resultado or {}
     voltou = datetime.fromisoformat(r["voltou_em"]) if r.get("voltou_em") else None
+    if d.tipo == NOTICIA:  # 0041: contada numa conversa; a frase diz qual foi
+        return {"tipo": "noticia", "id": d.id, "dia": (hoje - dia(d.executada_em)).days, "quem": quem, "com": com,
+                "canal": d.canal, "texto": d.texto, "frase": d.titulo, "conversa": d.conversa_id}
     return {"tipo": "toque", "id": d.id, "dia": (hoje - dia(d.executada_em)).days, "quem": quem, "com": com,
             "canal": d.canal, "texto": d.texto, "resolucao": resolucao,
             "voltou": r.get("voltou") if d.resultado else None,
             "voltou_em": (dia(voltou) - dia(d.executada_em)).days if voltou else None}
 
 
+def _quem_disse(r: Resposta, contato: str | None) -> str | None:
+    """Pelo ímã (0041), só se sabe quem foi quando a pessoa escreveu o nome."""
+    return (r.respostas or {}).get("p_nome") if r.canal == IMA else contato
+
+
 def _historia(s: Session, empresa_id: int, hoje: date) -> list[dict]:
     """O que ele disse, os toques que levou, os problemas resolvidos e as idas e vindas, do mais novo ao mais antigo."""
-    itens = [{"tipo": "resposta", "id": r.id, "dia": (hoje - dia(r.data_resposta)).days, "quem": nome, "nota": r.nota,
-              "tipo_nota": r.tipo_nota, "grupo": r.grupo, "texto": r.comentario_cliente.strip() or None}
+    itens = [{"tipo": "resposta", "id": r.id, "dia": (hoje - dia(r.data_resposta)).days, "quem": _quem_disse(r, nome),
+              "nota": r.nota, "tipo_nota": r.tipo_nota, "grupo": r.grupo, "canal": r.canal,
+              "texto": r.comentario_cliente.strip() or None}
              for r, nome in s.execute(
                  select(Resposta, Contato.nome).outerjoin(Contato, Contato.id == Resposta.contato_id)
                  .where(Resposta.empresa_id == empresa_id, Resposta.arquivada.is_(False))
@@ -199,7 +212,7 @@ def dar_toque(ctx: Contexto, empresa_id: int, dados) -> tuple[dict, execucao.Exe
         if not e.ativa or e.perdida_em is not None or not contato.ativo:
             raise AppError(409, "inativo", "Este cliente está inativo.")
         if s.scalar(select(select(Decisao.id).where(
-                Decisao.empresa_id == e.id, or_(Decisao.situacao == "aceita", *[
+                Decisao.empresa_id == e.id, Decisao.tipo != NOTICIA, or_(Decisao.situacao == "aceita", *[
                     (Decisao.situacao == "pendente") & (Decisao.expira_em > agora)])).exists())):
             raise AppError(409, "ja_espera", MSG_ESPERA)
         v = geracao.montar_toque(s, s.get(Conta, ctx.conta_id), e, contato, _quem(ctx), agora)
@@ -296,8 +309,9 @@ def vozes(ctx: Contexto, humor: str | None, tema: str | None, pagina: int) -> di
             "nps": nps["valor"] if nps["total"] else None,
             "temas": [{"chave": t, "rotulo": temas.ROTULOS.get(t, t), "vezes": n} for t, n in citados],
             "mais": len(linhas_) > VOZES_POR_PAGINA,
-            "vozes": [{"id": r.id, "dia": (hoje - dia(r.data_resposta)).days, "quem": quem, "nota": r.nota,
-                       "tipo_nota": r.tipo_nota, "texto": r.comentario_cliente.strip(),
+            "vozes": [{"id": r.id, "dia": (hoje - dia(r.data_resposta)).days, "quem": _quem_disse(r, quem),
+                       "nota": r.nota, "tipo_nota": r.tipo_nota, "canal": r.canal,
+                       "texto": r.comentario_cliente.strip(),
                        "empresa": {"id": r.empresa_id, "nome": empresa} if r.empresa_id else None}
                       for r, quem, empresa in linhas_[:VOZES_POR_PAGINA]],
         }

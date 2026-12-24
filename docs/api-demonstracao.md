@@ -27,4 +27,8 @@ como numa conta em uso.
 A **Embalagens Meia Ponte** tem história para a tela do cliente: três respostas em seis meses (elogio, ressalva, reclamação) e um
 toque da Carla há pouco mais de dois meses ("Carla combinou entrega fixa às terças."). Os números da conta não mudam por causa dela.
 
+Desde a 0041 ela mostra também as três telas novas: o **Empório Goiás** reclamou pelo ímã; uma notícia de dois meses e meio atrás ("O preço
+sobe 4%…") já tem resultado (os 20 clientes continuaram, R$ 6.356 a mais por mês); e, se alguém sair, a Carla é a única que conhece boa parte das
+compras. Contar uma notícia de aumento separa sempre 11 para avisar, 4 para ligar e 5 que ainda não podem.
+
 O visual é o mesmo das outras contas (docs/cara-a-cara.md); o topo mostra "Sair da demo".

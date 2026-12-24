@@ -22,10 +22,25 @@ export interface PesquisaPublica {
   edicao?: { ate: string; respondida_em: string; respostas: Respostas } | null
 }
 
+/** A página do ímã (docs/api-imas.md): de quem é, quem cuida e se um recado de há pouco ainda espera resposta. */
+export interface PaginaDoIma {
+  conta: string
+  logo_url: string | null
+  cliente: string
+  quem: string | null
+  recebido_em: string | null
+  mencao_toqqi: { texto: string; url: string } | null
+}
+export type CaraDoToque = 'feliz' | 'neutro' | 'triste'
+
 const publico = { autenticar: false, semTratamentoGlobal: true } as const
 const seg = (v: string) => encodeURIComponent(v)
 
 export const publicoApi = {
+  ima: (codigo: string) => api.get<PaginaDoIma>(`/publico/toque/${seg(codigo)}`, publico),
+  /** O toque do cliente (404: o código não vale mais; 429: muitos no mesmo dia). */
+  tocar: (codigo: string, dados: { cara: CaraDoToque; texto?: string; nome?: string }) =>
+    api.post<{ quem: string | null; junto: boolean }>(`/publico/toque/${seg(codigo)}`, dados, publico),
   convite: (token: string) => api.get<PesquisaPublica>(`/publico/convites/${seg(token)}`, publico),
   /** Etapa 5c: a tela final pode trazer `indicacao` (convite para indicar outra empresa). */
   responderConvite: (token: string, respostas: Respostas) =>

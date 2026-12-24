@@ -43,7 +43,9 @@ def test_a_historia_fecha_em_qualquer_dia(client, root, dono, monkeypatch, dia):
     assert r["pendentes"] == 4
     nomes = {x["empresa"]["nome"]: x["tipo"] for x in ver(client, d["h"], "/decisoes?situacao=pendente")["itens"]}
     assert nomes == {"Embalagens Meia Ponte": "retorno_detrator", "Pequi Marista": "queda_compras",
-                     "Empório Goiás": "queda_compras", "Restaurante Ipê": "retorno_concluido"}
+                     "Empório Goiás": "retorno_detrator", "Restaurante Ipê": "retorno_concluido"}
+    ima = next(x for x in r["proximas"] if x["empresa"]["nome"] == "Empório Goiás")
+    assert ima["dados"]["ima"] is True and ima["dados"]["quem"] == "João" and "Recebi o recado" in ima["texto"]
     assert r["proximas"][0]["empresa"]["nome"] == "Embalagens Meia Ponte"
     assert r["proximas"][0]["grafico"] and not any(x["escrevendo"] for x in r["proximas"])
     c = ver(client, d["h"], "/decisoes/ciclo")
@@ -68,15 +70,36 @@ def test_a_historia_fecha_em_qualquer_dia(client, root, dono, monkeypatch, dia):
     assert r["situacoes"].get("voltou", 0) <= 1 and all(c["passo"] and len(c["compras"]) > 5 for c in r["clientes"])
     i = next(c["id"] for c in r["clientes"] if c["nome"] == "Embalagens Meia Ponte")
     h = ver(client, d["h"], f"/ritmo/clientes/{i}")
-    assert [(x["tipo"], x.get("grupo")) for x in h["historia"]] == [
+    # a notícia do aumento passado entra onde caiu, conforme o dia do mês
+    assert [(x["tipo"], x.get("grupo")) for x in h["historia"] if x["tipo"] != "noticia"] == [
         ("resposta", "detrator"), ("toque", None), ("resposta", "neutro"), ("resposta", "promotor")]
-    assert h["historia"][1]["resolucao"] == "Carla combinou entrega fixa às terças."
+    por = {x["tipo"]: x for x in h["historia"]}
+    assert por["toque"]["resolucao"] == "Carla combinou entrega fixa às terças."
+    assert por["noticia"]["frase"].startswith("O preço sobe 4% a partir de ")
     assert h["decisao"]["tipo"] == "retorno_detrator" and h["pesquisa_em"]
     # as outras telas simples
     r = ver(client, d["h"], "/ritmo/clientes")
     assert r["total"] == 20 and {c["nome"] for c in r["clientes"][:4]} == set(nomes) and not r["clientes"][4]["pede"]
     r = ver(client, d["h"], "/ritmo/vozes")
     assert r["temas"][0]["chave"] == "prazo_entrega" and r["humores"]["feliz"] > r["humores"]["triste"] > 0
+    r = ver(client, d["h"], "/ritmo/pontes")
+    assert {p["nome"]: (p["so"], len(p["com_ponte"])) for p in r["pessoas"]} == {
+        "Carla Mendonça": ({"clientes": 6, "por_mes": 61800.0}, 1),
+        "Felipe Araújo": ({"clientes": 6, "por_mes": 60100.0}, 1),
+        "Ana Beatriz Rocha": ({"clientes": 5, "por_mes": 28100.0}, 1)}
+    r = client.post(f"{API}/conversas/ensaio", headers=d["h"], json={
+        "tipo": "preco", "percentual": 6, "a_partir": f"{relogio.hoje() + timedelta(days=20)}"}).json()
+    grupos = {g: sum(c["por_mes"] for c in r["clientes"] if c["grupo"] == g) for g in ("avisar", "ligar", "esperar")}
+    assert grupos["ligar"] == 68200 and sum(grupos.values()) == 158900
+    # quem espera um toque e quem ainda está sendo atendido
+    esperam = {c["nome"]: c["motivo"] for c in r["clientes"] if c["grupo"] == "esperar"}
+    assert set(nomes) < set(esperam) and [m for n, m in esperam.items() if n not in nomes] == ["aberto"]
+    (antes,) = ver(client, d["h"], "/conversas")["conversas"]
+    assert antes["soma"]["contado"] == 20 and not antes["aberta"]
+    assert antes["depois"] == {"comprou": 20, "cedo": 0, "parou": 0, "a_mais": 6356.0}
+    r = ver(client, d["h"], "/imas")
+    assert len(r["clientes"]) == 20 and all(c["codigo"] for c in r["clientes"])
+    assert sum(c["toques"] for c in r["clientes"]) == 7
     r = ver(client, d["h"], "/ritmo/pesquisa")
     assert (r["estado"], r["pergunta"]["texto"]) == (
         "ligado", "De 0 a 10, quanto você recomendaria a Distribuidora Aurora?")

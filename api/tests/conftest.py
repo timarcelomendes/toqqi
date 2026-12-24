@@ -17,6 +17,7 @@ os.environ.update({
     "FRONTEND_URL": "http://app.teste",
     "SUPERADMIN_EMAILS": "root@toqqi.com",
     "AUTO_MIGRATE": "0",
+    "TOQUE_NA_HORA": "0",  # os testes das decisões chamam a tarefa; o caminho na hora tem o arquivo dele
     "RATE_LIMIT_ENABLED": "0",
     "ALLOWED_ORIGINS": "http://app.teste",
     "IA_PROVEDOR": "memoria",

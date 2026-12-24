@@ -141,6 +141,11 @@ def _telefone(t: str | None) -> str | None:
     return telefone_canonico(d) if len(d) >= 12 else None
 
 
+def texto_sensivel(texto: str) -> bool:
+    """O texto fala de senha, cartão, dados bancários ou código de verificação."""
+    return _RE_SENSIVEL.search(texto) is not None
+
+
 def trecho_sensivel(perguntas: list) -> tuple[str, str] | None:
     """(termo, trecho) da primeira pergunta aberta (ou bloco de texto, num formulário com pergunta aberta) que pede
     senha, cartão, dados bancários ou código de verificação; None se nenhuma."""

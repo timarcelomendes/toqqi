@@ -28,6 +28,8 @@ from toqqi.modelos import (
     Acao,
     Conta,
     Contato,
+    Conversa,
+    ConversaCliente,
     Convite,
     Decisao,
     Empresa,
@@ -43,10 +45,12 @@ from toqqi.modelos import (
 from toqqi.modulos.acesso import servico as acesso
 from toqqi.modulos.acesso import termos
 from toqqi.modulos.acoes import automatica
+from toqqi.modulos.conversas import textos
 from toqqi.modulos.decisoes import geracao
 from toqqi.modulos.envios import configuracao as config_envios
 from toqqi.modulos.formularios.semear import semear_conta
 from toqqi.modulos.formularios.validacao import grupo_da_nota
+from toqqi.modulos.imas import servico as imas
 from toqqi.modulos.plataforma.servico import apagar_conta
 from toqqi.modulos.respostas.registro import atualizar_ultima_nota, temas_da_resposta
 
@@ -102,6 +106,20 @@ COMBINADO = "Carla combinou entrega fixa às terças."
 # Quem voltou a comprar depois de uma conversa: (empresa, meses atrás). Cada uma vale a compra mensal dela.
 VOLTARAM = (("Padaria Sol", 5), ("Buffet Águas Claras", 4), ("Mercado Bom Preço", 3), ("Padaria Trigo Bom", 2),
             ("Cantina da Praça", 1), ("Farmácia Vida", 0))
+
+# O que chegou pelo ímã de cada um (docs/api-imas.md): (empresa, carinha, dias atrás, o recado, quem escreveu). O de
+# hoje, do Empório Goiás, é o que espera um toque.
+IMAS = (("Churrascaria Boiadeiro", "feliz", 3, "Chegou antes das 7h, como combinado. Valeu!", "Neto"),
+        ("Supermercado Vale Verde", "feliz", 11, "", None),
+        ("Farmácia Vida", "feliz", 16, "A troca do lote foi rápida.", "Olga"),
+        ("Drogaria Bem-Estar", "feliz", 24, "", None),
+        ("Mercado Central", "feliz", 33, "O motorista é muito educado.", "Joana"),
+        ("Pães da Vila", "feliz", 47, "", None))
+RECADO = "Veio faltando uma caixa no pedido de ontem, e o cliente do salão está esperando."
+# Clientes que já conhecem uma segunda pessoa da equipe (docs/api-ritmo.md §8): (empresa, quem se apresentou, dias)
+PONTES = (("Farmácia São Lucas", 2, 64), ("Drogaria Avenida", 0, 58), ("Confeitaria Doce Lar", 0, 71))
+# A última notícia difícil: o preço subiu 4%, contado há 75 dias, valendo há 62. Todos continuaram comprando.
+AUMENTO, CONTOU, VALEU = Decimal(4), 75, 62
 
 RUINS = (
     "A entrega atrasou de novo e ninguém avisou.",
@@ -169,6 +187,8 @@ class _Aurora:
         self.compras()
         self.pesquisas()
         self.historico()
+        self.imas()
+        self.conversa()
         self.crescimento()
         cfg = config_envios.obter(self.s)
         cfg.envios_ativos, cfg.envio_automatico, cfg.responder_para = True, True, None
@@ -262,6 +282,10 @@ class _Aurora:
                 r = self.resposta(nome, contato, nota, self.quando(dia), frase)
                 if quem == 1:
                     self.toque_antigo(r, dia + timedelta(days=6))
+        # quem reclamou por último ainda está sendo atendido
+        a = self.s.scalar(select(Acao).order_by(Acao.criada_em.desc()).limit(1))
+        a.situacao, a.iniciada_em = "em_andamento", a.criada_em + (self.agora - a.criada_em) / 2
+        a.concluida_em = a.resolucao = a.retorno_texto = a.retorno_em = None
         for k, (nome, contato) in enumerate([*calados, *(x for x in todos if x[0] in (PAROU, CAIU))]):
             self.convite(contato, self.ha(8 + (k * 5) % 75), None)
         marcos = self.contatos[EM_RISCO][0]
@@ -305,12 +329,10 @@ class _Aurora:
         self.s.flush()
         if plano and nota <= 6:
             a = self._plano(r)
-            if em > self.agora - timedelta(days=12):
-                a.situacao, a.iniciada_em = "em_andamento", em + (self.agora - em) / 2
-            else:
-                a.situacao, a.iniciada_em, a.concluida_em = "concluida", em + timedelta(days=1), em + timedelta(days=4)
-                a.resolucao = RESOLUCOES[self.numero % len(RESOLUCOES)]
-                a.retorno_texto, a.retorno_em = a.resolucao, a.concluida_em  # já contou ao cliente
+            fim = min(em + timedelta(days=4), self.agora - timedelta(hours=2))
+            a.situacao, a.iniciada_em, a.concluida_em = "concluida", em + (fim - em) / 4, fim
+            a.resolucao = RESOLUCOES[self.numero % len(RESOLUCOES)]
+            a.retorno_texto, a.retorno_em = a.resolucao, a.concluida_em  # já contou ao cliente
         return r
 
     def _plano(self, r: Resposta) -> Acao:
@@ -350,9 +372,9 @@ class _Aurora:
         self.s.flush()
 
     def decisao(self, nome: str, dia: date, situacao: str, resultado: dict | None = None,
-                tipo: str = "retorno_detrator", acao_id: int | None = None) -> None:
+                tipo: str = "retorno_detrator", acao_id: int | None = None, quem: Responsavel | None = None) -> None:
         e, c = self.empresas[nome], self.contatos[nome][0]
-        vendedor = next(r for r in self.equipe if r.id == e.responsavel_id)
+        vendedor = quem or next(r for r in self.equipe if r.id == e.responsavel_id)
         em = self.quando(dia)
         aceita = situacao == "executada"
         dados = {"empresa": nome, "contato": c.nome, "responsavel": vendedor.nome,
@@ -373,6 +395,60 @@ class _Aurora:
             resultado={"voltou": False, "voltou_em": None, "perdida": False, "sem_compras": False, "nota_depois": None,
                        "acao_concluida": True, **resultado} if resultado else None,
             criada_em=em - timedelta(hours=3), atualizada_em=em, avisada_em=em - timedelta(hours=3)))
+
+    # ---- o ímã, as pontes e a notícia que já foi contada ----
+
+    def imas(self) -> None:
+        """Cada cliente tem o ímã dele; o recado de hoje, triste, vira o toque que espera."""
+        f = imas.formulario_do_toque(self.s, self.conta.id)
+        for nome, *_ in CLIENTES:
+            self.empresas[nome].codigo_toque = imas._novo_codigo()
+        recados = [(n, cara, self.ha(dias), texto, quem) for n, cara, dias, texto, quem in IMAS]
+        recados.append((CAIU, "triste", self.agora - timedelta(minutes=38), RECADO, "João"))
+        for nome, cara, em, texto, quem in recados:
+            nota = imas.NOTAS[cara]
+            r = Resposta(formulario_id=f.id, contato_id=self.contatos[nome][0].id, empresa_id=self.empresas[nome].id,
+                         canal=imas.CANAL, origem="pesquisa", nota=nota, tipo_nota="csat",
+                         grupo=grupo_da_nota("csat", nota), comentario=texto, comentario_cliente=texto,
+                         respostas={imas.CARINHA: nota, **({imas.RECADO: texto} if texto else {}),
+                                    **({imas.NOME: quem} if quem else {})},
+                         temas=temas_da_resposta(texto), criada_em=em, formulario_versao=f.versao)
+            self.s.add(r)
+            self.s.flush()
+            if cara == "triste":
+                self._plano(r)
+        for nome, quem, dias in PONTES:
+            self.decisao(nome, self.hoje - timedelta(days=dias), "executada", tipo="toque", quem=self.equipe[quem])
+
+    def conversa(self) -> None:
+        contou, valeu = self.hoje - timedelta(days=CONTOU), self.hoje - timedelta(days=VALEU)
+        t = textos.preco(AUMENTO, valeu, "frete", contou)
+        c = Conversa(tipo="preco", frase=t.frase, texto=t.texto, roteiro=t.roteiro, assunto=t.assunto,
+                     dados={"percentual": float(AUMENTO), "a_partir": valeu.isoformat(), "motivo": "frete",
+                            "para": "todos"},
+                     criada_por=self.usuario.id, criada_por_nome=self.usuario.nome, criada_em=self.quando(contou),
+                     encerrada_em=self.quando(contou + timedelta(days=6)))
+        self.s.add(c)
+        self.s.flush()
+        for nome, _, resp, valor, *_ in CLIENTES:
+            e, contato, quem = self.empresas[nome], self.contatos[nome][0], self.equipe[resp]
+            canal, em = ("ligacao" if valor >= 12000 else "email"), self.quando(contou + timedelta(days=valor % 3))
+            corpo = textos.completo(t.roteiro if canal == "ligacao" else t.texto, canal,
+                                    geracao.primeiro_nome(contato.nome), geracao.primeiro_nome(quem.nome), NOME)
+            d = Decisao(camada="cliente", tipo="noticia", conversa_id=c.id, empresa_id=e.id, contato_id=contato.id,
+                        responsavel_id=quem.id, titulo=t.frase, porque=f"Notícia contada por {self.usuario.nome}.",
+                        dados={"conversa": c.id, "empresa": nome, "contato": contato.nome, "responsavel": quem.nome},
+                        canal=canal, texto=corpo, texto_original=corpo,
+                        assunto=t.assunto if canal == "email" else None, expira_em=em + timedelta(days=60),
+                        situacao="executada", aceite="caso_a_caso", decidida_por=self.usuario.id,
+                        decidida_por_nome=self.usuario.nome, decidida_em=em, executada_em=em, criada_em=em,
+                        atualizada_em=em)
+            self.s.add(d)
+            self.s.flush()
+            self.s.add(ConversaCliente(conversa_id=c.id, empresa_id=e.id, contato_id=contato.id, decisao_id=d.id,
+                                       responsavel_id=quem.id, grupo="ligar" if canal == "ligacao" else "avisar",
+                                       motivo="pesa" if canal == "ligacao" else None, canal=canal, valor_mes=valor))
+        self.s.flush()
 
     def crescimento(self) -> None:
         quem = self.contatos["Rede Compre Bem"][0]

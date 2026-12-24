@@ -7,6 +7,10 @@ import { ehSite } from './site/rota'
 
 if (ehSite(window.location.pathname)) {
   void import('./site/site')
+} else if (window.location.pathname.startsWith('/t/')) {
+  // a página do ímã tem o HTML dela (toque.html); se o servidor ainda não sabe disso, ela abre daqui mesmo
+  document.getElementById('site')?.remove()
+  void import('./publico/toque')
 } else {
   document.getElementById('site')?.remove()
   void import('./main')
