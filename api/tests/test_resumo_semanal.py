@@ -125,7 +125,7 @@ def test_conteudo_de_uma_semana(client, conta, dono):
         "conta. http://app.teste/minha-conta",
     ]
     assert f'href="{plano}{ids[0]}"' in m.html and 'href="http://app.teste/inicio"' in m.html
-    assert '<a href="http://app.teste/minha-conta" style="color:#666">Minha conta</a>' in m.html
+    assert '<a href="http://app.teste/minha-conta" style="color:#716769">Minha conta</a>' in m.html
     (semana, enviado, destinatarios), = sql(dono, "select semana, enviado_em, destinatarios from resumos_semanais")
     assert semana == w and enviado is not None and destinatarios == 1
     # etapa 5e: entra no registro de e-mails enviados da conta

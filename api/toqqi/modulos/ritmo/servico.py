@@ -335,7 +335,8 @@ def pesquisa(ctx: Contexto) -> dict:
             "pergunta": None if vista is None else {
                 "texto": sem_citacoes(renderizar(vista["titulo"], {"empresa": conta.nome, "nome": "", "assunto": "",
                                                                    "referencia": ""}) or "", "…"),
-                "tipo_nota": tipo_nota_de(principal), "formulario_id": f.id},
+                "tipo_nota": tipo_nota_de(principal), "formulario_id": f.id,
+                "cor": (f.tema or {}).get("cor")},
             "estado": p["automatico"]["estado"],
             "falta": falta and {"mensagem": falta["mensagem"], "acao": falta["acao"]},
             "regra": {"intervalo_dias": cfg.intervalo_dias, "canal": cfg.canal, "lembretes": cfg.lembretes},

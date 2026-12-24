@@ -5,6 +5,10 @@ import { createApp } from 'vue'
 import { instalarAvisoDeErros } from '@/utils/erros'
 import PublicoApp from './PublicoApp.vue'
 import { ehPedirLink } from './descadastro'
+import '@fontsource/plus-jakarta-sans/latin-500.css'
+import '@fontsource/plus-jakarta-sans/latin-600.css'
+import '@fontsource/plus-jakarta-sans/latin-700.css'
+import '@/pesquisa/cores.css'
 import './publico.css'
 
 const aviso = instalarAvisoDeErros()

@@ -43,7 +43,7 @@ o layout do e-mail é da plataforma.
 
 ## 4. Conteúdo do e-mail de convite / lembrete
 - De: `"{remetente_nome} via Toqqi" <EMAIL_FROM>`; Responder-para: `responder_para` se houver.
-- Corpo: texto da conta (parágrafos) + bloco de nota: formulário NPS → botões 0–10 (0–6 vermelho, 7–8 amarelo, 9–10 verde),
+- Corpo: texto da conta (parágrafos) + bloco de nota: formulário NPS → botões 0–10 (neutros, sem cor de semáforo),
   cada um com link `/r/{token}?nota=N`; CSAT/estrelas → 5 botões (1–5); personalizado → botão "Responder pesquisa".
   Rótulos "Nada provável" / "Muito provável" no NPS. Versão texto com o link.
 - Rodapé: "Você recebeu esta pesquisa porque é cliente de {empresa}." + link "Não quero mais receber pesquisas" (`/sair/{token_descadastro}`).

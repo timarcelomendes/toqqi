@@ -193,12 +193,10 @@ def test_disparo_manual_email_nps(client, admin):
     assert m.assunto == "Alfa Distribuidora quer saber a sua opinião"
     assert m.remetente_nome == "Alfa Distribuidora" and m.responder_para == "sac@alfa.com.br"
     token = token_do_convite(m)
-    # 11 botões 0–10, cores por faixa, rótulos
-    notas = re.findall(rf'/r/{re.escape(token)}\?nota=(\d+)"[^>]*background:(#[0-9a-f]{{6}})', m.html)
+    # 11 botões 0–10, sem cor de semáforo, rótulos
+    notas = re.findall(rf'/r/{re.escape(token)}\?nota=(\d+)"[^>]*background:(#[0-9a-fA-F]{{6}})', m.html)
     assert [int(n) for n, _ in notas] == list(range(11))
-    assert {cor for n, cor in notas if int(n) <= 6} == {"#dc2626"}
-    assert {cor for n, cor in notas if int(n) in (7, 8)} == {"#d97706"}
-    assert {cor for n, cor in notas if int(n) >= 9} == {"#16a34a"}
+    assert {cor for _, cor in notas} == {"#F3F1EF"}
     assert "Nada provável" in m.html and "Muito provável" in m.html
     assert "Olá, Maria!" in m.html and "Olá, Maria!" in m.texto and f"/r/{token}" in m.texto
     # rodapé e cabeçalhos de descadastro

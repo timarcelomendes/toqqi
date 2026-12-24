@@ -133,7 +133,7 @@ uma decisão (uma por plano).
 
 ## 11. Aceitar pelo e-mail, sem entrar (0037)
 
-Cada decisão do e-mail "Para você decidir" leva um link só daquela pessoa: `{FRONTEND_URL}/decidir/{token}`. O token
+O e-mail "Para você decidir" mostra uma decisão, a de maior valor ("Mais N no Toqqi" leva às outras), com um link só daquela pessoa: `{FRONTEND_URL}/decidir/{token}`. O token
 leva conta, decisão e usuário, assinados com HMAC(JWT_SECRET) ("decisao-aceite|…"); não expira sozinho, mas a cada uso
 o Toqqi confere de novo: a pessoa ativa, a conta liberada, a permissão (`decisoes.aceitar` ou a delegação) e a decisão
 pendente e no prazo.

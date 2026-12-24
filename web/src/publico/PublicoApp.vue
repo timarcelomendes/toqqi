@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Página pública de resposta: /r/:token (convite individual) e /f/:codigo (link público).
 import { computed, onMounted, ref } from 'vue'
+import Rosto from '@/pesquisa/Rosto.vue'
 import { ApiError } from '@/api/erros'
 import { publicoApi, type MotivoDenuncia, type PesquisaPublica } from '@/api/publico'
 import Pesquisa from '@/pesquisa/Pesquisa.vue'
@@ -136,7 +137,7 @@ onMounted(carregar)
 </script>
 
 <template>
-  <main :class="params.embed ? 'min-h-0' : 'flex min-h-dvh flex-col'" :aria-label="titulo">
+  <main class="publica" :class="params.embed ? 'min-h-0' : 'flex min-h-dvh flex-col'" :aria-label="titulo">
     <div v-if="estado === 'carregando'" class="flex flex-1 items-center justify-center py-24" role="status">
       <svg viewBox="0 0 24 24" class="size-8 animate-spin text-slate-400" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9" stroke-linecap="round" /></svg>
       <span class="sr-only">Carregando a pesquisa…</span>
@@ -157,28 +158,21 @@ onMounted(carregar)
     />
 
     <section v-else class="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-6 py-16 text-center">
-      <span
-        class="mb-4 flex size-14 items-center justify-center rounded-full"
-        :class="estado === 'ja_respondido' ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-500'"
-        aria-hidden="true"
-      >
-        <svg v-if="estado === 'ja_respondido'" viewBox="0 0 24 24" class="size-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-        <svg v-else viewBox="0 0 24 24" class="size-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5" /><path d="M12 7.5v5.5M12 16.5v.3" /></svg>
-      </span>
+      <Rosto class="mb-5 size-24" :humor="estado === 'ja_respondido' ? 1 : 0" pele="#ff5a36" traco="#fff" />
       <template v-if="estado === 'ja_respondido'">
-        <h1 class="text-xl font-extrabold text-slate-900">Você já respondeu esta pesquisa</h1>
+        <h1 class="text-balance text-3xl font-bold leading-tight tracking-tight text-slate-900">Você já respondeu esta pesquisa</h1>
         <p class="mt-2 text-slate-600">Obrigado! Sua opinião já chegou até a gente.</p>
       </template>
       <template v-else-if="estado === 'invalido'">
-        <h1 class="text-xl font-extrabold text-slate-900">Este link não está mais valendo</h1>
+        <h1 class="text-balance text-3xl font-bold leading-tight tracking-tight text-slate-900">Este link não está mais valendo</h1>
         <p class="mt-2 text-slate-600">A pesquisa pode ter sido encerrada ou o endereço veio incompleto. Se recebeu por mensagem, confira se copiou o link inteiro.</p>
       </template>
       <template v-else>
-        <h1 class="text-xl font-extrabold text-slate-900">Não deu para abrir a pesquisa</h1>
+        <h1 class="text-balance text-3xl font-bold leading-tight tracking-tight text-slate-900">Não deu para abrir a pesquisa</h1>
         <p class="mt-2 text-slate-600">{{ mensagemErro }}</p>
         <button
           type="button"
-          class="mt-6 inline-flex h-12 items-center rounded-xl bg-slate-900 px-6 font-bold text-white hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+          class="mt-6 inline-flex h-12 items-center rounded-full bg-slate-900 px-6 font-bold text-white hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
           @click="carregar"
         >
           Tentar de novo
@@ -188,8 +182,8 @@ onMounted(carregar)
 
     <!-- Com a pesquisa na tela, quem mostra "Pesquisa feita com Toqqi" é a própria pesquisa (etapa 5i: respeita a conta
          que tirou a menção); aqui fica só nas telas de já respondido, link inválido e erro. -->
-    <footer v-if="!params.embed && estado !== 'carregando' && estado !== 'pronto'" class="pb-6 text-center text-xs text-slate-400">
-      Pesquisa feita com <a href="https://toqqi.com" class="font-semibold text-slate-500 hover:text-slate-700" target="_blank" rel="noopener">toqqi</a>
+    <footer v-if="!params.embed && estado !== 'carregando' && estado !== 'pronto'" class="pb-6 text-center text-xs text-slate-500">
+      Pesquisa feita com <a href="https://toqqi.com" class="font-semibold text-slate-700 hover:text-slate-700" target="_blank" rel="noopener">toqqi</a>
     </footer>
   </main>
 </template>

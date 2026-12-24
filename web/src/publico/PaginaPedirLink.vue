@@ -3,6 +3,7 @@
 // envia pesquisas, para sair da lista ou voltar a receber (docs/api-voltar-a-receber.md). A resposta é sempre a
 // mesma, ache ou não o e-mail. Leve como a pesquisa: sem Pinia, router nem ícones externos.
 import { nextTick, ref, useId } from 'vue'
+import Rosto from '@/pesquisa/Rosto.vue'
 import { ApiError } from '@/api/erros'
 import { publicoApi } from '@/api/publico'
 import { conferirEmail } from './descadastro'
@@ -60,17 +61,17 @@ async function outroEmail() {
 document.title = 'Receber ou não as pesquisas'
 
 const botao =
-  'inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl px-6 font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-60'
+  'inline-flex h-12 w-full items-center justify-center gap-2 rounded-full px-6 font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-60'
 </script>
 
 <template>
-  <main class="flex min-h-dvh flex-col" aria-labelledby="titulo-pedir-link">
+  <main class="publica flex min-h-dvh flex-col" aria-labelledby="titulo-pedir-link">
     <section class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 py-10 sm:py-16">
-      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+      <div class="py-2">
         <!-- Pedir o link -->
         <form v-if="estado === 'pronto'" class="flex flex-col gap-5" novalidate data-estado="pronto" @submit.prevent="pedir">
           <div>
-            <h1 id="titulo-pedir-link" ref="titulo" tabindex="-1" class="text-xl font-extrabold text-slate-900 focus:outline-none">Receber ou não as pesquisas</h1>
+            <h1 id="titulo-pedir-link" ref="titulo" tabindex="-1" class="text-balance text-3xl font-bold leading-tight tracking-tight text-slate-900 focus:outline-none">Receber ou não as pesquisas</h1>
             <p class="mt-2 text-slate-600">
               Digite o seu e-mail. Mandamos para ele um link para cada empresa que envia pesquisas para você pelo Toqqi: por ele, você
               sai da lista ou volta a receber.
@@ -90,8 +91,8 @@ const botao =
               placeholder="nome@empresa.com.br"
               :aria-invalid="erro ? 'true' : undefined"
               :aria-describedby="erro ? `erro-${id}` : undefined"
-              class="h-12 w-full rounded-xl border bg-white px-3.5 text-[0.95rem] text-slate-900 focus:outline-none focus:ring-3"
-              :class="erro ? 'border-red-500 focus:border-red-600 focus:ring-red-600/15' : 'border-slate-300 focus:border-slate-900 focus:ring-slate-900/15'"
+              class="h-12 w-full rounded-2xl border bg-slate-100 px-3.5 text-[0.95rem] text-slate-900 focus:outline-none focus:ring-3"
+              :class="erro ? 'border-red-500 focus:border-red-600 focus:ring-red-600/15' : 'border-transparent focus:border-slate-900 focus:ring-slate-900/15'"
             />
             <p v-if="erro" :id="`erro-${id}`" role="alert" class="text-sm font-medium text-red-700" data-erro>{{ erro }}</p>
           </div>
@@ -101,7 +102,7 @@ const botao =
             Enviar o link
           </button>
 
-          <p class="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600" data-dica-whatsapp>
+          <p class="rounded-2xl bg-slate-100 px-4 py-3 text-sm text-slate-600" data-dica-whatsapp>
             Recebe pelo WhatsApp? Na conversa com a empresa, responda <strong class="text-slate-900">SAIR</strong> para parar ou
             <strong class="text-slate-900">VOLTAR</strong> para voltar a receber.
           </p>
@@ -109,11 +110,9 @@ const botao =
 
         <!-- Pedido feito (a mesma tela, ache ou não o e-mail) -->
         <div v-else class="flex flex-col items-center gap-4 text-center" data-estado="enviado">
-          <span class="flex size-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600" aria-hidden="true">
-            <svg viewBox="0 0 24 24" class="size-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M3.5 7l8.5 6 8.5-6" /></svg>
-          </span>
+          <Rosto class="mb-1 size-24" :humor="1" pele="#ff5a36" traco="#fff" />
           <div>
-            <h1 id="titulo-pedir-link" ref="titulo" tabindex="-1" class="text-xl font-extrabold text-slate-900 focus:outline-none">Confira o seu e-mail</h1>
+            <h1 id="titulo-pedir-link" ref="titulo" tabindex="-1" class="text-balance text-3xl font-bold leading-tight tracking-tight text-slate-900 focus:outline-none">Confira o seu e-mail</h1>
             <p class="mt-2 break-words text-slate-600" data-mensagem>{{ mensagem }}</p>
           </div>
           <button type="button" class="text-sm font-semibold text-slate-600 underline underline-offset-4 hover:text-slate-900" @click="outroEmail">
@@ -123,8 +122,8 @@ const botao =
       </div>
     </section>
 
-    <footer class="pb-6 text-center text-xs text-slate-400">
-      Pesquisas enviadas com <a href="https://toqqi.com" class="font-semibold text-slate-500 hover:text-slate-700" target="_blank" rel="noopener">toqqi</a>
+    <footer class="pb-6 text-center text-xs text-slate-500">
+      Pesquisas enviadas com <a href="https://toqqi.com" class="font-semibold text-slate-700 hover:text-slate-700" target="_blank" rel="noopener">toqqi</a>
     </footer>
   </main>
 </template>

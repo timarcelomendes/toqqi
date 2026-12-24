@@ -44,7 +44,8 @@ RLS por conta em toda tabela nova. Reaproveite `modulos/envios/{mensagens,config
   recebeu esta pesquisa porque é cliente de {empresa}." e o descadastro).
 - Cor de destaque: `email_cor` ou, se nula, a cor do tema do formulário do envio (`tema.cor`); se nenhuma for válida, `#D63A18`.
   Vale para a faixa do topo, o botão "Responder pesquisa" (formulário personalizado) e os links do corpo. Texto do botão: branco
-  se o contraste com a cor for ≥ 4,5:1, senão `#111827`. Os botões de nota continuam vermelho/amarelo/verde.
+  se o contraste com a cor for ≥ 4,5:1, senão `#111827`. Os botões de nota são neutros (24/12/2026): cor de semáforo
+  puxa a nota de quem responde. No CSAT, cada nota é uma carinha (`web/public/email/carinha-N.png`) com o número embaixo.
 - Versão em texto puro: assinatura e rodapé da conta entram antes das linhas fixas.
 - Agradecimento: nova variável `{motivo}` = o comentário do cliente numa linha, cortado em 200 caracteres (vazio sem
   comentário). Os textos por grupo continuam como estão.

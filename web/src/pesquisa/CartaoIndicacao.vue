@@ -156,23 +156,23 @@ const borda = (campo: string) => (erros[campo] ? 'border-red-500' : 'border-slat
 <template>
   <section
     ref="raiz"
-    class="@container w-full rounded-2xl border border-slate-200 bg-slate-50 p-4 text-left [color-scheme:light] sm:p-5"
+    class="@container w-full rounded-3xl bg-slate-100 p-4 text-left [color-scheme:light] sm:p-5"
     :style="estilo"
     :aria-labelledby="`${id}-titulo`"
     data-cartao-indicacao
   >
     <div class="flex items-start gap-3">
-      <span class="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--cor-suave)] text-[var(--cor)]" aria-hidden="true">
+      <span class="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-slate-900" aria-hidden="true">
         <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M19 8v6M22 11h-6" />
         </svg>
       </span>
       <div class="min-w-0 flex-1">
-        <h2 :id="`${id}-titulo`" class="break-words text-lg font-extrabold leading-snug text-slate-900">{{ convite.titulo }}</h2>
+        <h2 :id="`${id}-titulo`" class="break-words text-lg font-bold leading-snug text-slate-900">{{ convite.titulo }}</h2>
         <p v-if="convite.texto" class="mt-1 whitespace-pre-line break-words text-[0.95rem] text-slate-600">{{ convite.texto }}</p>
       </div>
     </div>
-    <p v-if="convite.recompensa" class="mt-3 flex items-start gap-2 rounded-xl bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 ring-1 ring-slate-200" data-recompensa>
+    <p v-if="convite.recompensa" class="mt-3 flex items-start gap-2 rounded-xl bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 " data-recompensa>
       <svg viewBox="0 0 24 24" class="mt-px size-4 shrink-0 text-[var(--cor)]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M12 7v14M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5" /><rect x="3" y="7" width="18" height="4" rx="1" />
       </svg>
@@ -194,7 +194,7 @@ const borda = (campo: string) => (erros[campo] ? 'border-red-500' : 'border-slat
       <button
         v-if="podeOutra"
         type="button"
-        class="inline-flex h-11 items-center justify-center rounded-xl border-2 border-[var(--cor)] bg-white px-4 text-sm font-bold text-slate-900 transition hover:bg-[var(--cor-suave)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+        class="inline-flex h-11 items-center justify-center rounded-full bg-white px-4 text-sm font-bold text-slate-900 transition hover:bg-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
         @click="indicarOutra"
       >
         Indicar outra pessoa
@@ -329,7 +329,7 @@ const borda = (campo: string) => (erros[campo] ? 'border-red-500' : 'border-slat
       <div class="flex flex-col items-stretch gap-2 @sm:flex-row @sm:items-center">
         <button
           type="submit"
-          class="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[var(--cor)] px-6 text-base font-bold text-[var(--cor-texto)] shadow-sm transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
+          class="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--cor)] px-6 text-base font-bold text-[var(--cor-texto)] transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
           :disabled="exemplo || enviando"
           :aria-busy="enviando || undefined"
           :aria-describedby="exemplo ? `${id}-exemplo` : undefined"

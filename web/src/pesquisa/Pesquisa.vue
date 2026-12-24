@@ -12,7 +12,10 @@ import BlocoHtml from './BlocoHtml.vue'
 import CampoPergunta from './CampoPergunta.vue'
 import CartaoDepoimento from './CartaoDepoimento.vue'
 import CartaoIndicacao from './CartaoIndicacao.vue'
+import Rosto from './Rosto.vue'
+import { daNota } from '@/modulos/cara/humor'
 import { corDoTexto, corValida } from './cor'
+import './cores.css'
 import { carregarLimpador, textoDoHtml } from './html'
 import { lerConviteIndicacao, lerDepoimento, notaDaDireitoAIndicacao } from './indicacao'
 import {
@@ -172,6 +175,18 @@ const paginas = computed(() => paginasDoCaminho(itens.value, passos.value))
 const indice = computed(() => {
   if (umaPorVez.value) return Math.max(0, atualId.value ? passos.value.indexOf(atualId.value) : 0)
   return Math.max(0, paginas.value.findIndex((pg) => pg.numero === paginaAtual.value))
+})
+/**
+ * A carinha do alto (24/12/2026): só reage depois que a pessoa escolhe; antes, neutra, para não puxar a nota (a mesma razão da
+ * régua sem cores). No fim, sorri; para quem deu nota baixa, fica séria.
+ */
+const temCarinha = computed(() => !props.compacto || props.previa)
+const humor = computed(() => {
+  const p = principal.value
+  const n = p ? (etapa.value === 'final' ? enviadas.value : respostas)[p.id] : undefined
+  const sente = p && typeof n === 'number' ? daNota(n, p.tipo === 'nps' ? 'nps' : 'csat') : null
+  if (etapa.value === 'final') return sente !== null && sente < 0 ? 0 : 1
+  return sente ?? 0
 })
 const total = computed(() => (umaPorVez.value ? passos.value.length : paginas.value.length))
 const atuais = computed<Pergunta[]>(() => {
@@ -423,7 +438,7 @@ function aoEscolher(p: Pergunta) {
   temporizador = setTimeout(() => {
     temporizador = null
     if (atuais.value[0]?.id === p.id && !validarResposta(p, respostas[p.id])) avancar()
-  }, 320)
+  }, 700) // o tempo de ver a carinha mudar
 }
 
 /** Posiciona na pergunta com erro (vindo do servidor). */
@@ -647,25 +662,25 @@ defineExpose({ recomecar: iniciar, irParaPergunta })
   <div
     ref="raiz"
     class="pesquisa @container/pesquisa w-full text-slate-900"
-    :class="compacto ? '' : 'mx-auto max-w-xl px-4 py-6 sm:py-10'"
+    :class="compacto ? '' : 'mx-auto max-w-xl px-4 py-6 sm:py-12'"
     :style="estiloCor"
   >
-    <div class="overflow-hidden bg-white" :class="compacto ? '' : 'rounded-2xl border border-slate-200 shadow-sm'">
+    <div class="overflow-hidden bg-white" :class="previa && !compacto ? 'rounded-3xl' : ''">
       <!-- Barra de progresso: posição no caminho (recalculado a cada resposta) -->
       <div
         v-if="umaPorVez && total > 1"
-        class="h-1.5 bg-slate-100"
+        class="mx-auto h-1.5 w-28 overflow-hidden rounded-full bg-slate-100"
         role="progressbar"
         :aria-valuenow="progresso"
         aria-valuemin="0"
         aria-valuemax="100"
         aria-label="Progresso da pesquisa"
       >
-        <div class="h-full bg-[var(--cor)] transition-all duration-300" :style="{ width: `${progresso}%` }" />
+        <div class="h-full rounded-full bg-[var(--cor)] transition-all duration-300" :style="{ width: `${progresso}%` }" />
       </div>
 
-      <div :class="compacto ? 'p-4 sm:p-6' : 'p-5 sm:p-8'">
-        <header v-if="tema.logo_url" class="mb-6 flex">
+      <div :class="compacto ? 'p-4 sm:p-6' : 'px-1 py-6 sm:px-4 sm:py-8'">
+        <header v-if="tema.logo_url" class="mb-7 flex justify-center">
           <img :src="tema.logo_url" alt="" class="max-h-12 max-w-[60%] object-contain" />
         </header>
 
@@ -674,10 +689,8 @@ defineExpose({ recomecar: iniciar, irParaPergunta })
           <p v-if="faixaFinal" class="mb-2 w-full rounded-xl bg-amber-50 px-3.5 py-2.5 text-left text-sm text-amber-900 ring-1 ring-amber-200" data-faixa-foco>
             {{ faixaFinal }}
           </p>
-          <span class="flex size-16 items-center justify-center rounded-full bg-[var(--cor-suave)] text-[var(--cor)]" aria-hidden="true">
-            <svg viewBox="0 0 24 24" class="size-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-          </span>
-          <h1 tabindex="-1" data-titulo-tela class="text-2xl font-extrabold text-slate-900 focus:outline-none">{{ tituloFinal }}</h1>
+          <Rosto class="mb-2 size-24" :humor="humor" data-carinha />
+          <h1 tabindex="-1" data-titulo-tela class="text-balance text-3xl font-bold leading-tight tracking-tight text-slate-900 focus:outline-none">{{ tituloFinal }}</h1>
           <BlocoHtml v-if="htmlFinal" class="w-full max-w-md text-left" :html="htmlFinal" :prefixo-imagens="prefixoImagens" data-html-final />
           <p v-else-if="telaFinal?.texto_final" class="max-w-md whitespace-pre-line text-base text-slate-600">{{ v(telaFinal.texto_final) }}</p>
           <a
@@ -685,7 +698,7 @@ defineExpose({ recomecar: iniciar, irParaPergunta })
             :href="botaoFinal.url"
             target="_blank"
             rel="noopener noreferrer"
-            class="mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--cor)] px-6 py-2.5 text-base font-bold text-[var(--cor-texto)] shadow-sm transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+            class="mt-3 inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-[var(--cor)] px-8 py-2.5 text-lg font-bold text-[var(--cor-texto)] transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
             data-botao-final
           >
             {{ botaoFinal.texto }}
@@ -697,7 +710,7 @@ defineExpose({ recomecar: iniciar, irParaPergunta })
           <div v-if="editavelAte" class="mt-4 flex flex-col items-center gap-1" data-editar-resposta>
             <button
               type="button"
-              class="inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold text-slate-700 ring-1 ring-slate-300 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              class="inline-flex min-h-11 items-center gap-2 rounded-full bg-slate-100 px-5 text-sm font-bold text-slate-800 transition hover:bg-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
               @click="editarDeNovo"
             >
               <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
@@ -712,27 +725,28 @@ defineExpose({ recomecar: iniciar, irParaPergunta })
 
         <!-- Perguntas -->
         <form v-else novalidate @submit.prevent="avancar">
+          <Rosto v-if="temCarinha && total && principal" class="mx-auto mb-6 size-20 sm:size-24" :humor="humor" data-carinha />
           <!-- O cliente muda a resposta: a faixa no alto do primeiro passo (docs/api-editar-resposta.md) -->
           <p
             v-if="avisoAtual && indice === 0"
-            class="mb-5 rounded-xl bg-[var(--cor-suave)] px-4 py-3 text-sm font-medium text-slate-700"
+            class="mb-5 rounded-2xl bg-slate-100 px-4 py-3 text-center text-sm font-medium text-slate-700"
             data-aviso-edicao
           >
             {{ avisoAtual }}
           </p>
           <!-- Abertura: no alto da primeira pergunta, na mesma tela (sem a antiga tela "Começar") -->
-          <div v-if="mostrarAbertura" class="mb-6 border-b border-slate-100 pb-6" data-abertura>
-            <h1 v-if="tituloAbertura" tabindex="-1" data-titulo-tela class="text-2xl font-extrabold leading-tight text-slate-900 focus:outline-none">
+          <div v-if="mostrarAbertura" class="mb-7 text-center" data-abertura>
+            <h1 v-if="tituloAbertura" tabindex="-1" data-titulo-tela class="text-balance text-2xl font-bold leading-tight tracking-tight text-slate-900 focus:outline-none">
               {{ tituloAbertura }}
             </h1>
             <p v-if="textoAbertura" class="whitespace-pre-line text-base text-slate-600" :class="tituloAbertura ? 'mt-2' : ''">{{ textoAbertura }}</p>
           </div>
           <p v-if="!total" class="py-8 text-center text-slate-500">Esta pesquisa ainda não tem perguntas.</p>
           <template v-else>
-            <p v-if="umaPorVez && numeroPergunta && perguntasDoCaminho.length > 1" class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500" data-contador>
+            <p v-if="umaPorVez && numeroPergunta && perguntasDoCaminho.length > 1" class="mb-3 text-center text-sm text-slate-500" data-contador>
               Pergunta {{ numeroPergunta }} de {{ perguntasDoCaminho.length }}
             </p>
-            <p v-else-if="!umaPorVez && total > 1" class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500" data-contador>
+            <p v-else-if="!umaPorVez && total > 1" class="mb-3 text-center text-sm text-slate-500" data-contador>
               Página {{ indice + 1 }} de {{ total }}
             </p>
             <div class="flex flex-col gap-8">
@@ -755,30 +769,20 @@ defineExpose({ recomecar: iniciar, irParaPergunta })
                   @update:model-value="(valor) => atualizar(p, valor)"
                   @escolheu="aoEscolher(p)"
                 />
-                <p v-if="mostrarDicaNota(p)" class="-mt-5 text-sm text-slate-600" data-dica-nota>
+                <p v-if="mostrarDicaNota(p)" class="-mt-4 text-center text-sm text-slate-600" data-dica-nota>
                   Marcamos a nota {{ notaDoLink }}, a que você escolheu. Se quiser, mude antes de continuar.
                 </p>
               </template>
             </div>
 
-            <div v-if="erroEnvio" role="alert" class="mt-6 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-800">
+            <div v-if="erroEnvio" role="alert" class="mt-6 rounded-2xl bg-red-50 p-3.5 text-center text-sm text-red-800">
               {{ erroEnvio }}
             </div>
 
-            <div class="mt-8 flex items-center gap-3">
-              <button
-                v-if="indice > 0"
-                type="button"
-                class="inline-flex h-12 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-slate-900"
-                :disabled="enviando"
-                @click="voltar"
-              >
-                <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
-                Voltar
-              </button>
+            <div class="mt-8 flex flex-col items-center gap-2">
               <button
                 type="submit"
-                class="ml-auto inline-flex h-12 min-w-32 items-center justify-center gap-2 rounded-xl bg-[var(--cor)] px-6 text-base font-bold text-[var(--cor-texto)] shadow-sm transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:opacity-60"
+                class="inline-flex h-14 min-w-44 items-center justify-center gap-2 rounded-full bg-[var(--cor)] px-8 text-lg font-bold text-[var(--cor-texto)] transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:opacity-60"
                 :disabled="enviando"
                 :aria-busy="enviando || undefined"
                 data-avancar
@@ -786,6 +790,16 @@ defineExpose({ recomecar: iniciar, irParaPergunta })
                 <svg v-if="enviando" viewBox="0 0 24 24" class="size-5 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9" stroke-linecap="round" /></svg>
                 <template v-if="erroEnvio && ultima">Tentar de novo</template>
                 <template v-else>{{ ultima ? tema.texto_botao || 'Enviar' : 'Continuar' }}</template>
+              </button>
+              <button
+                v-if="indice > 0"
+                type="button"
+                class="inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-slate-900"
+                :disabled="enviando"
+                @click="voltar"
+              >
+                <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+                Voltar
               </button>
             </div>
           </template>
@@ -819,7 +833,7 @@ defineExpose({ recomecar: iniciar, irParaPergunta })
       <form
         v-else
         ref="formDenuncia"
-        class="mx-auto mt-1 max-w-md rounded-2xl border border-slate-200 bg-white p-4 text-left text-sm text-slate-700 shadow-sm"
+        class="mx-auto mt-1 max-w-md rounded-3xl bg-slate-100 p-5 text-left text-sm text-slate-700"
         novalidate
         aria-labelledby="titulo-denuncia"
         data-form-denuncia
@@ -830,7 +844,7 @@ defineExpose({ recomecar: iniciar, irParaPergunta })
           <legend id="titulo-denuncia" class="p-0 font-bold text-slate-900">Por que você quer denunciar esta pesquisa?</legend>
           <p class="mt-1 text-slate-600">A equipe Toqqi confere. A empresa que mandou a pesquisa não vê a denúncia.</p>
           <div class="mt-3 flex flex-col">
-            <label v-for="m in MOTIVOS_DENUNCIA" :key="m.valor" class="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2 hover:bg-slate-50">
+            <label v-for="m in MOTIVOS_DENUNCIA" :key="m.valor" class="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2 hover:bg-slate-200">
               <input v-model="denuncia.motivo" type="radio" name="motivo-denuncia" :value="m.valor" class="size-4 shrink-0 accent-slate-900" @change="denuncia.erro = ''" />
               {{ m.rotulo }}
             </label>
@@ -849,7 +863,7 @@ defineExpose({ recomecar: iniciar, irParaPergunta })
         <div class="mt-3 flex justify-end gap-2">
           <button
             type="button"
-            class="inline-flex h-10 items-center rounded-xl px-3 font-semibold text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-slate-900"
+            class="inline-flex h-10 items-center rounded-full px-4 font-semibold text-slate-600 hover:bg-slate-200 focus-visible:outline-2 focus-visible:outline-slate-900"
             :disabled="denuncia.enviando"
             @click="fecharDenuncia"
           >
@@ -857,7 +871,7 @@ defineExpose({ recomecar: iniciar, irParaPergunta })
           </button>
           <button
             type="submit"
-            class="inline-flex h-10 items-center rounded-xl bg-slate-900 px-4 font-bold text-white hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:opacity-60"
+            class="inline-flex h-10 items-center rounded-full bg-slate-900 px-5 font-bold text-white hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:opacity-60"
             :disabled="denuncia.enviando"
             :aria-busy="denuncia.enviando || undefined"
             data-enviar-denuncia

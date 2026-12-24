@@ -38,8 +38,8 @@ MSG_LIMITE = "Limite de envio do provedor atingido; tentaremos de novo."
 MSG_CONFIGURACAO = "O envio de e-mails da plataforma está com problema de configuração. A equipe Toqqi foi avisada."
 
 # cores dos e-mails do sistema (design-system: coral-600 no botão, contraste AA com branco; coral-700 nos links)
-COR_BOTAO = "#D63A18"
-COR_LINK = "#B02F13"
+COR_BOTAO = "#FF5A36"
+COR_LINK = "#1C1719"
 
 # tipos do registro de e-mails enviados (Auditoria › E-mails enviados) e os rótulos da tela
 TIPOS = {
@@ -242,8 +242,9 @@ def enviar_mensagem(m: Mensagem, *, conta_id: int | None = None, tipo: str | Non
 
 @dataclass(frozen=True)
 class Titulo:
-    """Título de seção num e-mail do sistema (ex.: resumo semanal)."""
+    """Título de seção num e-mail do sistema (ex.: resumo semanal). `caixa_alta`: como sai na versão em texto."""
     texto: str
+    caixa_alta: bool = True
 
 
 @dataclass(frozen=True)
@@ -258,7 +259,8 @@ Paragrafo = str | Titulo | Link
 
 def _parte_html(p: Paragrafo) -> str:
     if isinstance(p, Titulo):
-        return f'<p style="margin:20px 0 6px;font-size:16px;font-weight:bold">{html_lib.escape(p.texto)}</p>'
+        return ('<p style="margin:20px 0 6px;font-size:20px;line-height:27px;font-weight:bold">'
+                f"{html_lib.escape(p.texto)}</p>")
     if isinstance(p, Link):
         return f'<p><a href="{html_lib.escape(p.url)}" style="color:{COR_LINK}">{html_lib.escape(p.texto)}</a></p>'
     return f"<p>{html_lib.escape(p)}</p>"
@@ -266,52 +268,66 @@ def _parte_html(p: Paragrafo) -> str:
 
 def _parte_texto(p: Paragrafo) -> str:
     if isinstance(p, Titulo):
-        return p.texto.upper()
+        return p.texto.upper() if p.caixa_alta else p.texto
     if isinstance(p, Link):
         return f"{p.texto}: {p.url}"
     return p
 
 
 def _html(paragrafos: list[Paragrafo], botao: tuple[str, str] | None,
-          rodape: tuple[str, str, str] | None = None) -> str:
+          rodape: tuple[str, str, str] | None = None, depois: list[Paragrafo] | None = None) -> str:
     partes = [_parte_html(p) for p in paragrafos]
     if botao:
         rotulo, link = botao
         endereco = html_lib.escape(link)
         partes.append(
             f'<p><a href="{endereco}" style="background:{COR_BOTAO};color:#ffffff;'
-            f'padding:10px 16px;border-radius:6px;text-decoration:none">{html_lib.escape(rotulo)}</a></p>'
+            f'display:inline-block;margin:10px 0;padding:16px 32px;border-radius:29px;font-size:19px;'
+            f'line-height:26px;font-weight:bold;text-decoration:none">{html_lib.escape(rotulo)}</a></p>'
+        )
+        partes += [_parte_html(p) for p in depois or []]
+        partes.append(
             # o endereço quebra em qualquer ponto: links longos (com filtros) não alargam o e-mail no celular; vai num
             # link com a cor da marca (sem ele, o Gmail transforma o endereço num link azul)
-            f'<p style="color:#666;font-size:13px;overflow-wrap:anywhere;word-break:break-all">'
+            f'<p style="color:#716769;font-size:13px;overflow-wrap:anywhere;word-break:break-all">'
             f'Se o botão não funcionar, copie este endereço: '
             f'<a href="{endereco}" style="color:{COR_LINK}">{endereco}</a></p>'
         )
     if rodape:
         texto, rotulo, link = rodape
-        ancora = f'<a href="{html_lib.escape(link)}" style="color:#666">{html_lib.escape(rotulo)}</a>'
+        ancora = f'<a href="{html_lib.escape(link)}" style="color:#716769">{html_lib.escape(rotulo)}</a>'
         corpo = html_lib.escape(texto)
         corpo = corpo.replace(html_lib.escape(rotulo), ancora, 1) if rotulo in texto else f"{corpo} {ancora}"
-        partes.append(f'<p style="color:#666;font-size:12px;border-top:1px solid #e5e7eb;padding-top:12px">{corpo}</p>')
-    return '<div style="font-family:Arial,sans-serif;font-size:15px;color:#222">' + "".join(partes) + "</div>"
+        partes.append(f'<p style="color:#716769;font-size:12px;line-height:18px;border-top:1px solid #EBE6E4;'
+                      f'padding-top:12px">{corpo}</p>')
+    # a cara do app: a carinha do Toqqi no alto, uma coluna de até 560 px e um botão grande
+    carinha = (f'<img src="{config().FRONTEND_URL.rstrip("/")}/email/toqqi.png" alt="Toqqi" width="56" height="56" '
+               'style="display:block;width:56px;height:56px;border:0;margin:0 0 20px">')
+    return ('<div style="max-width:560px;margin:0 auto;padding:28px 16px;'
+            "font-family:'Plus Jakarta Sans',Arial,sans-serif;"
+            'font-size:16px;line-height:25px;color:#1C1719">' + carinha
+            + "".join(partes) + "</div>")
 
 
 def enviar(para: str, assunto: str, paragrafos: list[Paragrafo], botao: tuple[str, str] | None = None,
            rodape: tuple[str, str, str] | None = None, assunto_no_log: str | None = None, *,
+           depois: list[Paragrafo] | None = None,
            conta_id: int | None = None, tipo: str | None = None, anexos: list[Anexo] | None = None) -> None:
     """E-mail do sistema. `paragrafos`: textos (ou Titulo/Link); `botao` = (rótulo, link); `rodape` = (texto,
     trecho do texto que vira link, link), ex.: o "Minha conta" dos e-mails do painel. `assunto_no_log`: o que vai para
     o log e para o registro de e-mails enviados no lugar do assunto (assunto com dados de pessoas, como o aviso de
     indicação: excluir a indicação a pedido da pessoa não pode deixar o nome dela no registro). `conta_id` e `tipo`
-    (`TIPOS`): a conta em nome de quem o e-mail sai, para o registro de e-mails enviados. `anexos`: arquivos (o PDF do
-    relatório mensal)."""
+    (`TIPOS`): a conta em nome de quem o e-mail sai, para o registro de e-mails enviados. `depois`: o que vem logo
+    abaixo do botão. `anexos`: arquivos (o PDF do relatório mensal)."""
     texto = "\n\n".join(_parte_texto(p) for p in paragrafos)
     if botao:
         texto += f"\n\n{botao[0]}: {botao[1]}"
+    texto += "".join(f"\n\n{_parte_texto(p)}" for p in depois or [])
     texto += "\n\nEquipe Toqqi"
     if rodape:
         texto += f"\n\n{rodape[0]} {rodape[2]}"
-    m = Mensagem(para=para, assunto=assunto, texto=texto, html=_html(paragrafos, botao, rodape), anexos=list(anexos or []))
+    m = Mensagem(para=para, assunto=assunto, texto=texto, html=_html(paragrafos, botao, rodape, depois),
+                 anexos=list(anexos or []))
     erro = None
     try:
         _entregar(m, conta_id)

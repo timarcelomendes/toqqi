@@ -40,11 +40,11 @@ const variavel = (el: Pick<DOMWrapper<Element>, 'element'>, nome: string) => (el
 const botoes = (w: VueWrapper) => w.findAll('button').map((b) => b.text())
 const anuncio = (w: VueWrapper) => w.get('[aria-live="polite"]').text()
 
-/** Toca numa nota (como no celular): marca e, com uma pergunta por vez, avança sozinho depois de 320 ms. */
+/** Toca numa nota (como no celular): marca e, com uma pergunta por vez, avança sozinho depois de 700 ms. */
 async function tocar(w: VueWrapper, n: number) {
   await w.find('fieldset').trigger('pointerdown')
   await w.get(`input[type="radio"][value="${n}"]`).setValue(true)
-  vi.advanceTimersByTime(400)
+  vi.advanceTimersByTime(800)
   await flushPromises()
 }
 
@@ -117,13 +117,13 @@ describe('régua do NPS no celular', () => {
     const grupo = w.get('[role="radiogroup"]')
     for (const l of notas(w)) expect(l.get('span').classes()).toEqual(expect.arrayContaining(['h-12', 'text-base'])) // 48 px de altura
     expect(grupo.classes()).toContain('gap-x-1') // 4 px entre as notas
-    // 360 px de tela: 16 px de margem de cada lado, 1 px de borda e 20 px de respiro no cartão → 286 px para a régua;
+    // 360 px de tela: 16 px de margem de cada lado e 4 px de respiro → 320 px para a régua;
     // 12 colunas com 11 vãos de 4 px, cada nota ocupando 2 colunas e o vão entre elas
-    const conteudo = 360 - 2 * 16 - 2 * 1 - 2 * 20
+    const conteudo = 360 - 2 * 16 - 2 * 4
     const coluna = (conteudo - 11 * 4) / 12
     expect(2 * coluna + 4).toBeGreaterThanOrEqual(44)
     expect(w.get('.pesquisa').classes()).toEqual(expect.arrayContaining(['px-4']))
-    expect(w.get('form').element.parentElement!.classList).toContain('p-5')
+    expect(w.get('form').element.parentElement!.classList).toContain('px-1')
   })
 
   it('"Nada provável" embaixo do 0 e "Muito provável" embaixo do 10; no cartão largo, a linha de rótulos de antes', () => {

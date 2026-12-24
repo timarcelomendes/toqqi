@@ -29,9 +29,9 @@ async function permitir() {
 </script>
 
 <template>
-  <section class="w-full rounded-2xl border border-slate-200 bg-slate-50 p-4 text-left [color-scheme:light] sm:p-5" :aria-labelledby="`${id}-t`" data-cartao-depoimento>
+  <section class="w-full rounded-3xl bg-slate-100 p-4 text-left [color-scheme:light] sm:p-5" :aria-labelledby="`${id}-t`" data-cartao-depoimento>
     <template v-if="dados.pedir">
-      <h2 :id="`${id}-t`" class="text-lg font-extrabold leading-snug text-slate-900">Podemos publicar seu comentário?</h2>
+      <h2 :id="`${id}-t`" class="text-lg font-bold leading-snug text-slate-900">Podemos publicar seu comentário?</h2>
       <p class="mt-1 text-[0.95rem] text-slate-600">Ele aparece como depoimento, com seu primeiro nome e o nome da sua empresa. Nada mais é mostrado.</p>
       <p v-if="etapa === 'feito' || etapa === 'erro'" role="status" class="mt-3 text-base font-bold" :class="etapa === 'feito' ? 'text-emerald-700' : 'text-slate-700'" data-depoimento-final>
         {{ mensagem }}
@@ -39,7 +39,7 @@ async function permitir() {
       <div v-if="etapa !== 'feito'" class="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
-          class="inline-flex h-11 items-center justify-center rounded-xl bg-[var(--cor)] px-5 text-sm font-bold text-[var(--cor-texto)] shadow-sm transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:opacity-60"
+          class="inline-flex h-11 items-center justify-center rounded-full bg-[var(--cor)] px-5 text-sm font-bold text-[var(--cor-texto)] transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:opacity-60"
           :disabled="etapa === 'enviando'"
           data-autorizar-depoimento
           @click="permitir"
@@ -48,7 +48,7 @@ async function permitir() {
         </button>
       </div>
     </template>
-    <h2 v-else :id="`${id}-t`" class="text-lg font-extrabold leading-snug text-slate-900">Quer deixar uma avaliação pública?</h2>
+    <h2 v-else :id="`${id}-t`" class="text-lg font-bold leading-snug text-slate-900">Quer deixar uma avaliação pública?</h2>
 
     <div v-if="dados.avaliar_url" :class="dados.pedir ? 'mt-4 border-t border-slate-200 pt-4' : 'mt-3'">
       <p v-if="dados.pedir" class="mb-2 text-[0.95rem] text-slate-600">Uma avaliação pública também ajuda muito:</p>
@@ -56,7 +56,7 @@ async function permitir() {
         :href="dados.avaliar_url"
         target="_blank"
         rel="noopener noreferrer"
-        class="inline-flex h-11 items-center justify-center gap-2 rounded-xl border-2 border-[var(--cor)] bg-white px-4 text-sm font-bold text-slate-900 transition hover:bg-[var(--cor-suave)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+        class="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-slate-900 transition hover:bg-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
         data-avaliar
       >
         <svg viewBox="0 0 24 24" class="size-4 text-[var(--cor)]" fill="currentColor" aria-hidden="true">

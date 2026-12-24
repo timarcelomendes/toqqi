@@ -21,7 +21,7 @@ from toqqi.core.auditoria import registrar
 from toqqi.core.config import config
 from toqqi.core.db import em_conta, modo_sistema
 from toqqi.core.deps import Contexto
-from toqqi.core.email import Link
+from toqqi.core.email import Link, Titulo
 from toqqi.core.errors import AppError, nao_encontrado
 from toqqi.core.filtros import entre_datas, inicio_do_dia
 from toqqi.core.paginacao import Pagina
@@ -59,7 +59,6 @@ log = logging.getLogger("toqqi.decisoes")
 PERMISSAO = "decisoes.aceitar"
 MAX_PROXIMAS, MAX_PROXIMAS_PEDIDAS = 3, 20
 MAX_RESPONSAVEIS = 50
-MAX_LISTA_EMAIL = 5
 MIN_TEXTO = 10
 DIAS_BOLETIM = 90
 MSG_EXPIRADA = "Esta decisão expirou: o prazo para decidir acabou."
@@ -746,12 +745,6 @@ def _reais(v) -> str:
     return "R$ " + f"{Decimal(v or 0):,.0f}".replace(",", ".")
 
 
-def _linha_email(x) -> str:
-    valor = f"{_reais(x.valor_em_jogo)}/mês" if x.valor_em_jogo else None
-    prazo = f"vale até {x.expira_em.astimezone(relogio.FUSO):%d/%m às %H:%M}"
-    return " · ".join(p for p in (x.titulo, valor, prazo) if p)
-
-
 def avisar_conta(conta_id: int, agora: datetime) -> int:
     """O e-mail "Para você decidir" de uma conta, se há decisões novas e o último saiu há 3 h ou mais. Devolve quantos
     e-mails saíram."""
@@ -770,10 +763,10 @@ def avisar_conta(conta_id: int, agora: datetime) -> int:
             return 0
         n, valor = s.execute(select(func.count(), func.coalesce(func.sum(Decisao.valor_em_jogo), 0))
                              .where(*_pendentes(agora))).one()
-        lista = s.execute(select(Decisao.id, Decisao.titulo, Decisao.valor_em_jogo, Decisao.expira_em)
-                          .where(*_pendentes(agora))
-                          .order_by(Decisao.valor_em_jogo.desc().nulls_last(), Decisao.expira_em, Decisao.id)
-                          .limit(MAX_LISTA_EMAIL)).all()
+        x = s.execute(select(Decisao.id, Decisao.titulo, Decisao.valor_em_jogo, Decisao.expira_em)
+                      .where(*_pendentes(agora))
+                      .order_by(Decisao.valor_em_jogo.desc().nulls_last(), Decisao.expira_em, Decisao.id)
+                      .limit(1)).one()
         para = destinatarios_com_id(s, "recebe_decisoes", PERMISSAO)
         s.execute(update(Decisao).where(Decisao.id.in_(novas)).values(avisada_em=agora))
         cfg.avisado_em = agora
@@ -782,17 +775,17 @@ def avisar_conta(conta_id: int, agora: datetime) -> int:
         return 0
     assunto = ("1 decisão para você" if n == 1 else f"{n} decisões para você") + (
         f" ({_reais(valor)}/mês em jogo)" if valor else "")
-    abertura = (("O Toqqi tomou uma decisão e espera o seu aceite." if n == 1 else
-                 f"O Toqqi tomou {n} decisões e espera o seu aceite.") + " Nada sai sem você. Toque numa decisão para "
-                "ver a mensagem e aceitar, sem precisar entrar.")
+    # um toque só, o de maior valor; o resto fica no Toqqi (24/12/2026)
+    em_jogo = f"{_reais(x.valor_em_jogo)} por mês em jogo. " if x.valor_em_jogo else ""
+    paragrafos = [Titulo(x.titulo, caixa_alta=False),
+                  f"{em_jogo}Vale até {x.expira_em.astimezone(relogio.FUSO):%d/%m às %H:%M}. Nada sai sem você. Abra, "
+                  "leia a mensagem e dê o toque, sem precisar entrar."]
+    depois = [Link(f"Mais {n - 1} no Toqqi" if n > 2 else "Mais uma no Toqqi", _url("/inicio"))] if n > 1 else []
     rodape = (f"Você recebe este e-mail porque aceita as decisões do Toqqi na {conta_nome}. Os links são só seus: não "
               "encaminhe este e-mail. Para parar, desligue em Minha conta.", "Minha conta", _url("/minha-conta"))
     for usuario_id, destino in para:
-        paragrafos = [abertura, *[Link(_linha_email(x), link.url(conta_id, x.id, usuario_id)) for x in lista]]
-        if n > len(lista):
-            paragrafos.append(f"E mais {n - len(lista)} no Toqqi.")
-        email.enviar(destino, assunto, paragrafos, ("Decidir no Toqqi", _url("/inicio")), rodape,
-                     conta_id=conta_id, tipo="decisao")
+        email.enviar(destino, assunto, paragrafos, ("Ver o toque", link.url(conta_id, x.id, usuario_id)), rodape,
+                     depois=depois, conta_id=conta_id, tipo="decisao")
     return len(para)
 
 

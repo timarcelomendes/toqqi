@@ -1,0 +1,14 @@
+/* As cores da pesquisa e das páginas sem login: os neutros do app novo (cara.css). Só troca os cinzas; a cor de destaque é a
+   da empresa (--cor). Vale também para a prévia, dentro do app. */
+.pesquisa, .publica {
+  --color-slate-50: #f8f6f5;
+  --color-slate-100: #f3f1ef;
+  --color-slate-200: #ebe6e4;
+  --color-slate-300: #d3cbc9;
+  --color-slate-400: #8b8083;
+  --color-slate-500: #716769;
+  --color-slate-600: #5f5658;
+  --color-slate-700: #3f3639;
+  --color-slate-800: #2c2528;
+  --color-slate-900: #1c1719;
+}

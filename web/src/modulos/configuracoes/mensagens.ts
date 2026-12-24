@@ -109,19 +109,7 @@ export function paragrafos(texto: string): string[] {
     .filter(Boolean)
 }
 
-export type CorNota = 'vermelho' | 'amarelo' | 'verde'
-
-/** NPS: 0–6 vermelho, 7–8 amarelo, 9–10 verde. */
-export function corNotaNps(n: number): CorNota {
-  return n <= 6 ? 'vermelho' : n <= 8 ? 'amarelo' : 'verde'
-}
-
-/** CSAT/estrelas (1–5): 1–2 vermelho, 3 amarelo, 4–5 verde. */
-export function corNotaCsat(n: number): CorNota {
-  return n <= 2 ? 'vermelho' : n === 3 ? 'amarelo' : 'verde'
-}
-
-type BotoesNota = { titulo: string; botoes: { nota: number; cor: CorNota }[]; rotuloMin: string; rotuloMax: string }
+type BotoesNota = { titulo: string; botoes: { nota: number }[]; rotuloMin: string; rotuloMax: string }
 export type BlocoNota = ({ tipo: 'nps' } & BotoesNota) | ({ tipo: 'csat' } & BotoesNota) | { tipo: 'botao'; texto: string }
 
 /** A pergunta principal do formulário (a que vira os botões de nota): o e-mail mostra o título dela acima dos botões
@@ -141,14 +129,14 @@ export function blocoNota(
     return {
       tipo: 'csat',
       titulo,
-      botoes: [1, 2, 3, 4, 5].map((nota) => ({ nota, cor: corNotaCsat(nota) })),
+      botoes: [1, 2, 3, 4, 5].map((nota) => ({ nota })),
       rotuloMin: pergunta?.rotulo_min || 'Muito insatisfeito',
       rotuloMax: pergunta?.rotulo_max || 'Muito satisfeito',
     }
   return {
     tipo: 'nps',
     titulo,
-    botoes: Array.from({ length: 11 }, (_, nota) => ({ nota, cor: corNotaNps(nota) })),
+    botoes: Array.from({ length: 11 }, (_, nota) => ({ nota })),
     rotuloMin: pergunta?.rotulo_min || 'Nada provável',
     rotuloMax: pergunta?.rotulo_max || 'Muito provável',
   }

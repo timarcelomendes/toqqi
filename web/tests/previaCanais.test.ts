@@ -55,7 +55,7 @@ describe('pré-visualização por canal no editor de formulários', () => {
     expect(email).toContain('Olá, Maria!')
     expect(email).toContain('Conte como foi a experiência da Mercado Bom Preço.')
     expect(w.get('[data-teste="logo"] img').attributes('src')).toBe('https://cdn.exemplo/logo-form.png')
-    expect(w.findAll('[aria-label="Prévia do e-mail"] [data-cor]')).toHaveLength(11)
+    expect(w.findAll('[aria-label="Prévia do e-mail"] [data-nota]')).toHaveLength(11)
     expect(w.find('[data-editar-mensagens]').attributes('href')).toBe('/configuracoes/envios')
     // Voltar para a página e de novo para o e-mail não busca outra vez
     await w.get('[data-canal="pagina"]').trigger('click')
@@ -68,7 +68,7 @@ describe('pré-visualização por canal no editor de formulários', () => {
     const { w } = await montar(['envios.ver'], 'csat')
     await w.get('[data-canal="email"]').trigger('click')
     await flushPromises()
-    expect(w.findAll('[aria-label="Prévia do e-mail"] [data-cor]').map((b) => b.text())).toEqual(['1', '2', '3', '4', '5'])
+    expect(w.findAll('[aria-label="Prévia do e-mail"] [data-nota]').map((b) => b.text())).toEqual(['1', '2', '3', '4', '5'])
     expect(w.find('[data-editar-mensagens]').exists()).toBe(false) // só quem altera as configurações
   })
 

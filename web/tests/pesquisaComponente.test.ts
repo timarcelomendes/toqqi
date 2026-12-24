@@ -34,7 +34,7 @@ describe('Pesquisa (uma por vez)', () => {
     await w.find('input[type="radio"][value="3"]').setValue(true)
     // Detrator: a pergunta condicional aparece.
     expect(w.text()).toContain('Pergunta 1 de 3')
-    vi.advanceTimersByTime(400)
+    vi.advanceTimersByTime(800)
     await flushPromises()
     expect(w.text()).toContain('O que deu errado?')
   })

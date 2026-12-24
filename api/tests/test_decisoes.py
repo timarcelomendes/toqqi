@@ -379,7 +379,10 @@ def test_email_para_voce_decidir(client, cliente, monkeypatch):
     assert rodar()["emails"] == 0
     fixar_relogio(monkeypatch, segunda(13, minuto=1))
     assert rodar()["emails"] == 1
-    assert emails_para("ana@alfa.com.br")[-1].assunto.startswith("2 decisões para você")
+    m = emails_para("ana@alfa.com.br")[-1]
+    assert m.assunto.startswith("2 decisões para você")
+    # um toque só, e o caminho para o outro
+    assert len(set(re.findall(r"/decidir/[^\s\"<]+", m.html))) == 1 and "Mais uma no Toqqi" in m.html
     # quem desliga em Minha conta não recebe; nem fora das 8h às 20h
     assert client.patch(f"{API}/eu", headers=h, json={"recebe_decisoes": False}).json()["recebe_decisoes"] is False
     terceiro = criar_contato(client, h, nome="Caio Reis", telefone="11966665555", empresa_id=cliente["empresa"]["id"])

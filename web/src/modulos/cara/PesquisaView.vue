@@ -4,6 +4,7 @@ import { computed, onMounted, ref } from 'vue'
 import { enviosApi, mensagemDoErro, ritmoApi, type CanalPesquisa, type PesquisaToqqi } from '@/api'
 import { avisar } from '@/composables/avisos'
 import { useSessaoStore } from '@/stores/sessao'
+import { corDoTexto, corValida } from '@/pesquisa/cor'
 import Cara from './Cara.vue'
 import Escala from './Escala.vue'
 import Esperando from './Esperando.vue'
@@ -27,6 +28,8 @@ onMounted(ler)
 
 const tipo = computed(() => p.value?.pergunta?.tipo_nota ?? null)
 const nota = ref<number | null>(null)
+/** A cor da pesquisa: a carinha sai nela. */
+const cor = computed(() => corValida(p.value?.pergunta?.cor))
 
 // ---- a regra ----
 const guardando = ref(false)
@@ -88,8 +91,8 @@ const embaixo = computed(() => {
         <p class="text-[var(--sombra)]">É isto que o seu cliente vê.<template v-if="tipo"> Experimente.</template></p>
         <h1 class="c-t1 mx-auto mt-[26px] max-w-[460px]" :class="{ longa: p.pergunta.texto.length > 80 }" data-titulo>{{ p.pergunta.texto }}</h1>
         <template v-if="tipo">
-          <Cara class="mx-auto mt-[34px]" :humor="daNota(nota ?? (tipo === 'csat' ? 5 : 9), tipo)" laranja :lado="148" data-cara-da-nota />
-          <Escala v-model="nota" class="mt-[26px]" :tipo="tipo" />
+          <Cara class="mx-auto mt-[34px]" :humor="daNota(nota ?? (tipo === 'csat' ? 5 : 9), tipo)" laranja :lado="148" :style="{ '--pele': cor, '--traco': corDoTexto(cor) }" data-cara-da-nota />
+          <Escala v-model="nota" class="mt-[26px]" :tipo="tipo" :style="{ '--marcada': cor, '--marcada-texto': corDoTexto(cor) }" />
         </template>
         <p v-if="sessao.pode('formularios.editar')" class="mt-6"><RouterLink :to="`/formularios/${p.pergunta.formulario_id}`" class="c-palavra text-[14.5px] !text-[var(--sombra)]" data-mudar-pergunta>Mudar a pergunta</RouterLink></p>
       </template>

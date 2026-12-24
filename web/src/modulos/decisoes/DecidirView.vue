@@ -1,14 +1,13 @@
 <script setup lang="ts">
 // 0037: aceitar pelo e-mail, sem entrar. O link de cada decisão do e-mail "Para você decidir" abre esta página: ela
 // mostra a decisão (o porquê e a mensagem inteira) e só aceita no botão (abrir o link não aceita nada). Ajustar e
-// recusar ficam na tela de decisões, com login.
+// recusar ficam na tela de decisões, com login. O visual é o de Hoje (docs/cara-a-cara.md): a carinha, a mensagem, um toque.
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { CircleAlert, CircleCheck, Mail, MessageCircle, Phone } from 'lucide-vue-next'
 import { decisoesApi, mensagemDoErro, type DecisaoPeloLink } from '@/api'
-import { formatarMoeda } from '@/utils/formatos'
-import Botao from '@/components/ui/Botao.vue'
-import Carregando from '@/components/ui/Carregando.vue'
+import { moedaInteira } from '@/utils/formatos'
+import Cara from '@/modulos/cara/Cara.vue'
+import Esperando from '@/modulos/cara/Esperando.vue'
 import { aoAceitar, primeiroNome, quando, situacaoTexto } from './logica'
 
 const rota = useRoute()
@@ -22,7 +21,6 @@ const acabouDeAceitar = ref(false)
 
 const d = computed(() => dados.value?.decisao ?? null)
 const pendente = computed(() => d.value?.situacao === 'pendente')
-const icone = computed(() => (d.value ? { whatsapp: MessageCircle, email: Mail, ligacao: Phone }[d.value.canal] : Mail))
 const rotuloTexto = computed(() =>
   d.value ? { whatsapp: 'Mensagem no WhatsApp', email: 'E-mail ao cliente', ligacao: 'Roteiro da ligação' }[d.value.canal] : '',
 )
@@ -41,6 +39,9 @@ const textoAceito = computed(() => {
   }
   return avisado ? `Pronto. ${primeiroNome(resp!.nome)} recebeu o roteiro e o telefone para ligar.` : 'Pronto. O roteiro está no Toqqi.'
 })
+/** "Com o seu toque, a mensagem fica pronta…" */
+const depois = computed(() => (d.value ? aoAceitar(d.value).replace(/^(A|O|E) /, (m) => m.toLowerCase()) : ''))
+const humor = computed(() => (erro.value || erroAceite.value || d.value?.situacao === 'falhou' ? -0.65 : acabouDeAceitar.value ? 1 : 0.4))
 const abrirNoToqqi = computed(() => (d.value ? `/decisoes?abrir=${d.value.id}` : '/decisoes'))
 
 onMounted(async () => {
@@ -69,71 +70,54 @@ async function aceitar() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4" data-decidir>
-    <Carregando v-if="carregando" rotulo="Abrindo a decisão" />
+  <div class="c text-center" data-decidir>
+    <Esperando v-if="carregando" />
 
     <template v-else-if="erro || !d">
-      <h1 class="text-xl font-bold text-texto">Link sem validade</h1>
-      <p class="text-sm text-texto-suave" data-erro-link>{{ erro ?? 'Este link não vale mais.' }}</p>
-      <Botao para="/decisoes" class="self-start">Entrar no Toqqi</Botao>
+      <Cara class="mx-auto" :humor="humor" :lado="104" laranja />
+      <h1 class="c-t1 mt-6">Link sem validade</h1>
+      <p class="c-fala" data-erro-link>{{ erro ?? 'Este link não vale mais.' }}</p>
+      <p class="mt-7"><RouterLink to="/decisoes" class="c-botao">Entrar no Toqqi</RouterLink></p>
     </template>
 
     <template v-else>
-      <div>
-        <p class="text-sm text-texto-suave">{{ dados!.usuario ? `${dados!.usuario}, o` : 'O' }} Toqqi decidiu na {{ dados!.conta }}:</p>
-        <h1 class="mt-1 text-xl font-bold leading-snug text-texto" data-titulo>{{ d.titulo }}</h1>
-        <p v-if="d.valor_em_jogo" class="mt-1 text-sm text-texto-suave">
-          <span class="font-semibold tabular-nums text-texto">{{ formatarMoeda(d.valor_em_jogo) }}</span>/mês em jogo
-        </p>
-      </div>
+      <Cara class="mx-auto" :humor="humor" :lado="104" laranja />
+      <p class="mt-6 text-[var(--sombra)]">{{ dados!.usuario ? `${dados!.usuario}, o` : 'O' }} Toqqi decidiu na {{ dados!.conta }}:</p>
+      <h1 class="c-t1 titulo mt-1" data-titulo>{{ d.titulo }}</h1>
+      <p v-if="d.valor_em_jogo" class="mt-2 font-semibold">{{ moedaInteira(d.valor_em_jogo) }}/mês em jogo</p>
+      <p class="c-leg !text-base" data-porque>{{ d.porque }}</p>
 
-      <div>
-        <p class="text-xs font-semibold text-texto-fraco">Por quê</p>
-        <p class="mt-0.5 text-sm text-texto-suave">{{ d.porque }}</p>
-      </div>
-
-      <div v-if="d.texto" class="rounded-xl bg-superficie-2 px-3.5 py-3">
-        <p class="flex items-center gap-1.5 text-xs font-semibold text-texto-fraco">
-          <component :is="icone" class="size-3.5" aria-hidden="true" /> {{ rotuloTexto }}
-        </p>
-        <p v-if="d.assunto && d.canal === 'email'" class="mt-2 text-sm text-texto"><span class="text-texto-fraco">Assunto:</span> {{ d.assunto }}</p>
-        <p class="mt-2 whitespace-pre-line text-sm text-texto" data-texto>{{ d.texto }}</p>
+      <div v-if="d.texto" class="balao">
+        <p class="sr-only">{{ rotuloTexto }}</p>
+        <p v-if="d.assunto && d.canal === 'email'" class="mb-1.5 font-bold"><span class="sr-only">Assunto:</span> {{ d.assunto }}</p>
+        <p class="whitespace-pre-line" data-texto>{{ d.texto }}</p>
       </div>
 
       <template v-if="pendente">
-        <p class="text-sm text-texto"><span class="font-semibold">Ao aceitar:</span> {{ aoAceitar(d) }}</p>
-        <p v-if="erroAceite" class="flex items-start gap-1.5 text-sm text-erro" role="alert">
-          <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {{ erroAceite }}
-        </p>
+        <p class="mt-4 text-balance text-[var(--sombra)]">Com o seu toque, {{ depois }}</p>
+        <p v-if="erroAceite" class="mt-3 font-bold text-erro" role="alert">{{ erroAceite }}</p>
         <template v-if="d.pode_aceitar">
-          <Botao :carregando="aceitando" class="w-full" data-aceitar @click="aceitar">Aceitar e seguir</Botao>
-          <p class="text-center text-sm text-texto-suave">
-            Quer mudar a mensagem ou recusar?
-            <a :href="abrirNoToqqi" class="font-semibold text-marca-texto hover:underline">Abrir no Toqqi</a>
+          <p class="mt-6"><button type="button" class="c-botao" :disabled="aceitando" :aria-busy="aceitando || undefined" data-aceitar @click="aceitar">{{ aceitando ? 'Dando o toque' : 'Dar um toque' }}</button></p>
+          <p class="c-leg !mt-5">
+            Quer mudar a mensagem ou recusar? <a :href="abrirNoToqqi" class="c-liga">Abrir no Toqqi</a>
           </p>
         </template>
-        <p v-else class="text-sm text-texto-fraco">Seu perfil não pode aceitar esta decisão.</p>
-        <p class="text-center text-xs text-texto-fraco">Vale até {{ quando(d.expira_em) }}</p>
+        <p v-else class="c-leg !mt-5">Seu perfil não pode aceitar esta decisão.</p>
+        <p class="c-leg">Vale até {{ quando(d.expira_em) }}</p>
       </template>
 
       <template v-else>
-        <p
-          class="flex items-start gap-1.5 text-sm font-semibold"
-          :class="d.situacao === 'falhou' ? 'text-erro' : acabouDeAceitar ? 'text-sucesso' : 'text-texto'"
-          role="status"
-          data-situacao-texto
-        >
-          <CircleAlert v-if="d.situacao === 'falhou'" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <CircleCheck v-else-if="acabouDeAceitar" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <p class="c-fala font-bold" :class="{ 'text-erro': d.situacao === 'falhou' }" role="status" data-situacao-texto>
           {{ acabouDeAceitar ? textoAceito : situacaoTexto(d) }}
         </p>
-        <div class="flex flex-wrap gap-2">
-          <Botao v-if="d.link_whatsapp" :href="d.link_whatsapp" data-abrir-whatsapp>
-            <MessageCircle class="size-4" aria-hidden="true" /> Abrir no WhatsApp
-          </Botao>
-          <Botao :para="abrirNoToqqi" variante="secundario">Ver no Toqqi</Botao>
-        </div>
+        <p v-if="d.link_whatsapp" class="mt-7"><a :href="d.link_whatsapp" target="_blank" rel="noopener noreferrer" class="c-botao" data-abrir-whatsapp>Abrir no WhatsApp</a></p>
+        <p class="mt-5"><RouterLink :to="abrirNoToqqi" class="c-liga">Ver no Toqqi</RouterLink></p>
       </template>
     </template>
   </div>
 </template>
+
+<style scoped>
+.titulo { font-size: 27px; line-height: 34px; }
+.balao { margin-top: 24px; padding: 18px 24px; border-radius: 28px 28px 8px; background: var(--rosa); text-align: left; overflow-wrap: anywhere; }
+</style>

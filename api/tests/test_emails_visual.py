@@ -65,7 +65,7 @@ def _teste(client, h):
 
 def _botao(html: str) -> tuple[str, str]:
     """(fundo, cor do texto) do botão "Responder pesquisa"."""
-    achou = re.search(r'bgcolor="(#[0-9A-F]{6})" style="border-radius:6px;background:\1">'
+    achou = re.search(r'bgcolor="(#[0-9A-F]{6})" style="border-radius:28px;background:\1">'
                       r'<a [^>]*;color:(#[0-9a-f]{6});[^>]*>Responder pesquisa</a>', html)
     assert achou, html
     return achou.group(1), achou.group(2)
@@ -183,7 +183,7 @@ def test_ordem_do_cartao_escapes_e_texto_puro(client, admin):
     assert -1 not in posicoes, [x for x, p in zip(marcas, posicoes) if p == -1]
     assert posicoes == sorted(posicoes)
     assert "<b>" not in html and "<script>" not in html
-    assert 'color:#4b5563">Abraços,' in html  # assinatura em cinza
+    assert 'color:#5F5658">Abraços,' in html  # assinatura em cinza
     assert re.search(r'<img src="[^"]+" alt="" width="544"[^>]*style="display:block;max-width:100%;height:auto', html)
     assert f'href="{img["url"]}"' not in html  # a imagem de topo não é link
     # texto puro: assinatura e rodapé antes das linhas fixas
@@ -198,7 +198,7 @@ def test_sem_visual_fica_como_antes(client, admin):
     """Sem visual: faixa na cor do formulário (o azul padrão do tema), sem logo, imagem, assinatura nem rodapé."""
     m = _teste(client, admin["h"])
     assert _faixa(m.html) == "#1F6FEB"
-    assert "<img" not in m.html and "#4b5563" not in m.html
+    assert "<img" not in m.html and "#5F5658" not in m.html
     partes = m.texto.split("\n\n")
     assert partes[-4].startswith("Responda aqui: ")
     assert partes[-3] == "Você recebeu esta pesquisa porque é cliente de Alfa & Cia."
@@ -240,12 +240,12 @@ def test_cor_de_destaque_e_contraste_do_botao(client, admin, dono):
     _put(client, h, email_cor=None)
     tema("azul")
     assert _botao(_teste(client, h).html) == ("#D63A18", "#ffffff")
-    # os botões de nota continuam vermelho, amarelo e verde, com qualquer cor de destaque
+    # os botões de nota são neutros, com qualquer cor de destaque
     _put(client, h, email_cor="#7C3AED", formulario_id=form_padrao(client, h)["id"])
     m = _teste(client, h)
     assert _faixa(m.html) == "#7C3AED"
-    cores = set(re.findall(r'nota=\d+"[^>]*background:(#[0-9a-f]{6})', m.html))
-    assert cores == {"#dc2626", "#d97706", "#16a34a"}
+    cores = set(re.findall(r'nota=\d+"[^>]*background:(#[0-9a-fA-F]{6})', m.html))
+    assert cores == {"#F3F1EF"}
 
 
 def test_regras_de_cor():
@@ -331,7 +331,8 @@ def test_emails_do_sistema_no_coral_da_marca(client, admin):
     assert client.post(f"{API}/auth/esqueci-senha", json={"email": "ana@alfa.com.br"}).status_code == 200
     m = emails_para("ana@alfa.com.br")[-1]
     assert m.assunto == "Redefina sua senha do Toqqi"
-    assert re.search(r'<a href="[^"]+/redefinir-senha\?token=[^"]+" style="background:#D63A18;color:#ffffff;', m.html)
-    assert re.search(r'copie este endereço: <a href="[^"]+" style="color:#B02F13">', m.html)
+    assert re.search(r'<a href="[^"]+/redefinir-senha\?token=[^"]+" style="background:#FF5A36;color:#ffffff;', m.html)
+    assert re.search(r'copie este endereço: <a href="[^"]+" style="color:#1C1719">', m.html)
+    assert "/email/toqqi.png" in m.html  # a carinha do Toqqi no alto
     assert "1f6feb" not in m.html.lower()
     assert m.texto.rstrip().endswith("Equipe Toqqi")

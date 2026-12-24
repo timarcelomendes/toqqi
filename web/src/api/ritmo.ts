@@ -83,7 +83,7 @@ export type CanalPesquisa = 'email' | 'whatsapp' | 'whatsapp_e_email'
 export interface PesquisaToqqi {
   hoje: string
   /** Como o cliente a vê; `tipo_nota` null: a primeira pergunta não é uma nota. */
-  pergunta: { texto: string; tipo_nota: 'nps' | 'csat' | null; formulario_id: number } | null
+  pergunta: { texto: string; tipo_nota: 'nps' | 'csat' | null; formulario_id: number; cor?: string | null } | null
   estado: 'ligado' | 'manual' | 'parado' | 'desligado'
   /** O que impede os envios. */
   falta: { mensagem: string; acao: { rotulo: string; rota: string } | null } | null

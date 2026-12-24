@@ -81,14 +81,12 @@ describe('renderizar mensagem', () => {
 describe('prévia do e-mail', () => {
   const exemplo = { nome: 'Maria', empresa: 'Acme', empresa_cliente: 'Mercado' }
 
-  it('NPS: 11 botões com as cores 0–6 vermelho, 7–8 amarelo, 9–10 verde', () => {
+  it('NPS: 11 botões neutros, de 0 a 10', () => {
     const b = blocoNota('nps')
     expect(b.tipo).toBe('nps')
     if (b.tipo !== 'nps') return
     expect(b.botoes).toHaveLength(11)
-    expect(b.botoes.filter((x) => x.cor === 'vermelho').map((x) => x.nota)).toEqual([0, 1, 2, 3, 4, 5, 6])
-    expect(b.botoes.filter((x) => x.cor === 'amarelo').map((x) => x.nota)).toEqual([7, 8])
-    expect(b.botoes.filter((x) => x.cor === 'verde').map((x) => x.nota)).toEqual([9, 10])
+    expect(b.botoes.map((x) => x.nota)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
     expect([b.rotuloMin, b.rotuloMax]).toEqual(['Nada provável', 'Muito provável'])
   })
 
@@ -125,13 +123,10 @@ describe('prévia do e-mail', () => {
     expect(p.assunto).toBe('Lembrete: Acme quer saber a sua opinião')
   })
 
-  it('o componente mostra os 11 botões coloridos e o link de sair da lista', () => {
+  it('o componente mostra os 11 botões neutros e o link de sair da lista', () => {
     const w = mount(PreviaEmail, { props: { previa: montarPreviaEmail(config(), 'convite', 'nps', exemplo) } })
-    const botoes = w.findAll('[data-cor]')
+    const botoes = w.findAll('[data-nota]')
     expect(botoes).toHaveLength(11)
-    expect(botoes[6]!.attributes('data-cor')).toBe('vermelho')
-    expect(botoes[7]!.attributes('data-cor')).toBe('amarelo')
-    expect(botoes[10]!.attributes('data-cor')).toBe('verde')
     expect(w.get('[data-teste="assunto"]').text()).toBe('Acme quer saber a sua opinião')
     expect(w.get('[data-teste="descadastro"]').text()).toBe('Não quero mais receber pesquisas')
     expect(w.find('[data-teste="logo"]').exists()).toBe(false) // sem logo, sem cabeçalho (como o e-mail real)

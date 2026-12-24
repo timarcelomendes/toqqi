@@ -41,6 +41,18 @@ caminho para a Ajuda › Onde fica cada coisa.
 Entrar, criar conta e senha (`layouts/AcessoLayout.vue`) têm a mesma cara, sem cartão. A carinha acompanha o que se escreve, fecha
 os olhos na senha (humor `cobre`), espia com um olho se a senha está à mostra e fica triste quando algo não deu certo.
 
+## 3.1 O que o cliente e o gestor recebem (24/12/2026)
+
+- **A pesquisa** (`src/pesquisa`, usada em `/r`, `/f`, embutida e na prévia do editor): sem cartão, tudo no meio, com a carinha
+  (`Rosto.vue`) na cor da empresa. Ela fica neutra até a pessoa escolher a nota, para não puxar a resposta, e só então reage; no fim
+  sorri, ou fica séria para quem deu nota baixa. O avanço sozinho espera 0,7 s para dar tempo de ver. Embutida num site, sem carinha.
+  Os cinzas vêm de `cores.css`.
+- **O e-mail da pesquisa** (`envios/mensagens.py`) e a prévia dele em Configurações: fundo branco, a pergunta grande, notas neutras; no
+  CSAT, as carinhas. As imagens ficam em `web/public/email`.
+- **Os e-mails do Toqqi** (`core/email.py`): a carinha do Toqqi no alto e um botão grande. "Para você decidir" leva um toque só, o de
+  maior valor, e "Mais N no Toqqi".
+- **O link do e-mail** (`/decidir/:token`): a mesma cena de Hoje, com "Dar um toque".
+
 As três telas `/contar`, `/imas` e `/se-alguem-sair` são atalhos no alto de **Clientes** (`atalhos` em `lugares.ts`), só para quem tem `decisoes.aceitar`.
 
 As páginas de sempre continuam nos endereços delas, com as cores novas, e aparecem embaixo de cada tela (`MaisDetalhes`): lista

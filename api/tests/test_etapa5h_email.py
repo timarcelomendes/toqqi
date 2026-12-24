@@ -26,7 +26,7 @@ from toqqi.modulos.envios import mensagens
 from toqqi.modulos.envios.descadastro import link_descadastro
 
 LINK = "https://app.teste/r/AbC123"
-VERMELHO, AMARELO, VERDE = "#dc2626", "#d97706", "#16a34a"
+NEUTRO, NUMERO = "#F3F1EF", "#1C1719"  # 24/12/2026: a régua não tem cor de semáforo
 NPS = [{"id": "a", "tipo": "nps", "titulo": "Recomendaria a {empresa}?", "obrigatoria": True,
         "rotulo_min": "Nada provável", "rotulo_max": "Muito provável"}]
 CSAT = [{"id": "a", "tipo": "csat", "titulo": "Como foi a entrega?", "obrigatoria": True}]
@@ -114,7 +114,7 @@ def _sem_largura_fixa(r: dict):
     """Nenhum elemento da régua nem dos rótulos tem largura fixa em px (só %), e o teto (CSAT) cabe em 320 px."""
     for tabela in (r["tabela"], r["rotulos"]):
         for no in [tabela, *_todos(tabela)]:
-            if no["tag"] == "#texto":
+            if no["tag"] in ("#texto", "img"):  # as carinhas têm 48 px, conferidas no teste do CSAT
                 continue
             largura = no["attrs"].get("width")
             assert largura is None or largura.endswith("%"), (no["tag"], largura)
@@ -146,7 +146,7 @@ def test_link_em_bloco_de_40px_com_fonte_15px():
     for a in _regua(_email(NPS).html)["links"]:
         e = _estilo(a)
         assert e["display"] == "block" and e["height"] == "40px" and e["line-height"] == "40px"
-        assert e["font-size"] == "15px" and e["font-weight"] == "bold" and e["color"] == "#ffffff"
+        assert e["font-size"] == "15px" and e["font-weight"] == "bold" and e["color"] == NUMERO
         assert e["text-decoration"] == "none" and e["text-align"] == "center"
         assert "width" not in e  # a largura é a da célula
         assert a["attrs"]["target"] == "_blank"
@@ -154,7 +154,7 @@ def test_link_em_bloco_de_40px_com_fonte_15px():
 
 def test_cores_no_bgcolor_da_celula_e_no_fundo_do_link():
     r = _regua(_email(NPS, cor="#7C3AED").html)  # a cor de destaque da conta não muda a régua
-    esperadas = [VERMELHO] * 7 + [AMARELO] * 2 + [VERDE] * 2
+    esperadas = [NEUTRO] * 11
     assert [c["attrs"]["bgcolor"] for c in r["celulas"]] == esperadas  # Outlook
     assert [_estilo(c)["background"] for c in r["celulas"]] == esperadas
     assert [_estilo(a)["background"] for a in r["links"]] == esperadas
@@ -199,7 +199,11 @@ def test_regua_csat_cinco_notas_ate_320px_no_meio():
     assert [a["attrs"]["href"] for a in r["links"]] == [f"{LINK}?nota={n}" for n in range(1, 6)]
     assert [c["attrs"]["width"] for c in r["celulas"]] == ["20%"] * 5
     assert [_estilo(c)["width"] for c in r["celulas"]] == ["20.00%"] * 5
-    assert [c["attrs"]["bgcolor"] for c in r["celulas"]] == [VERMELHO, VERMELHO, AMARELO, VERDE, VERDE]
+    # a carinha de cada nota, com o número embaixo (que fica se a imagem não carregar)
+    imagens = [next(_todos(a, "img"))["attrs"] for a in r["links"]]
+    assert [i["src"] for i in imagens] == [f"http://app.teste/email/carinha-{n}.png" for n in range(1, 6)]
+    assert [_texto(a) for a in r["links"]] == ["1", "2", "3", "4", "5"]
+    assert 5 * int(imagens[0]["width"]) <= CONTEUDO_EM_320 + 8
     for t in (r["tabela"], r["rotulos"]):
         assert t["attrs"]["width"] == "100%" and t["attrs"]["align"] == "center"
         assert _estilo(t)["width"] == "100%" and _estilo(t)["max-width"] == "320px"
@@ -245,7 +249,7 @@ def test_convite_enviado_leva_a_regua_nova(client, admin):
     token = token_do_convite(m)
     r = _regua(m.html)
     assert [a["attrs"]["href"] for a in r["links"]] == [f"http://app.teste/r/{token}?nota={n}" for n in range(11)]
-    assert [c["attrs"]["bgcolor"] for c in r["celulas"]] == [VERMELHO] * 7 + [AMARELO] * 2 + [VERDE] * 2
+    assert [c["attrs"]["bgcolor"] for c in r["celulas"]] == [NEUTRO] * 11
     _sem_largura_fixa(r)
     # a nota do e-mail abre a pesquisa já com ela marcada (a página começa depois da nota)
     assert client.get(f"{API}/publico/convites/{token}").status_code == 200

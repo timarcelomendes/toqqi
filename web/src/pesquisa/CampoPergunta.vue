@@ -2,6 +2,8 @@
 // Desenha uma pergunta da pesquisa (todos os tipos). Usado pela página pública e
 // pela pré-visualização do editor. Sem ícones externos: tudo em SVG inline.
 import { computed, ref, useId } from 'vue'
+import Rosto from './Rosto.vue'
+import { daNota } from '@/modulos/cara/humor'
 import { faixa } from './logica'
 import { renderizarVariaveis } from './variaveis'
 import { LIMITE_COMENTARIO, LIMITE_TEXTO_CURTO } from './validacao'
@@ -94,7 +96,7 @@ function classeNps(_n: number, marcado: boolean) {
 
 /** Escala numérica: a nota marcada na cor da pesquisa. */
 function classeEscala(marcado: boolean) {
-  return marcado ? 'border-[var(--cor)] bg-[var(--cor)] text-[var(--cor-texto)]' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+  return marcado ? 'bg-[var(--cor)] text-[var(--cor-texto)]' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
 }
 
 /**
@@ -136,11 +138,11 @@ function rotuloNota(n: number) {
 }
 
 const ROSTOS = [
-  { valor: 1, rotulo: 'Muito insatisfeito', cor: '#dc2626', boca: 'M8 17c2-2.5 6-2.5 8 0' },
-  { valor: 2, rotulo: 'Insatisfeito', cor: '#ea580c', boca: 'M8.5 16.5c1.8-1.2 5.2-1.2 7 0' },
-  { valor: 3, rotulo: 'Neutro', cor: '#ca8a04', boca: 'M8.5 15.5h7' },
-  { valor: 4, rotulo: 'Satisfeito', cor: '#65a30d', boca: 'M8.5 14.5c1.8 1.4 5.2 1.4 7 0' },
-  { valor: 5, rotulo: 'Muito satisfeito', cor: '#059669', boca: 'M8 14c2 3 6 3 8 0' },
+  { valor: 1, rotulo: 'Muito insatisfeito' },
+  { valor: 2, rotulo: 'Insatisfeito' },
+  { valor: 3, rotulo: 'Neutro' },
+  { valor: 4, rotulo: 'Satisfeito' },
+  { valor: 5, rotulo: 'Muito satisfeito' },
 ]
 
 const rotuloMin = computed(() =>
@@ -168,7 +170,7 @@ const exemploTextoCurto = computed(
 const exemploComentario = computed(() => props.pergunta.placeholder?.trim() || 'Escreva aqui, se quiser')
 
 const classeOpcao =
-  'flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-2 px-4 py-2.5 text-[0.95rem] font-medium text-slate-800 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--cor)]'
+  'flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border-2 px-4 py-2.5 text-[0.95rem] font-medium text-slate-800 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--cor)]'
 </script>
 
 <template>
@@ -182,15 +184,15 @@ const classeOpcao =
     :data-pergunta="pergunta.id"
   >
     <legend class="sr-only">{{ titulo }}</legend>
-    <h2 :id="idTitulo" tabindex="-1" class="text-lg font-bold leading-snug text-slate-900 focus:outline-none sm:text-xl" data-titulo-pergunta>
+    <h2 :id="idTitulo" tabindex="-1" class="text-balance text-center text-2xl font-bold leading-tight tracking-tight text-slate-900 focus:outline-none sm:text-[1.75rem]" data-titulo-pergunta>
       <span v-if="numero" class="mr-1 text-slate-400">{{ numero }}.</span>
       {{ titulo }}
-      <span v-if="pergunta.obrigatoria" class="text-red-600" aria-hidden="true">*</span>
+      <span v-if="pergunta.obrigatoria" class="font-medium text-slate-400" aria-hidden="true">*</span>
       <span v-if="pergunta.obrigatoria" class="sr-only">(obrigatória)</span>
     </h2>
-    <p v-if="descricao" :id="idDesc" class="mt-1 text-sm text-slate-600">{{ descricao }}</p>
+    <p v-if="descricao" :id="idDesc" class="mt-2 text-center text-base text-slate-600">{{ descricao }}</p>
 
-    <div class="mt-4">
+    <div class="mt-6">
       <!-- NPS 0–10 e escala numérica: a régua de notas (em duas linhas no cartão estreito) -->
       <template v-if="pergunta.tipo === 'nps' || pergunta.tipo === 'escala'">
         <div
@@ -204,7 +206,7 @@ const classeOpcao =
           <label v-for="(n, i) in notas" :key="n" class="relative" :class="classeLugarNota(i)" :data-nota="n">
             <input type="radio" :name="id" :value="n" :checked="modelValue === n" class="peer sr-only" :aria-label="rotuloNota(n)" @change="escolher(n)" />
             <span
-              class="flex cursor-pointer items-center justify-center rounded-lg border-2 font-bold transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-slate-900"
+              class="flex cursor-pointer items-center justify-center rounded-full font-bold transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-slate-900"
               :class="pergunta.tipo === 'nps' ? ['h-12 text-base', classeNps(n, modelValue === n)] : ['h-11 text-sm', classeEscala(modelValue === n)]"
               aria-hidden="true"
             >{{ n }}</span>
@@ -235,30 +237,29 @@ const classeOpcao =
         <label v-for="r in ROSTOS" :key="r.valor" class="relative">
           <input type="radio" :name="id" :value="r.valor" :checked="modelValue === r.valor" class="peer sr-only" :aria-label="`${r.valor}: ${r.rotulo}`" @change="escolher(r.valor)" />
           <span
-            class="flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 p-2 transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-slate-900"
-            :class="modelValue === r.valor ? 'bg-slate-50' : 'border-transparent hover:bg-slate-50'"
-            :style="modelValue === r.valor ? { borderColor: r.cor } : undefined"
+            class="flex cursor-pointer flex-col items-center gap-2 rounded-2xl p-1 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-slate-900"
             aria-hidden="true"
           >
-            <svg viewBox="0 0 24 24" class="size-10 sm:size-12" :style="{ color: r.cor, opacity: modelValue === undefined || modelValue === r.valor ? 1 : 0.45 }" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-              <circle cx="12" cy="12" r="10" :fill="modelValue === r.valor ? r.cor : 'none'" :fill-opacity="0.15" />
-              <circle cx="9" cy="10" r="0.9" fill="currentColor" />
-              <circle cx="15" cy="10" r="0.9" fill="currentColor" />
-              <path :d="r.boca" />
-            </svg>
+            <Rosto
+              class="w-full max-w-14 transition-transform"
+              :class="modelValue === r.valor ? 'scale-110' : 'hover:scale-105'"
+              :humor="daNota(r.valor, 'csat')"
+              :pele="modelValue === r.valor ? undefined : 'var(--color-slate-100)'"
+              :traco="modelValue === r.valor ? undefined : 'var(--color-slate-900)'"
+            />
             <span class="text-center text-[0.7rem] font-medium leading-tight text-slate-600 sm:text-xs">{{ r.rotulo }}</span>
           </span>
         </label>
       </div>
 
       <!-- Estrelas 1–5 -->
-      <div v-else-if="pergunta.tipo === 'estrelas'" role="radiogroup" :aria-labelledby="idTitulo" class="flex gap-1" @mouseleave="estrelaHover = null">
+      <div v-else-if="pergunta.tipo === 'estrelas'" role="radiogroup" :aria-labelledby="idTitulo" class="flex justify-center gap-1" @mouseleave="estrelaHover = null">
         <label v-for="n in notas" :key="n" class="relative" @mouseenter="estrelaHover = n">
           <input type="radio" :name="id" :value="n" :checked="modelValue === n" class="peer sr-only" :aria-label="`${n} de 5 estrelas`" @change="escolher(n)" />
           <span class="flex size-12 cursor-pointer items-center justify-center rounded-lg peer-focus-visible:outline-2 peer-focus-visible:outline-slate-900" aria-hidden="true">
             <svg viewBox="0 0 24 24" class="size-10" stroke-width="1.5" stroke-linejoin="round"
               :fill="n <= (estrelaHover ?? (typeof modelValue === 'number' ? modelValue : 0)) ? '#f59e0b' : 'none'"
-              :stroke="n <= (estrelaHover ?? (typeof modelValue === 'number' ? modelValue : 0)) ? '#d97706' : '#94a3b8'"
+              :stroke="n <= (estrelaHover ?? (typeof modelValue === 'number' ? modelValue : 0)) ? '#d97706' : '#b9afac'"
             >
               <path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" />
             </svg>
@@ -278,7 +279,7 @@ const classeOpcao =
           :aria-labelledby="idTitulo"
           :aria-describedby="descritoPor"
           :aria-invalid="erro ? 'true' : undefined"
-          class="h-12 w-full rounded-xl border-2 border-slate-200 bg-white px-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-[var(--cor)] focus:outline-none"
+          class="h-14 w-full rounded-2xl border-2 border-transparent bg-slate-100 px-4 text-base text-slate-900 placeholder:text-slate-500 focus:border-[var(--cor)] focus:outline-none"
           :placeholder="exemploTextoCurto"
           @input="texto"
         />
@@ -293,7 +294,7 @@ const classeOpcao =
           :aria-labelledby="idTitulo"
           :aria-describedby="descritoPor"
           :aria-invalid="erro ? 'true' : undefined"
-          class="w-full resize-y rounded-xl border-2 border-slate-200 bg-white px-4 py-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-[var(--cor)] focus:outline-none"
+          class="w-full resize-y rounded-3xl border-2 border-transparent bg-slate-100 px-4 py-3 text-base text-slate-900 placeholder:text-slate-500 focus:border-[var(--cor)] focus:outline-none"
           :placeholder="exemploComentario"
           @input="texto"
         />
@@ -308,7 +309,7 @@ const classeOpcao =
           :aria-labelledby="idTitulo"
           :aria-describedby="descritoPor"
           :aria-invalid="erro ? 'true' : undefined"
-          class="h-12 w-full appearance-none rounded-xl border-2 border-slate-200 bg-white pl-4 pr-11 text-base text-slate-900 focus:border-[var(--cor)] focus:outline-none"
+          class="h-14 w-full appearance-none rounded-2xl border-2 border-transparent bg-slate-100 pl-4 pr-11 text-base text-slate-900 focus:border-[var(--cor)] focus:outline-none"
           data-lista-opcoes
           @change="escolherNaLista"
         >
@@ -323,7 +324,7 @@ const classeOpcao =
         <label
           v-for="o in opcoes"
           :key="o"
-          :class="[classeOpcao, modelValue === o ? 'border-[var(--cor)] bg-[var(--cor-suave)]' : 'border-slate-200 bg-white hover:border-slate-300']"
+          :class="[classeOpcao, modelValue === o ? 'border-[var(--cor)] bg-[var(--cor-suave)]' : 'border-transparent bg-slate-100 hover:bg-slate-200']"
         >
           <input type="radio" :name="id" :value="o" :checked="modelValue === o" class="size-5 shrink-0 accent-[var(--cor)]" @change="escolher(o)" />
           <span>{{ o }}</span>
@@ -332,7 +333,7 @@ const classeOpcao =
 
       <!-- Escolha múltipla -->
       <div v-else-if="pergunta.tipo === 'escolha_multipla'" class="flex flex-col gap-2">
-        <p :id="`${id}-limite`" class="text-xs text-slate-500" data-dica-multipla>
+        <p :id="`${id}-limite`" class="text-center text-sm text-slate-500" data-dica-multipla>
           {{ maxSelecoes ? `Escolha até ${maxSelecoes} opções.` : 'Pode escolher mais de uma.' }}
         </p>
         <label
@@ -340,8 +341,8 @@ const classeOpcao =
           :key="o"
           :class="[
             classeOpcao,
-            marcadas.includes(o) ? 'border-[var(--cor)] bg-[var(--cor-suave)]' : 'border-slate-200 bg-white hover:border-slate-300',
-            noLimite && !marcadas.includes(o) ? 'cursor-not-allowed opacity-50 hover:border-slate-200' : '',
+            marcadas.includes(o) ? 'border-[var(--cor)] bg-[var(--cor-suave)]' : 'border-transparent bg-slate-100 hover:bg-slate-200',
+            noLimite && !marcadas.includes(o) ? 'cursor-not-allowed opacity-50' : '',
           ]"
         >
           <input
@@ -363,7 +364,7 @@ const classeOpcao =
         <label
           v-for="o in [{ v: true, t: 'Sim' }, { v: false, t: 'Não' }]"
           :key="o.t"
-          :class="[classeOpcao, 'justify-center', modelValue === o.v ? 'border-[var(--cor)] bg-[var(--cor-suave)]' : 'border-slate-200 bg-white hover:border-slate-300']"
+          :class="[classeOpcao, 'justify-center', modelValue === o.v ? 'border-[var(--cor)] bg-[var(--cor-suave)]' : 'border-transparent bg-slate-100 hover:bg-slate-200']"
         >
           <input type="radio" :name="id" :checked="modelValue === o.v" class="sr-only" @change="escolher(o.v)" />
           <span class="text-base font-bold">{{ o.t }}</span>
@@ -378,13 +379,13 @@ const classeOpcao =
           :aria-labelledby="idTitulo"
           :aria-describedby="descritoPor"
           :aria-invalid="erro ? 'true' : undefined"
-          class="h-12 w-full max-w-xs rounded-xl border-2 border-slate-200 bg-white px-4 text-base text-slate-900 focus:border-[var(--cor)] focus:outline-none"
+          class="h-14 w-full mx-auto block max-w-xs rounded-2xl border-2 border-transparent bg-slate-100 px-4 text-base text-slate-900 focus:border-[var(--cor)] focus:outline-none"
           @input="texto"
         />
       </div>
     </div>
 
-    <p v-if="erro" :id="idErro" role="alert" class="mt-2 flex items-center gap-1.5 text-sm font-semibold text-red-700">
+    <p v-if="erro" :id="idErro" role="alert" class="mt-3 flex items-center justify-center gap-1.5 text-sm font-semibold text-red-700">
       <svg viewBox="0 0 24 24" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 7v6M12 16.5v.5" stroke-linecap="round" /></svg>
       {{ erro }}
     </p>

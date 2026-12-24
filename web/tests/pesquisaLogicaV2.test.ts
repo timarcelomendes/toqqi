@@ -44,7 +44,7 @@ const enviarForm = async (w: VueWrapper) => {
 async function tocar(w: VueWrapper, seletor: string) {
   await w.find('fieldset').trigger('pointerdown')
   await w.get(seletor).setValue(true)
-  vi.advanceTimersByTime(400)
+  vi.advanceTimersByTime(800)
   await flushPromises()
 }
 
@@ -91,7 +91,7 @@ describe('uma por vez: o próximo item é o do caminho', () => {
     await w.get('input[value="3"]').setValue(true)
     expect(contador(w)).toBe('Pergunta 1 de 2')
     await w.get('input[value="9"]').setValue(true)
-    vi.advanceTimersByTime(400)
+    vi.advanceTimersByTime(800)
     await flushPromises()
     expect(titulo(w)).toContain('O que mais gostou?')
     expect(barra()).toBe(33)

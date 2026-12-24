@@ -10,13 +10,13 @@ Ordem no cartão:
 2. logo (o do formulário, senão o da conta; URL absoluta, até 48 px de altura, `alt` = nome da conta), se houver e
    se `email_mostrar_logo`;
 3. imagem de topo: largura do cartão (`width="544"`, `max-width:100%`), altura proporcional, `alt` vazio, sem link;
-4. textos; 5. bloco da nota; 6. assinatura (parágrafos escapados, cor #4b5563);
+4. textos; 5. bloco da nota; 6. assinatura (parágrafos escapados, cor #5F5658);
 7. rodapé: o da conta (escapado; quebras de linha viram <br>) e, sempre, as duas linhas fixas (por que a pessoa
    recebeu e o descadastro).
 Cor de destaque: `email_cor`; nula, a cor do tema do formulário do envio; nenhuma válida, #D63A18 (o coral da marca).
 Vale para a faixa e para o botão "Responder pesquisa" (formulário personalizado) — o corpo não tem outros links: os
 textos são texto puro. Texto do botão: branco se o contraste com a cor for de 4,5:1 ou mais (luminância relativa da
-WCAG), senão #111827. Os botões de nota continuam vermelho/amarelo/verde.
+WCAG), senão #111827. Os botões de nota são neutros (24/12/2026), como na página; o CSAT leva as carinhas.
 Texto puro: a assinatura e o rodapé da conta entram antes das linhas fixas.
 """
 import html
@@ -32,17 +32,17 @@ from toqqi.modulos.formularios.validacao import pergunta_principal, tipo_princip
 from toqqi.modulos.respostas.registro import renderizar
 from toqqi.modulos.respostas.registro import variaveis as variaveis_formulario
 
-VERMELHO, AMARELO, VERDE = "#dc2626", "#d97706", "#16a34a"
+FUNDO_NOTA, COR_NOTA = "#F3F1EF", "#1C1719"  # régua neutra: cor de semáforo puxa a nota de quem responde
 COR_PADRAO = "#D63A18"  # coral da marca: sem cor da conta nem do formulário
-BRANCO, TEXTO_ESCURO = "#ffffff", "#111827"
-COR_ASSINATURA = "#4b5563"
+BRANCO, TEXTO_ESCURO = "#ffffff", "#111827"  # o texto do botão
+COR_ASSINATURA = "#5F5658"
 CONTRASTE_MINIMO = 4.5  # WCAG AA para texto normal
 MARGEM = 28  # margem lateral do conteúdo no cartão de 600 px
 LARGURA_IMAGEM = 600 - 2 * MARGEM  # 544: a imagem de topo ocupa a largura do conteúdo
 ALTURA_NOTA, FONTE_NOTA = 40, 15  # régua de notas (px): altura de cada nota e tamanho do número
 ESPACO_NOTAS = 2  # px entre as notas (cellspacing): a 320 px de tela, cada nota do NPS fica com ~20 px de largura
 LARGURA_MAXIMA_CSAT = 320  # px: as 5 notas do CSAT ficam juntas, no meio do cartão
-FONTE = "font-family:Arial,Helvetica,sans-serif"
+FONTE = "font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif"
 _RE_COR = re.compile(r"#[0-9a-fA-F]{6}")
 
 
@@ -121,7 +121,7 @@ def _linhas(texto: str) -> str:
 
 
 def _p(texto: str) -> str:
-    return f'<p style="margin:0 0 16px;{FONTE};font-size:16px;line-height:24px;color:#1f2937">{_linhas(texto)}</p>'
+    return f'<p style="margin:0 0 16px;{FONTE};font-size:16px;line-height:24px;color:#1C1719">{_linhas(texto)}</p>'
 
 
 def _assinatura(texto: str | None) -> str:
@@ -140,10 +140,17 @@ def _com_nota(link: str, nota: int) -> str:
     return f"{link}{'&' if '?' in link else '?'}nota={nota}"
 
 
-def _cor(tipo: str, n: int) -> str:
-    if tipo == "nps":
-        return VERMELHO if n <= 6 else AMARELO if n <= 8 else VERDE
-    return VERMELHO if n <= 2 else AMARELO if n == 3 else VERDE
+def _carinhas(link: str) -> str:
+    """CSAT: a carinha de cada nota (a da página) e o número embaixo, que fica se as imagens não carregarem."""
+    base = config().FRONTEND_URL.rstrip("/")
+    return "".join(
+        f'<td width="20%" align="center" valign="top" style="width:20.00%;padding:0">'
+        f'<a href="{html.escape(_com_nota(link, n))}" target="_blank" style="display:block;{FONTE};'
+        f'font-size:{FONTE_NOTA}px;line-height:24px;font-weight:bold;color:{COR_NOTA};text-decoration:none;text-align:center">'
+        f'<img src="{base}/email/carinha-{n}.png" alt="" width="48" height="48" '
+        f'style="display:block;margin:0 auto 4px;width:48px;height:48px;border:0">{n}</a></td>'
+        for n in range(1, 6)
+    )
 
 
 def _botoes_nota(tipo: str, link: str, rotulo_min: str, rotulo_max: str) -> str:
@@ -159,15 +166,15 @@ def _botoes_nota(tipo: str, link: str, rotulo_min: str, rotulo_max: str) -> str:
     fracao = 100 / len(notas)
     limite = "" if tipo == "nps" else f";max-width:{LARGURA_MAXIMA_CSAT}px;margin:0 auto"
     centro = "" if tipo == "nps" else ' align="center"'
-    celulas = "".join(
-        f'<td width="{int(fracao)}%" height="{ALTURA_NOTA}" align="center" valign="middle" bgcolor="{_cor(tipo, n)}" '
-        f'style="width:{fracao:.2f}%;height:{ALTURA_NOTA}px;padding:0;background:{_cor(tipo, n)};border-radius:6px">'
+    celulas = _carinhas(link) if tipo != "nps" else "".join(
+        f'<td width="{int(fracao)}%" height="{ALTURA_NOTA}" align="center" valign="middle" bgcolor="{FUNDO_NOTA}" '
+        f'style="width:{fracao:.2f}%;height:{ALTURA_NOTA}px;padding:0;background:{FUNDO_NOTA};border-radius:20px">'
         f'<a href="{html.escape(_com_nota(link, n))}" target="_blank" style="display:block;height:{ALTURA_NOTA}px;'
-        f'mso-line-height-rule:exactly;line-height:{ALTURA_NOTA}px;background:{_cor(tipo, n)};color:#ffffff;{FONTE};'
-        f'font-size:{FONTE_NOTA}px;font-weight:bold;text-decoration:none;border-radius:6px;text-align:center">{n}</a></td>'
+        f'mso-line-height-rule:exactly;line-height:{ALTURA_NOTA}px;background:{FUNDO_NOTA};color:{COR_NOTA};{FONTE};'
+        f'font-size:{FONTE_NOTA}px;font-weight:bold;text-decoration:none;border-radius:20px;text-align:center">{n}</a></td>'
         for n in notas
     )
-    rotulo = f"{FONTE};font-size:12px;line-height:16px;color:#6b7280;padding:6px {ESPACO_NOTAS}px 0"
+    rotulo = f"{FONTE};font-size:12px;line-height:16px;color:#716769;padding:6px {ESPACO_NOTAS}px 0"
     rotulos = (
         f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"{centro} '
         f'style="width:100%{limite}"><tr>'
@@ -183,9 +190,9 @@ def _botoes_nota(tipo: str, link: str, rotulo_min: str, rotulo_max: str) -> str:
 def _botao(rotulo: str, link: str, cor: str) -> str:
     return (
         f'<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr>'
-        f'<td align="center" bgcolor="{cor}" style="border-radius:6px;background:{cor}">'
-        f'<a href="{html.escape(link)}" target="_blank" style="display:inline-block;padding:12px 24px;{FONTE};'
-        f'font-size:16px;font-weight:bold;color:{cor_do_texto(cor)};text-decoration:none;border-radius:6px">'
+        f'<td align="center" bgcolor="{cor}" style="border-radius:28px;background:{cor}">'
+        f'<a href="{html.escape(link)}" target="_blank" style="display:inline-block;padding:16px 32px;{FONTE};'
+        f'font-size:17px;font-weight:bold;color:{cor_do_texto(cor)};text-decoration:none;border-radius:28px">'
         f"{html.escape(rotulo)}</a></td></tr></table>"
     )
 
@@ -202,8 +209,8 @@ def bloco_da_nota(perguntas: list[dict], link: str, v: dict, cor: str = COR_PADR
         rmin, rmax = p.get("rotulo_min") or "Nada provável", p.get("rotulo_max") or "Muito provável"
     else:
         rmin, rmax = p.get("rotulo_min") or "Muito insatisfeito", p.get("rotulo_max") or "Muito satisfeito"
-    pergunta = (f'<p style="margin:0 0 12px;{FONTE};font-size:16px;line-height:24px;font-weight:bold;'
-                f'color:#111827;text-align:center">{html.escape(titulo)}</p>') if titulo else ""
+    pergunta = (f'<p style="margin:8px 0 18px;{FONTE};font-size:22px;line-height:29px;font-weight:bold;'
+                f'color:#1C1719;text-align:center">{html.escape(titulo)}</p>') if titulo else ""
     return pergunta + _botoes_nota(tipo, link, rmin, rmax)
 
 
@@ -212,7 +219,7 @@ def bloco_da_nota(perguntas: list[dict], link: str, v: dict, cor: str = COR_PADR
 def _faixa(cor: str) -> str:
     # 4 px na cor de destaque; os cantos de cima acompanham o arredondado do cartão
     return (f'<tr><td height="4" bgcolor="{cor}" style="height:4px;font-size:4px;line-height:4px;'
-            f'mso-line-height-rule:exactly;background:{cor};border-radius:8px 8px 0 0">&nbsp;</td></tr>')
+            f'mso-line-height-rule:exactly;background:{cor};border-radius:4px">&nbsp;</td></tr>')
 
 
 def _cabecalho(logo_url: str | None, empresa: str) -> str:
@@ -254,7 +261,7 @@ def _mencao(url: str | None) -> str:
         return ""
     return (f'<p style="margin:12px 0 0;{FONTE};font-size:12px;line-height:18px">'
             f'<a href="{html.escape(url)}" target="_blank" rel="noopener noreferrer" '
-            'style="color:#6b7280;text-decoration:underline">Pesquisa feita com Toqqi</a></p>')
+            'style="color:#716769;text-decoration:underline">Pesquisa feita com Toqqi</a></p>')
 
 
 def _mencao_texto(visual: "Visual") -> list[str]:
@@ -262,14 +269,14 @@ def _mencao_texto(visual: "Visual") -> list[str]:
 
 
 def _rodape(empresa: str, sair: str, rodape_da_conta: str | None) -> str:
-    proprio = (f'<p style="margin:0 0 12px;{FONTE};font-size:12px;line-height:18px;color:#6b7280">'
+    proprio = (f'<p style="margin:0 0 12px;{FONTE};font-size:12px;line-height:18px;color:#716769">'
                f"{_linhas(rodape_da_conta)}</p>") if rodape_da_conta else ""
     return (
         proprio
-        + f'<p style="margin:0 0 6px;{FONTE};font-size:12px;line-height:18px;color:#6b7280">'
+        + f'<p style="margin:0 0 6px;{FONTE};font-size:12px;line-height:18px;color:#716769">'
         f"Você recebeu esta pesquisa porque é cliente de {html.escape(empresa)}.</p>"
         f'<p style="margin:0;{FONTE};font-size:12px;line-height:18px">'
-        f'<a href="{html.escape(sair)}" target="_blank" style="color:#6b7280;text-decoration:underline">'
+        f'<a href="{html.escape(sair)}" target="_blank" style="color:#716769;text-decoration:underline">'
         f"Não quero mais receber pesquisas</a></p>"
     )
 
@@ -278,16 +285,16 @@ def _layout(conteudo: str, empresa: str, sair: str, visual: Visual) -> str:
     return (
         '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1"></head>'
-        '<body style="margin:0;padding:0;background:#f3f4f6">'
-        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f3f4f6">'
+        '<body style="margin:0;padding:0;background:#ffffff">'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff">'
         '<tr><td align="center" style="padding:24px 12px">'
         '<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" '
-        'style="width:100%;max-width:600px;background:#ffffff;border-radius:8px">'
+        'style="width:100%;max-width:600px;background:#ffffff">'
         f"{_faixa(visual.cor)}"
         f"{_cabecalho(visual.logo_url, empresa)}"
         f"{_imagem_topo(visual.imagem_topo)}"
         f'<tr><td style="padding:32px {MARGEM}px">{conteudo}{_assinatura(visual.assinatura)}</td></tr>'
-        f'<tr><td style="padding:16px {MARGEM}px {MARGEM}px;border-top:1px solid #e5e7eb">'
+        f'<tr><td style="padding:16px {MARGEM}px {MARGEM}px;border-top:1px solid #EBE6E4">'
         f"{_rodape(empresa, sair, visual.rodape)}{_mencao(visual.mencao_url)}</td></tr>"
         "</table></td></tr></table></body></html>"
     )

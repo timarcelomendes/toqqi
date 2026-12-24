@@ -22,6 +22,6 @@ watch(curta, (v) => (nota.value = tocada.value = v ? 5 : 9), { immediate: true }
 .curta { width: min(100%, 270px); }
 .escala button { flex: 1; max-width: 46px; height: 46px; border-radius: 50%; font-weight: 600; color: var(--sombra); transition: background 0.2s, color 0.2s; }
 .escala button:hover { background: var(--nevoa); color: var(--tinta); }
-.escala .foi, .escala .foi:hover { background: var(--tinta); color: var(--fundo); }
+.escala .foi, .escala .foi:hover { background: var(--marcada, var(--tinta)); color: var(--marcada-texto, var(--fundo)); }
 @media (max-width: 719.98px) { .escala:not(.curta) button { height: 34px; font-size: 15px; } }
 </style>
