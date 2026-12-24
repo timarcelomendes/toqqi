@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { MailCheck } from 'lucide-vue-next'
 import { authApi, mensagemDoErro } from '@/api'
 import { useFormulario } from '@/composables/formulario'
 import { textoDepoisDoTeste, usarTesteEGratis } from '@/composables/planosPublicos'
@@ -140,7 +139,7 @@ async function reenviar() {
 
 <template>
   <template v-if="concluido">
-    <CabecalhoAcesso :icone="MailCheck" tom="sucesso" titulo="Confira o seu e-mail">
+    <CabecalhoAcesso titulo="Confira o seu e-mail">
       <p class="mt-2 text-[0.95rem] leading-relaxed text-texto-suave">
         {{ concluido }} Enviamos para <strong class="text-texto">{{ dados.email }}</strong>. Clique no link para ativar
         sua conta e começar seus {{ diasTeste }} dias grátis.
@@ -184,13 +183,13 @@ async function reenviar() {
       <Botao tipo="submit" tamanho="lg" bloco :carregando="enviando" class="mt-2">Começar {{ diasTeste }} dias grátis</Botao>
       <p class="text-center text-sm text-texto-suave" data-depois-do-teste>{{ depoisDoTeste }}</p>
     </form>
-    <p class="mt-6 border-t border-borda pt-6 text-center text-sm text-texto-suave">
+    <p class="rodape-acesso mt-6 border-t border-borda pt-6 text-center text-sm text-texto-suave">
       Não é você? <button type="button" class="link" @click="usarOutroEmail">Usar outro e-mail</button>
     </p>
   </template>
 
   <template v-else>
-    <CabecalhoAcesso titulo="Crie sua conta" :descricao="`Em poucos minutos você começa a ouvir seus clientes. ${diasTeste} dias grátis, sem cartão.`" />
+    <CabecalhoAcesso titulo="Crie sua conta" :descricao="`O Toqqi cuida dos seus clientes desde o primeiro dia. ${diasTeste} dias grátis, sem cartão.`" />
     <Alerta v-if="erroGeral" tom="erro" class="mb-5">{{ erroGeral }}</Alerta>
     <BotaoGoogle divisor="ou cadastre com seu e-mail" :ocupado="entrandoGoogle" @token="viaGoogle" />
     <form class="flex flex-col gap-4" novalidate @submit.prevent="enviar">
@@ -237,7 +236,7 @@ async function reenviar() {
       <Botao tipo="submit" tamanho="lg" bloco :carregando="enviando" class="mt-2">Começar {{ diasTeste }} dias grátis</Botao>
       <p class="text-center text-sm text-texto-suave" data-depois-do-teste>{{ depoisDoTeste }}</p>
     </form>
-    <p class="mt-6 border-t border-borda pt-6 text-center text-sm text-texto-suave">
+    <p class="rodape-acesso mt-6 border-t border-borda pt-6 text-center text-sm text-texto-suave">
       Já tem conta? <RouterLink to="/entrar" class="link">Entrar</RouterLink>
     </p>
   </template>

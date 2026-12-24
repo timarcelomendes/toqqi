@@ -38,7 +38,10 @@ caminho para a Ajuda › Onde fica cada coisa.
 | Fazer os ímãs | `/imas` | O ímã de cada cliente, para imprimir (docs/api-imas.md). |
 | Se alguém sair | `/se-alguem-sair` | Quanto só conhece uma pessoa da equipe (docs/api-ritmo.md §8). |
 
-As três últimas são atalhos no alto de **Clientes** (`atalhos` em `lugares.ts`), só para quem tem `decisoes.aceitar`.
+Entrar, criar conta e senha (`layouts/AcessoLayout.vue`) têm a mesma cara, sem cartão. A carinha acompanha o que se escreve, fecha
+os olhos na senha (humor `cobre`), espia com um olho se a senha está à mostra e fica triste quando algo não deu certo.
+
+As três telas `/contar`, `/imas` e `/se-alguem-sair` são atalhos no alto de **Clientes** (`atalhos` em `lugares.ts`), só para quem tem `decisoes.aceitar`.
 
 As páginas de sempre continuam nos endereços delas, com as cores novas, e aparecem embaixo de cada tela (`MaisDetalhes`): lista
 completa, todas as respostas, painel, relatórios, formulários, envios, mês a mês. Na tela de um cliente, "Ficha completa"

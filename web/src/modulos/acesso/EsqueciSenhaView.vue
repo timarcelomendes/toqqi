@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { KeyRound, MailCheck } from 'lucide-vue-next'
 import { authApi } from '@/api'
 import { useFormulario } from '@/composables/formulario'
 import { emailValido } from '@/utils/validacao'
@@ -24,12 +23,12 @@ async function enviar() {
 
 <template>
   <template v-if="concluido">
-    <CabecalhoAcesso :icone="MailCheck" tom="sucesso" titulo="Confira o seu e-mail" :descricao="concluido" />
+    <CabecalhoAcesso titulo="Confira o seu e-mail" :descricao="concluido" />
     <Alerta tom="info">O link vale por pouco tempo. Não achou? Olhe a caixa de spam.</Alerta>
     <Botao para="/entrar" variante="secundario" bloco class="mt-6">Voltar para Entrar</Botao>
   </template>
   <template v-else>
-    <CabecalhoAcesso :icone="KeyRound" titulo="Esqueceu a senha?" descricao="Sem problema. Informe seu e-mail e enviamos um link para você criar uma nova." />
+    <CabecalhoAcesso titulo="Esqueceu a senha?" descricao="Sem problema. Informe seu e-mail e enviamos um link para você criar uma nova." />
     <Alerta v-if="erroGeral" tom="erro" class="mb-5">{{ erroGeral }}</Alerta>
     <form class="flex flex-col gap-4" novalidate @submit.prevent="enviar">
       <Campo v-model="email" rotulo="E-mail" tipo="email" autocomplete="email" inputmode="email" obrigatorio :erro="erroLocal ?? erros.email" />

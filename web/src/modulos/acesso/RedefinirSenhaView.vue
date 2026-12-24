@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { CircleCheck, KeyRound, LinkIcon } from 'lucide-vue-next'
 import { authApi } from '@/api'
 import { useFormulario } from '@/composables/formulario'
 import Alerta from '@/components/ui/Alerta.vue'
@@ -29,20 +28,18 @@ async function enviar() {
 
 <template>
   <template v-if="concluido">
-    <CabecalhoAcesso :icone="CircleCheck" tom="sucesso" titulo="Senha nova salva!" :descricao="`${concluido} Use a nova senha para entrar.`" />
+    <CabecalhoAcesso titulo="Senha nova salva!" :descricao="`${concluido} Use a nova senha para entrar.`" />
     <Botao para="/entrar" tamanho="lg" bloco>Entrar</Botao>
   </template>
   <template v-else-if="linkInvalido">
-    <CabecalhoAcesso
-      :icone="LinkIcon"
-      tom="erro"
+    <CabecalhoAcesso triste
       titulo="Este link não vale mais"
       :descricao="erroGeral ?? 'O link pode ter expirado ou já ter sido usado. Peça um novo, é rapidinho.'"
     />
     <Botao para="/esqueci-senha" tamanho="lg" bloco>Pedir um novo link</Botao>
   </template>
   <template v-else>
-    <CabecalhoAcesso :icone="KeyRound" titulo="Crie uma senha nova" descricao="Escolha uma senha forte que você não usa em outros sites." />
+    <CabecalhoAcesso titulo="Crie uma senha nova" descricao="Escolha uma senha forte que você não usa em outros sites." />
     <Alerta v-if="erroGeral" tom="erro" class="mb-5">{{ erroGeral }}</Alerta>
     <form class="flex flex-col gap-4" novalidate @submit.prevent="enviar">
       <CampoSenha v-model="dados.senha" v-model:valida="senhaOk" rotulo="Nova senha" autocomplete="new-password" com-regras :erro="locais.senha ?? erros.senha" />

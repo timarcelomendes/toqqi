@@ -1,5 +1,5 @@
 /**
- * Comportamento da página do site (index.html na rota "/"): passos do "Como funciona", animação do resultado em reais,
+ * Comportamento da página do site (index.html na rota "/"): o toque de exemplo da abertura,
  * tabela de comparação dos planos e o rótulo "Abrir o Toqqi" para quem já entrou.
  * Sem Vue: a página é HTML estático e funciona sem JavaScript (tudo aparece parado e completo).
  * Etapa 5g: depois de desenhar, busca os preços e limites de agora (GET /publico/planos, até 5 s) e troca cada
@@ -14,19 +14,16 @@ import '@fontsource/plus-jakarta-sans/latin-800.css'
 import './site.css'
 import { publicoApi } from '@/api/publico'
 import {
+  CLIENTES_DO_TOQUE,
   TEMPO_PLANOS_MS,
-  formatarReais,
-  proximoPasso,
+  desenhoDoRosto,
   temSessao,
   textoNumeroSite,
-  valorContador,
   valorPublico,
+  type HumorDoSite,
 } from './logica'
 import { guardarOrigem } from './origem'
 import { TABELA_PADRAO, ajustarContatos, precoPersonalizado, type Tabela } from '@/utils/precos'
-
-const INTERVALO_PASSOS = 5500
-const RISCO = 262400
 
 function reduzirMovimento(): boolean {
   try {
@@ -48,24 +45,6 @@ function lerSessao(): string | null {
   return null
 }
 
-/** Chama `fn` uma vez, quando `el` aparecer na tela (sem IntersectionObserver, na hora). */
-function aoAparecer(el: Element, fn: () => void, limiar = 0.25): void {
-  if (!('IntersectionObserver' in window)) {
-    fn()
-    return
-  }
-  const io = new IntersectionObserver(
-    (entradas) => {
-      if (entradas.some((e) => e.isIntersecting)) {
-        io.disconnect()
-        fn()
-      }
-    },
-    { threshold: limiar },
-  )
-  io.observe(el)
-}
-
 function sessaoAberta(): void {
   if (!temSessao(lerSessao())) return
   const entrar = document.querySelector<HTMLAnchorElement>('[data-entrar]')
@@ -75,63 +54,99 @@ function sessaoAberta(): void {
   }
 }
 
-function passos(calmo: boolean): void {
-  const botoes = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-passo]'))
-  const cenas = Array.from(document.querySelectorAll<HTMLElement>('[data-cena]'))
-  if (!botoes.length) return
-  let atual = 1
-  let timer: number | undefined
-
-  const ativar = (n: number) => {
-    atual = n
-    for (const b of botoes) {
-      const ativo = Number(b.dataset.passo) === n
-      b.classList.toggle('ativo', ativo)
-      b.setAttribute('aria-pressed', String(ativo))
-      // Reinicia a barra de progresso do passo ativo.
-      const barra = b.querySelector('.barra > span')
-      if (ativo && barra) barra.replaceWith(barra.cloneNode())
+/** O toque de verdade da abertura: três clientes de exemplo, um por vez. Nada sai daqui. */
+function toque(calmo: boolean): void {
+  const raiz = document.querySelector<HTMLElement>('[data-toque]')
+  const cara = raiz?.querySelector<SVGElement>('[data-toque-cara]')
+  const botao = raiz?.querySelector<HTMLButtonElement>('[data-toque-botao]')
+  if (!raiz || !cara || !botao) return
+  const parte = (nome: string) => raiz.querySelector<HTMLElement>(`[data-toque-${nome}]`)!
+  const escrever = (nome: string, texto: string) => {
+    parte(nome).textContent = texto
+    parte(nome).hidden = !texto
+  }
+  const [olho1, olho2] = Array.from(cara.querySelectorAll<SVGPathElement>('.olhos path'))
+  const rosto = (humor: HumorDoSite) => {
+    const d = desenhoDoRosto(humor)
+    cara.querySelector('.boca')!.setAttribute('d', d.boca)
+    for (const [olho, x] of [[olho1, 33], [olho2, 67]] as const) {
+      const fechado = humor === 'dormindo' || (humor === 'pisca' && x === 67)
+      olho?.setAttribute('d', fechado ? `M${x - 6.5} 49q6.5 5.5 13 0` : `M${x} 49h.01`)
+      olho?.setAttribute('stroke-width', fechado ? '5' : '10.4')
     }
-    // Mostrar a cena de novo (display) recomeça as animações dela.
-    for (const c of cenas) c.hidden = Number(c.dataset.cena) !== n
   }
-  const agendar = () => {
-    if (timer) window.clearInterval(timer)
-    if (calmo) return
-    timer = window.setInterval(() => {
-      if (document.hidden) return
-      ativar(proximoPasso(atual, botoes.length))
-    }, INTERVALO_PASSOS)
+  const chegar = () => {
+    raiz.classList.remove('chega')
+    void raiz.offsetWidth
+    raiz.classList.add('chega')
   }
-  for (const b of botoes) {
-    b.addEventListener('click', () => {
-      ativar(Number(b.dataset.passo))
-      agendar()
-    })
+  let vez = 0
+  let fase: 'pede' | 'indo' | 'voltou' | 'fim' = 'pede'
+  const mostrar = () => {
+    const c = CLIENTES_DO_TOQUE[vez]!
+    fase = 'pede'
+    rosto(c.humor)
+    escrever('nome', c.nome)
+    escrever('compra', c.compra)
+    escrever('fala', c.fala)
+    escrever('quem', c.quem)
+    escrever('balao', c.mensagem)
+    botao.textContent = 'Dar um toque'
+    chegar()
   }
-  agendar()
+  const voltou = () => {
+    const c = CLIENTES_DO_TOQUE[vez]!
+    fase = 'voltou'
+    raiz.classList.remove('batendo')
+    rosto(1)
+    escrever('compra', c.depois)
+    escrever('fala', c.resultado)
+    escrever('quem', '')
+    escrever('balao', '')
+    botao.textContent = vez + 1 < CLIENTES_DO_TOQUE.length ? 'Próximo cliente' : 'Terminar o dia'
+  }
+  const fim = () => {
+    fase = 'fim'
+    rosto('pisca')
+    escrever('nome', 'Tudo em dia')
+    escrever('compra', '')
+    escrever('fala', 'Com os seus clientes é assim: um por vez, até acabar.')
+    escrever('quem', '')
+    escrever('balao', '')
+    botao.textContent = 'Começar grátis'
+    chegar()
+  }
+  botao.addEventListener('click', () => {
+    if (fase === 'indo') return
+    if (fase === 'fim') return void window.location.assign('/cadastro')
+    if (fase === 'voltou') {
+      vez++
+      if (vez < CLIENTES_DO_TOQUE.length) mostrar()
+      else fim()
+      return
+    }
+    fase = 'indo'
+    raiz.classList.remove('chega')
+    raiz.classList.add('batendo')
+    window.setTimeout(voltou, calmo ? 0 : 900)
+  })
 }
 
-function retencao(calmo: boolean): void {
-  const bloco = document.getElementById('retencao')
-  const valor = document.querySelector<HTMLElement>('[data-risco]')
-  if (!bloco || !valor || calmo) return
-  if (typeof window.requestAnimationFrame !== 'function') {
-    aoAparecer(bloco, () => bloco.classList.add('vis'))
-    return
-  }
-  valor.textContent = formatarReais(0)
-  aoAparecer(bloco, () => {
-    bloco.classList.add('vis')
-    let inicio: number | null = null
-    const quadro = (t: number) => {
-      if (inicio === null) inicio = t
-      const k = Math.min(1, (t - inicio) / 1400)
-      valor.textContent = formatarReais(valorContador(RISCO, k))
-      if (k < 1) window.requestAnimationFrame(quadro)
-    }
-    window.requestAnimationFrame(quadro)
-  })
+/** A carinha da abertura acompanha o ponteiro. */
+function olhar(calmo: boolean): void {
+  const cara = document.querySelector<SVGElement>('.segue')
+  if (!cara || calmo) return
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      if (e.pointerType === 'touch') return
+      const r = cara.getBoundingClientRect()
+      const lado = (v: number) => Math.max(-1, Math.min(1, v / 400)).toFixed(2)
+      cara.style.setProperty('--ox', `${Number(lado(e.clientX - r.left - r.width / 2)) * 9}px`)
+      cara.style.setProperty('--oy', `${Number(lado(e.clientY - r.top - r.height / 2)) * 7}px`)
+    },
+    { passive: true },
+  )
 }
 
 function comparar(): void {
@@ -224,8 +239,8 @@ guardarOrigem() // etapa 5i: de onde veio a visita (para o cadastro)
 const calmo = reduzirMovimento()
 if (!calmo) document.documentElement.classList.add('movimento')
 sessaoAberta()
-passos(calmo)
-retencao(calmo)
+toque(calmo)
+olhar(calmo)
 comparar()
 calculadora()
 numerosDosPlanos()

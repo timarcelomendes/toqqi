@@ -77,7 +77,7 @@ async function reenviarConfirmacao() {
 </script>
 
 <template>
-  <CabecalhoAcesso titulo="Que bom ver você" descricao="Entre para acompanhar o que seus clientes estão dizendo." />
+  <CabecalhoAcesso titulo="Que bom ver você" descricao="Os seus clientes estão logo ali." />
 
   <div class="mb-5 flex flex-col gap-3" aria-live="polite">
     <Alerta v-if="aviso" tom="atencao">{{ aviso }}</Alerta>
@@ -124,7 +124,7 @@ async function reenviarConfirmacao() {
     <Botao tipo="submit" tamanho="lg" bloco :carregando="enviando" class="mt-2">Entrar</Botao>
   </form>
 
-  <div class="mt-8 flex flex-col gap-2 border-t border-borda pt-6 text-center text-sm text-texto-suave">
+  <div class="rodape-acesso mt-8 flex flex-col gap-2 border-t border-borda pt-6 text-center text-sm text-texto-suave">
     <p>Ainda não usa o Toqqi? <RouterLink to="/cadastro" class="link">Criar conta</RouterLink></p>
     <p>Sua empresa já usa? <RouterLink to="/pedir-acesso" class="link">Pedir acesso à minha empresa</RouterLink></p>
   </div>

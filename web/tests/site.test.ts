@@ -3,14 +3,14 @@ import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   PADROES_SITE,
-  formatarReais,
-  proximoPasso,
+  CLIENTES_DO_TOQUE,
+  desenhoDoRosto,
   temSessao,
   textoNumeroSite,
-  valorContador,
   valorPublico,
 } from '@/site/logica'
 import { ehSite } from '@/site/rota'
+import { boca } from '@/modulos/cara/humor'
 
 const html = readFileSync(resolve(__dirname, '../index.html'), 'utf8')
 const corpo = html.slice(html.indexOf('<body>') + 6, html.indexOf('</body>'))
@@ -36,19 +36,8 @@ describe('rota do site', () => {
 })
 
 describe('lógica do site', () => {
-  it('formata reais com centavos', () => {
-    expect(formatarReais(262399.99)).toBe('R$ 262.399,99')
-    expect(formatarReais(0)).toBe('R$ 0,00')
-  })
-  it('passos giram de 1 a 4', () => {
-    expect([1, 2, 3, 4].map((n) => proximoPasso(n))).toEqual([2, 3, 4, 1])
-  })
-  it('contador começa em 0 e termina exatamente no valor', () => {
-    expect(valorContador(262399.99, 0)).toBe(0)
-    expect(valorContador(262399.99, 1)).toBe(262399.99)
-    const meio = valorContador(262399.99, 0.5)
-    expect(meio).toBeGreaterThan(131200)
-    expect(meio).toBeLessThan(262399.99)
+  it('a carinha do site é desenhada como a do app', () => {
+    for (const h of [-1, -0.8, 0, 0.6, 1]) expect(desenhoDoRosto(h).boca).toBe(boca(h))
   })
   it('reconhece a sessão guardada pelo app, sem contar a vencida', () => {
     const agora = Date.parse('2026-10-02T12:00:00Z')
@@ -220,7 +209,7 @@ describe('index.html', () => {
     const botoes = Array.from(document.querySelectorAll<HTMLElement>('.btn')).filter((b) => b.querySelector('[data-p]'))
     expect(botoes.map((b) => b.textContent)).toEqual(['Testar 14 dias grátis', 'Testar 14 dias grátis', 'Testar 14 dias grátis'])
     // 15/10/2026: o topo e a chamada do fim dizem "Começar grátis" (o Grátis sem prazo vem logo abaixo)
-    expect(Array.from(document.querySelectorAll<HTMLElement>('#inicio .btn-p, #comecar .btn-p')).map((b) => b.textContent)).toEqual([
+    expect(Array.from(document.querySelectorAll<HTMLElement>('#inicio a.btn-p, #comecar a.btn-p')).map((b) => b.textContent)).toEqual([
       'Começar grátis',
       'Começar grátis',
     ])
@@ -432,22 +421,26 @@ describe('comportamento da página', () => {
     expect(n['ia.analises.detalhado']).toEqual(['4'])
   })
 
-  it('passos: clique troca a cena e o tempo avança sozinho', async () => {
+  it('o toque da abertura: um cliente por vez, com o que veio depois, até "Tudo em dia"', async () => {
+    const ler = (n: string) => document.querySelector<HTMLElement>(`[data-toque-${n}]`)!
+    const [primeiro, segundo] = CLIENTES_DO_TOQUE
+    // o HTML já traz o primeiro, para quem não roda JavaScript
+    expect(['nome', 'compra', 'fala', 'quem', 'balao'].map((n) => ler(n).textContent)).toEqual([primeiro!.nome, primeiro!.compra, primeiro!.fala, primeiro!.quem, primeiro!.mensagem])
     await import('@/site/site')
-    const botoes = document.querySelectorAll<HTMLButtonElement>('[data-passo]')
-    const cena = (n: number) => document.getElementById(`cena-${n}`)!
-    expect(cena(1).hidden).toBe(false)
-    expect(cena(2).hidden).toBe(true)
-    // 20/12/2026: três passos (conecte, o Toqqi pergunta e entende, você decide)
-    expect(botoes).toHaveLength(3)
-    botoes[1]!.click()
-    expect(cena(2).hidden).toBe(false)
-    expect(botoes[1]!.getAttribute('aria-pressed')).toBe('true')
-    expect(cena(1).hidden).toBe(true)
-    vi.advanceTimersByTime(5500)
-    expect(cena(3).hidden).toBe(false)
-    vi.advanceTimersByTime(5500)
-    expect(cena(1).hidden).toBe(false)
+    const botao = ler('botao')
+    botao.click()
+    botao.click() // o segundo clique, no meio do toque, não conta
+    vi.advanceTimersByTime(900)
+    expect([ler('compra').textContent, ler('fala').textContent, ler('balao').hidden]).toEqual([primeiro!.depois, primeiro!.resultado, true])
+    expect(botao.textContent).toBe('Próximo cliente')
+    botao.click()
+    expect([ler('nome').textContent, ler('balao').textContent, ler('balao').hidden]).toEqual([segundo!.nome, segundo!.mensagem, false])
+    for (let n = 1; n < CLIENTES_DO_TOQUE.length; n++) {
+      botao.click()
+      vi.advanceTimersByTime(900)
+      botao.click()
+    }
+    expect([ler('nome').textContent, botao.textContent]).toEqual(['Tudo em dia', 'Começar grátis'])
   })
 
   it('comparar planos abre e fecha a tabela', async () => {

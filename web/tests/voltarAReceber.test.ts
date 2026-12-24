@@ -142,7 +142,7 @@ describe('servidor e site', () => {
 
   it('o rodapé do site e dos guias leva à página', () => {
     for (const arq of ['index.html', 'guias.html', 'reduzir-churn.html', 'clientes-insatisfeitos.html', 'customer-success.html']) {
-      expect(ler(arq), arq).toContain('<a href="/sair" style="color:#CBD5E1;text-decoration:none">Sair ou voltar a receber pesquisas</a>')
+      expect(ler(arq), arq).toMatch(/<a href="\/sair"[^>]*>Sair ou voltar a receber pesquisas<\/a>/)
     }
   })
 })

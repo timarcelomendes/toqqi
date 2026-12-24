@@ -1,8 +1,9 @@
 // O humor de cada carinha: a última nota de quem respondeu há pouco ou o que as compras mostram.
 import type { Decisao, SituacaoRitmo } from '@/api'
 
-/** De -1 (triste) a 1 (feliz); dormindo é quem parou de comprar; pisca é o Toqqi, no fim do dia. */
-export type Humor = number | 'dormindo' | 'pisca'
+/** De -1 (triste) a 1 (feliz); dormindo é quem parou de comprar; pisca é o Toqqi, no fim do dia; cobre fecha os olhos, sorrindo
+ * (a tela de entrar, enquanto a pessoa digita a senha). */
+export type Humor = number | 'dormindo' | 'pisca' | 'cobre'
 /** [dias atrás, nota, tipo da nota], como a API manda. */
 export type Nota = [number, number, string]
 

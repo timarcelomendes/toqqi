@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { CircleCheck, LinkIcon, LoaderCircle } from 'lucide-vue-next'
+import { LoaderCircle } from 'lucide-vue-next'
 import { ApiError, authApi, mensagemDoErro } from '@/api'
 import { useSessaoStore } from '@/stores/sessao'
 import { emailValido } from '@/utils/validacao'
@@ -57,20 +57,18 @@ onMounted(confirmar)
   </div>
 
   <template v-else-if="estado === 'sucesso'">
-    <CabecalhoAcesso :icone="CircleCheck" tom="sucesso" titulo="E-mail confirmado!" :descricao="`${mensagem} Agora é só entrar.`" />
+    <CabecalhoAcesso titulo="E-mail confirmado!" :descricao="`${mensagem} Agora é só entrar.`" />
     <Botao v-if="sessao.logado" para="/inicio" tamanho="lg" bloco>Ir para o início</Botao>
     <Botao v-else para="/entrar" tamanho="lg" bloco>Entrar</Botao>
   </template>
 
   <template v-else-if="estado === 'erro'">
-    <CabecalhoAcesso titulo="Não deu para confirmar agora" :descricao="mensagem" />
+    <CabecalhoAcesso triste titulo="Não deu para confirmar agora" :descricao="mensagem" />
     <Botao tamanho="lg" bloco @click="confirmar">Tentar de novo</Botao>
   </template>
 
   <template v-else>
-    <CabecalhoAcesso
-      :icone="LinkIcon"
-      tom="erro"
+    <CabecalhoAcesso triste
       titulo="Este link não vale mais"
       descricao="O link pode ter expirado ou já ter sido usado. Informe seu e-mail que mandamos um novo."
     />

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Conecte o seu ERP e o Toqqi cuida dos seus clientes: pergunta como foi, entende cada resposta e decide com quem falar e com que mensagem. Você aceita com um toque e vê em reais o que voltou." />
-    <meta name="theme-color" content="#FF5A36" />
+    <meta name="theme-color" content="#ffffff" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Toqqi" />
     <meta property="og:locale" content="pt_BR" />
@@ -39,332 +39,196 @@
     </script>
   </head>
   <body>
-<div id="site" style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#0F172A;background:#F8FAFC;width:100%">
+<div id="site" style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#1C1719;background:#FFFFFF;width:100%">
 
-<header style="position:sticky;top:0;z-index:5;background:rgba(248,250,252,.92);backdrop-filter:blur(8px);border-bottom:1px solid #E2E8F0">
-<div class="wrap" style="display:flex;align-items:center;justify-content:space-between;gap:24px;height:72px">
-<a href="#inicio" aria-label="Toqqi, início" style="display:flex;align-items:center"><img src="/marca/toqqi-logo.svg" alt="toqqi" style="height:30px;width:auto;display:block"></a>
-<nav class="nav" aria-label="Principal" style="display:flex;gap:28px">
+<header class="topo">
+<div class="wrap">
+<a href="#inicio" aria-label="Toqqi, início" class="logo"><img src="/marca/toqqi-logo.svg" alt="toqqi" width="66" height="36"></a>
+<nav class="nav" aria-label="Principal">
 <a href="#como">Como funciona</a>
-<a href="#reter">Resultados</a>
-<a href="#crescer">Crescimento</a>
+<a href="#conversas">Conversas difíceis</a>
 <a href="#planos">Planos</a>
 <a href="#duvidas">Dúvidas</a>
 <a href="/guias">Guias</a>
 </nav>
-<div style="display:flex;align-items:center;gap:12px">
-<a href="/entrar" data-entrar class="so-largo" style="font-weight:600;font-size:15px;color:#0F172A;text-decoration:none;padding:12px 8px">Entrar</a>
-<a href="/cadastro" data-cta-topo class="btn btn-p" style="min-height:44px;font-size:15px;padding:0 18px">Começar grátis</a>
+<div class="topo-fim">
+<a href="/entrar" data-entrar class="entrar">Entrar</a>
+<a href="/cadastro" data-cta-topo class="btn btn-t">Começar grátis</a>
 </div>
 </div>
 </header>
 
-<section id="inicio" style="padding:72px 0 64px">
-<div class="wrap heroi" style="display:flex;flex-wrap:wrap;gap:56px">
-<div style="flex:1 1 440px;min-width:0;display:flex;flex-direction:column;gap:24px">
-<span style="align-self:flex-start;display:inline-flex;align-items:center;gap:8px;background:#FFF4F1;color:#B02F13;font-weight:600;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid #FFC9B8">Para distribuidoras, indústrias e serviços B2B</span>
-<h1 style="margin:0;font-size:clamp(38px,5.6vw,60px);line-height:1.05;font-weight:800;letter-spacing:-.035em">O Toqqi cuida dos seus clientes. <span style="color:#D63A18">Você só decide.</span></h1>
-<p class="lead" style="max-width:540px">Conecte o seu ERP. O Toqqi pergunta aos clientes como foi, entende cada resposta e decide o que fazer: com quem falar, por onde e com que mensagem. Você aceita com um toque, e ele mostra em reais o que voltou.</p>
-<div class="heroi-botoes" style="display:flex;flex-wrap:wrap;gap:12px">
+<section id="inicio">
+<div class="wrap heroi">
+<div class="heroi-texto">
+<h1>O Toqqi cuida dos seus clientes. Você só decide.</h1>
+<p class="lead">Ele pergunta como foi, percebe quem está triste ou parou de comprar e escreve a mensagem. Você só dá um toque.</p>
+<div class="heroi-botoes">
 <a href="/cadastro" class="btn btn-p"><span>Começar grátis</span></a>
-<a href="#como" class="btn btn-s">Ver como funciona</a>
+<a href="#como" class="calmo">Ver como funciona</a>
 </div>
-<ul data-hero-gratis style="margin:0;padding:16px 18px;list-style:none;display:flex;flex-direction:column;gap:8px;max-width:540px;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:14px;font-size:15px;line-height:1.5;color:#065F46">
-<li style="display:flex;gap:10px"><span style="display:contents"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M20 6 9 17l-5-5"></path></svg></span><span><b>Grátis para usar, sem prazo:</b> até <span data-p="gratis.contatos">100</span> contatos e <span data-p="gratis.envios_mes">200</span> e-mails de pesquisa por mês, com WhatsApp e IA.</span></li>
-<li style="display:flex;gap:10px"><span style="display:contents"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M20 6 9 17l-5-5"></path></svg></span><span>Nos primeiros <span data-p="teste.dias">14</span> dias, todos os recursos do plano completo.</span></li>
-<li style="display:flex;gap:10px"><span style="display:contents"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M20 6 9 17l-5-5"></path></svg></span><span>Sem cartão de crédito. Assine só se precisar de mais.</span></li>
+<ul data-hero-gratis class="heroi-gratis">
+<li><b>Grátis para usar, sem prazo:</b> até <span data-p="gratis.contatos">100</span> contatos e <span data-p="gratis.envios_mes">200</span> e-mails de pesquisa por mês, com WhatsApp e IA.</li>
+<li>Nos primeiros <span data-p="teste.dias">14</span> dias, todos os recursos do plano completo.</li>
+<li>Sem cartão de crédito. Assine só se precisar de mais.</li>
 </ul>
 </div>
 
-<div class="heroi-painel" style="flex:1 1 440px;min-width:0;position:relative;display:flex;flex-direction:column;gap:14px" data-hero-decisao>
-<div style="font-size:13px;font-weight:600;color:#64748B">Para você decidir · hoje</div>
-<div class="cartao" style="padding:24px;display:flex;flex-direction:column;gap:16px">
-<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-<span style="font-size:12px;font-weight:700;color:#B91C1C;background:#FEF2F2;border:1px solid #FECACA;border-radius:999px;padding:4px 10px">Cliente insatisfeito</span>
-<span style="font-size:14px;color:#475569"><b style="color:#0F172A;font-variant-numeric:tabular-nums">R$ 31.200</b>/mês em jogo</span>
+<div class="heroi-lado">
+<div class="toque" data-toque>
+<div class="toque-cara"><span class="dedo" aria-hidden="true"></span><svg class="rosto laranja segue" width="112" height="112" viewBox="0 0 100 100" aria-hidden="true" data-toque-cara><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M43.2 63.4Q50 57.8 56.8 63.4" stroke-width="5"/></g></svg></div>
+<div data-toque-voz aria-live="polite">
+<p class="toque-nome" data-toque-nome>Embalagens Meia Ponte</p>
+<p class="toque-leg" data-toque-compra>compra R$ 31.200 por mês</p>
+<p class="toque-fala" data-toque-fala>“É a terceira vez que a entrega atrasa.”</p>
+<p class="toque-leg" data-toque-quem>Marcos, ontem</p>
 </div>
-<div style="font-weight:800;font-size:20px;line-height:1.3;letter-spacing:-.01em">Carla manda hoje uma mensagem no WhatsApp para Marcos, da Embalagens Meia Ponte</div>
-<div style="font-size:14px;line-height:1.55;color:#475569"><b style="color:#334155">Por quê:</b> nota 4 ontem, “terceira vez que a entrega atrasa”. A empresa já comprou 40% menos neste mês.</div>
-<div style="background:#F1F5F9;border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.55;color:#0F172A">
-<div style="font-size:12px;font-weight:700;color:#64748B;margin-bottom:6px">Mensagem escrita pelo Toqqi</div>
-Oi, Marcos! Aqui é a Carla, da Aurora. Li o que você contou sobre a entrega e quero resolver isso com você ainda hoje. Podemos falar agora?
+<p class="balao" data-toque-balao>Oi, Marcos! Aqui é a Carla, da Aurora. Li o que você contou sobre a entrega e quero resolver ainda hoje. Podemos falar agora?</p>
+<button type="button" class="btn btn-p" data-toque-botao>Dar um toque</button>
 </div>
-<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-<span style="display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:700;padding:0 22px;border-radius:12px;background:#D63A18;color:#FFFFFF">Aceitar</span>
-<span style="display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:700;padding:0 18px;border-radius:12px;background:#FFFFFF;border:1px solid #CBD5E1;color:#0F172A">Ajustar</span>
-<span style="font-size:14px;font-weight:600;color:#475569;padding:0 8px">Recusar</span>
-</div>
-</div>
-<div style="display:flex;flex-wrap:wrap;gap:10px">
-<span style="display:inline-flex;align-items:center;gap:8px;background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Recuperado pelo Toqqi no mês: R$ 48.900/mês</span>
-<span style="font-size:12px;color:#64748B;align-self:center">Dados de exemplo</span>
-</div>
+<p class="nota-exemplo">Experimente. Os clientes são de exemplo.</p>
 </div>
 </div>
 </section>
-
-<section aria-label="Destaques" style="border-top:1px solid #E2E8F0;border-bottom:1px solid #E2E8F0;background:#FFFFFF">
-<div class="wrap" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px;padding-top:28px;padding-bottom:28px">
-<div><div style="font-weight:700;font-size:16px">Conecta no seu ERP</div><div style="font-size:14px;color:#475569;margin-top:4px">Bling, Omie e RD Station, ou uma planilha</div></div>
-<div><div style="font-weight:700;font-size:16px">Pergunta sozinho</div><div style="font-size:14px;color:#475569;margin-top:4px">E-mail e WhatsApp, na hora certa</div></div>
-<div><div style="font-weight:700;font-size:16px">Decide com você</div><div style="font-size:14px;color:#475569;margin-top:4px">Mensagem pronta, você só aceita</div></div>
-<div><div style="font-weight:700;font-size:16px">Mostra o que voltou</div><div style="font-size:14px;color:#475569;margin-top:4px">Em reais, pelas notas fiscais</div></div>
-</div>
-</section>
-
-<section id="como" style="padding:104px 0">
-<div class="wrap" style="display:flex;flex-direction:column;gap:56px">
-<div style="display:flex;flex-direction:column;gap:14px;max-width:720px">
-<span class="rot">Como funciona</span>
+<main>
+<section id="como">
+<div class="wrap">
 <h2 class="h2">Você conecta uma vez. O Toqqi trabalha todo dia.</h2>
-<p class="lead">Sem planilha de controle, sem ler comentário por comentário e sem montar plano de ação. O que sobra para você é decidir.</p>
+<ol class="tres">
+<li>
+<div class="cena"><div class="fila " aria-hidden="true"><svg class="rosto " width="44" height="44" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M42.5 59.0Q50 64.5 57.5 59.0" stroke-width="5"/></g></svg><svg class="rosto " width="64" height="64" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M41.0 57.0Q50 68.0 59.0 57.0" stroke-width="5"/></g></svg><svg class="rosto " width="50" height="50" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M26.5 49q6.5 5.5 13 0" stroke-width="5"/><path d="M60.5 49q6.5 5.5 13 0" stroke-width="5"/></g><path class="boca" d="M47 62H53" stroke-width="5"/></g></svg><svg class="rosto " width="38" height="38" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M44.0 61.0Q50 61.0 56.0 61.0" stroke-width="5"/></g></svg><svg class="rosto " width="56" height="56" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M41.0 57.0Q50 68.0 59.0 57.0" stroke-width="5"/></g></svg></div></div>
+<h3>Ele conhece os seus clientes</h3>
+<p>Conecte o Bling, o Omie ou o RD Station, ou traga uma planilha. Com o Bling e o Omie, ele também vê quanto cada um compra.</p>
+</li>
+<li>
+<div class="cena"><div class="fila " aria-hidden="true"><svg class="rosto " width="54" height="54" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M43.0 64.0Q50 57.0 57.0 64.0" stroke-width="5"/></g></svg><svg class="rosto " width="54" height="54" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M44.0 61.0Q50 61.0 56.0 61.0" stroke-width="5"/></g></svg><svg class="rosto laranja" width="76" height="76" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M41.0 57.0Q50 68.0 59.0 57.0" stroke-width="5"/></g></svg></div></div>
+<h3>Ele pergunta e entende</h3>
+<p>A pesquisa sai sozinha, por e-mail ou WhatsApp. Ele lê cada resposta e percebe quem está por um fio.</p>
+</li>
+<li>
+<div class="cena"><div class="cutuca"><svg class="rosto laranja" width="76" height="76" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M43.4 63.0Q50 58.4 56.6 63.0" stroke-width="5"/></g></svg><i></i></div></div>
+<h3>Você dá um toque</h3>
+<p>Um cliente por vez, com a mensagem pronta. Aceite, mude ou deixe para depois, do computador ou do celular.</p>
+</li>
+</ol>
 </div>
-<div style="display:flex;flex-wrap:wrap;gap:40px;align-items:stretch">
-<div style="flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:8px">
-<button type="button" class="passo ativo" data-passo="1" aria-pressed="true" aria-controls="cena-1">
-<span class="num">1</span>
-<span style="display:flex;flex-direction:column;gap:6px;min-width:0">
-<span style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><span class="tit">Conecte o seu sistema</span><span class="tag">uma vez</span></span>
-<span class="desc">Bling, Omie ou RD Station: clientes, quanto cada um compra e quem cuida de cada conta chegam sozinhos. Sem sistema, uma planilha resolve.</span>
-</span>
-<span class="barra" aria-hidden="true"><span></span></span>
-</button>
-<button type="button" class="passo" data-passo="2" aria-pressed="false" aria-controls="cena-2">
-<span class="num">2</span>
-<span style="display:flex;flex-direction:column;gap:6px;min-width:0">
-<span style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><span class="tit">O Toqqi pergunta e entende</span><span class="tag">sozinho</span></span>
-<span class="desc">A pesquisa sai por e-mail ou WhatsApp quando o pedido é entregue. A IA lê cada resposta e percebe quando as reclamações disparam.</span>
-</span>
-<span class="barra" aria-hidden="true"><span></span></span>
-</button>
-<button type="button" class="passo" data-passo="3" aria-pressed="false" aria-controls="cena-3">
-<span class="num">3</span>
-<span style="display:flex;flex-direction:column;gap:6px;min-width:0">
-<span style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><span class="tit">Você decide, ele faz e mede</span><span class="tag">com um toque</span></span>
-<span class="desc">O Toqqi propõe com quem falar, por onde e com que mensagem. Você aceita, ajusta ou recusa, até pelo e-mail. Depois ele mostra quem voltou a comprar.</span>
-</span>
-<span class="barra" aria-hidden="true"><span></span></span>
-</button>
-</div>
+</section>
 
-<div class="palco" style="flex:1 1 480px;min-width:0;min-height:460px;border-radius:24px;background-color:#FFF4F1;border:1px solid #FFE5DD;padding:clamp(20px,4vw,40px);box-sizing:border-box;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden">
+<section id="conversas">
+<div class="wrap">
+<h2 class="h2 meio">Para as conversas que todo mundo adia</h2>
 
-<div class="cena" id="cena-1" data-cena="1">
-<div style="width:100%;max-width:440px;display:flex;flex-direction:column;gap:12px">
-<div class="cartao an" style="padding:14px 16px;display:flex;align-items:center;gap:12px">
-<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"></path></svg>
-<span style="font-weight:700;font-size:15px">Bling conectado</span>
-<span style="margin-left:auto;font-size:13px;color:#64748B">trazendo os clientes…</span>
+<div class="conversa">
+<div class="conversa-texto">
+<h3>O preço vai subir. Quem já pode ouvir?</h3>
+<p>Diga a notícia em uma frase. O Toqqi separa quem já pode saber, para quem é melhor ligar e quem ainda não pode, e diz por quê. Depois, mostra quem continuou comprando.</p>
 </div>
-<div class="cartao" style="padding:6px 0;overflow:hidden">
-<div style="display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:8px;padding:8px 16px;font-size:12px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.05em"><span>Empresa</span><span>Compra/mês</span><span>Responsável</span></div>
-<div class="an linha" style="animation-delay:.35s"><span>Distribuidora Serra Azul</span><span>R$ 18.400</span><span>Felipe</span></div>
-<div class="an linha" style="animation-delay:.55s"><span>Agro Cerrado Insumos</span><span>R$ 9.650</span><span>Renata</span></div>
-<div class="an linha" style="animation-delay:.75s"><span>Pequi Marista</span><span>R$ 52.000</span><span>Felipe</span></div>
-<div class="an linha" style="animation-delay:.95s;border-bottom:none"><span>Embalagens Meia Ponte</span><span>R$ 31.200</span><span>Carla</span></div>
-</div>
-<div class="pop" style="animation-delay:1.5s;align-self:flex-start;display:inline-flex;align-items:center;gap:8px;background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700">
-<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
-86 clientes prontos, e os novos entram sozinhos
-</div>
+<div class="quadro-c">
+<p class="frase">O preço sobe <u>6%</u> a partir de <u>1º de fevereiro</u></p>
+<dl class="grupos">
+<div><dt>Pode avisar</dt><dd><div class="fila " aria-hidden="true"><svg class="rosto " width="40" height="40" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M41.0 57.0Q50 68.0 59.0 57.0" stroke-width="5"/></g></svg><svg class="rosto " width="34" height="34" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M41.6 57.8Q50 66.6 58.4 57.8" stroke-width="5"/></g></svg><svg class="rosto " width="30" height="30" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M42.5 59.0Q50 64.5 57.5 59.0" stroke-width="5"/></g></svg><svg class="rosto " width="36" height="36" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M41.0 57.0Q50 68.0 59.0 57.0" stroke-width="5"/></g></svg><svg class="rosto " width="28" height="28" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M42.2 58.6Q50 65.2 57.8 58.6" stroke-width="5"/></g></svg></div></dd></div>
+<div><dt>Ligue você</dt><dd><div class="fila " aria-hidden="true"><svg class="rosto " width="56" height="56" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M41.0 57.0Q50 68.0 59.0 57.0" stroke-width="5"/></g></svg><svg class="rosto " width="50" height="50" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M42.2 58.6Q50 65.2 57.8 58.6" stroke-width="5"/></g></svg><svg class="rosto " width="46" height="46" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M41.6 57.8Q50 66.6 58.4 57.8" stroke-width="5"/></g></svg></div></dd></div>
+<div><dt>Ainda não</dt><dd><div class="fila " aria-hidden="true"><svg class="rosto laranja" width="48" height="48" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M43.2 63.4Q50 57.8 56.8 63.4" stroke-width="5"/></g></svg><svg class="rosto " width="40" height="40" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M26.5 49q6.5 5.5 13 0" stroke-width="5"/><path d="M60.5 49q6.5 5.5 13 0" stroke-width="5"/></g><path class="boca" d="M47 62H53" stroke-width="5"/></g></svg><svg class="rosto " width="34" height="34" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M43.4 62.8Q50 58.6 56.6 62.8" stroke-width="5"/></g></svg></div></dd></div>
+</dl>
 </div>
 </div>
 
-<div class="cena" id="cena-2" data-cena="2" hidden>
-<div style="width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px">
-<div class="an" style="align-self:flex-end;max-width:86%;background:#DCF8C6;color:#0F172A;border-radius:14px 14px 4px 14px;padding:12px 14px;font-size:14px;line-height:1.5;box-shadow:0 1px 2px rgba(15,23,42,.08)">
-Oi, Marcos! Como foi a entrega de ontem? Leva 30 segundos responder: <span style="color:#1D4ED8;text-decoration:underline">toqqi.com/r/8kq2</span>
-<div style="font-size:11px;color:#64748B;text-align:right;margin-top:4px">WhatsApp · 09:12 ✓✓</div>
+<div class="conversa vira">
+<div class="conversa-texto">
+<h3>Algo deu errado. Ele avisa você na hora.</h3>
+<p>Cada cliente ganha um ímã só dele. Ele aponta a câmera, escolhe uma carinha e escreve se quiser. Sem aplicativo e sem senha. O recado chega a você com a resposta pronta.</p>
 </div>
-<div class="cartao an" style="animation-delay:.8s;padding:18px;display:flex;flex-direction:column;gap:12px">
-<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="font-weight:700;font-size:14px">Embalagens Meia Ponte</span><span style="font-size:12px;font-weight:700;color:#FFFFFF;background:#DC2626;border-radius:8px;padding:3px 8px">Nota 4</span></div>
-<div style="font-size:15px;line-height:1.55;color:#334155">“Terceira vez que a entrega atrasa desde que trocaram a transportadora. Assim fica difícil.”</div>
-<div style="display:flex;flex-wrap:wrap;gap:6px">
-<span class="pop" style="animation-delay:1.4s;font-size:12px;font-weight:700;color:#1D4ED8;background:#EFF6FF;border-radius:999px;padding:5px 10px">Prazo e entrega</span>
-<span class="pop" style="animation-delay:1.6s;font-size:12px;font-weight:700;color:#B91C1C;background:#FEF2F2;border-radius:999px;padding:5px 10px">Insatisfeito</span>
+<div class="quadro-c">
+<div class="ima">
+<div><div class="fila " aria-hidden="true"><svg class="rosto laranja" width="34" height="34" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M41.0 57.0Q50 68.0 59.0 57.0" stroke-width="5"/></g></svg><svg class="rosto " width="34" height="34" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M44.0 61.0Q50 61.0 56.0 61.0" stroke-width="5"/></g></svg><svg class="rosto " width="34" height="34" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M43.0 64.0Q50 57.0 57.0 64.0" stroke-width="5"/></g></svg></div><p class="ima-tit">Como foi com a gente?</p><p class="ima-sub">Aponte a câmera e escolha uma carinha.</p></div>
+<svg class="qr" viewBox="0 0 25 25" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h7v1h-7zM8 0h1v1h-1zM11 0h2v1h-2zM14 0h1v1h-1zM18 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM9 1h1v1h-1zM11 1h2v1h-2zM16 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM9 2h1v1h-1zM12 2h2v1h-2zM15 2h1v1h-1zM18 2h1v1h-1zM20 2h3v1h-3zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h1v1h-1zM10 3h2v1h-2zM14 3h1v1h-1zM16 3h1v1h-1zM18 3h1v1h-1zM20 3h3v1h-3zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h2v1h-2zM13 4h4v1h-4zM18 4h1v1h-1zM20 4h3v1h-3zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM10 5h1v1h-1zM12 5h3v1h-3zM16 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h7v1h-7zM8 7h2v1h-2zM11 7h1v1h-1zM14 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1zM6 8h4v1h-4zM12 8h4v1h-4zM17 8h5v1h-5zM24 8h1v1h-1zM1 9h2v1h-2zM5 9h1v1h-1zM15 9h2v1h-2zM20 9h2v1h-2zM23 9h1v1h-1zM1 10h2v1h-2zM6 10h1v1h-1zM8 10h1v1h-1zM10 10h6v1h-6zM18 10h1v1h-1zM21 10h2v1h-2zM2 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM9 11h2v1h-2zM13 11h1v1h-1zM16 11h1v1h-1zM18 11h2v1h-2zM22 11h2v1h-2zM1 12h3v1h-3zM5 12h3v1h-3zM9 12h2v1h-2zM12 12h2v1h-2zM17 12h2v1h-2zM21 12h4v1h-4zM0 13h4v1h-4zM5 13h1v1h-1zM7 13h1v1h-1zM13 13h5v1h-5zM20 13h1v1h-1zM23 13h1v1h-1zM4 14h3v1h-3zM8 14h2v1h-2zM15 14h3v1h-3zM19 14h4v1h-4zM3 15h1v1h-1zM5 15h1v1h-1zM7 15h1v1h-1zM12 15h1v1h-1zM14 15h1v1h-1zM19 15h2v1h-2zM22 15h2v1h-2zM0 16h2v1h-2zM3 16h6v1h-6zM10 16h2v1h-2zM13 16h10v1h-10zM8 17h3v1h-3zM12 17h1v1h-1zM16 17h1v1h-1zM20 17h1v1h-1zM0 18h7v1h-7zM8 18h1v1h-1zM11 18h4v1h-4zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM11 19h1v1h-1zM13 19h1v1h-1zM15 19h2v1h-2zM20 19h3v1h-3zM0 20h1v1h-1zM2 20h3v1h-3zM6 20h1v1h-1zM8 20h2v1h-2zM12 20h2v1h-2zM16 20h7v1h-7zM24 20h1v1h-1zM0 21h1v1h-1zM2 21h3v1h-3zM6 21h1v1h-1zM10 21h1v1h-1zM13 21h3v1h-3zM17 21h3v1h-3zM22 21h3v1h-3zM0 22h1v1h-1zM2 22h3v1h-3zM6 22h1v1h-1zM9 22h2v1h-2zM15 22h1v1h-1zM18 22h1v1h-1zM21 22h1v1h-1zM23 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM10 23h1v1h-1zM12 23h1v1h-1zM14 23h2v1h-2zM17 23h1v1h-1zM19 23h5v1h-5zM0 24h7v1h-7zM8 24h4v1h-4zM13 24h3v1h-3zM17 24h2v1h-2zM22 24h3v1h-3z"/></svg>
 </div>
-</div>
-<div class="pop" style="animation-delay:2.3s;align-self:flex-start">
-<div class="pulso" style="display:inline-flex;align-items:center;gap:8px;background:#FEF2F2;color:#991B1B;border:1px solid #FECACA;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700">
-<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
-6 reclamações de entrega em 3 dias
-</div>
-</div>
+<p class="aviso"><svg class="rosto laranja" width="34" height="34" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M43.2 63.4Q50 57.8 56.8 63.4" stroke-width="5"/></g></svg><span><b>Mercado Central</b> acabou de chamar.</span></p>
 </div>
 </div>
 
-<div class="cena" id="cena-3" data-cena="3" hidden>
-<div style="width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px">
-<div class="cartao an" style="padding:18px;display:flex;flex-direction:column;gap:12px">
-<div style="font-size:12px;font-weight:700;color:#64748B">O Toqqi decidiu · R$ 31.200/mês em jogo</div>
-<div style="font-weight:700;font-size:16px;line-height:1.35">Carla manda hoje uma mensagem no WhatsApp para Marcos</div>
-<div style="display:flex;gap:8px">
-<span class="pop" style="animation-delay:.6s;display:inline-flex;align-items:center;min-height:38px;font-size:14px;font-weight:700;padding:0 16px;border-radius:12px;background:#D63A18;color:#FFFFFF">Aceitar</span>
-<span class="pop" style="animation-delay:.7s;display:inline-flex;align-items:center;min-height:38px;font-size:14px;font-weight:700;padding:0 14px;border-radius:12px;background:#FFFFFF;border:1px solid #CBD5E1;color:#0F172A">Ajustar</span>
+<div class="conversa">
+<div class="conversa-texto">
+<h3>O vendedor saiu. Os clientes ficam.</h3>
+<p>Veja quanto das suas compras só conhece uma pessoa da equipe, antes de ela ir embora. O Toqqi escreve a apresentação de outra pessoa e começa por quem mais compra.</p>
+</div>
+<div class="quadro-c">
+<p class="frase">R$ 62 mil por mês só conhecem Carla</p>
+<div class="fila larga" aria-hidden="true"><svg class="rosto " width="68" height="68" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M43.4 62.8Q50 58.6 56.6 62.8" stroke-width="5"/></g></svg><svg class="rosto " width="60" height="60" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M41.0 57.0Q50 68.0 59.0 57.0" stroke-width="5"/></g></svg><svg class="rosto " width="54" height="54" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M41.6 57.8Q50 66.6 58.4 57.8" stroke-width="5"/></g></svg><svg class="rosto " width="44" height="44" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M42.5 59.0Q50 64.5 57.5 59.0" stroke-width="5"/></g></svg><svg class="rosto " width="42" height="42" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M41.0 57.0Q50 68.0 59.0 57.0" stroke-width="5"/></g></svg><svg class="rosto " width="38" height="38" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M44.0 61.0Q50 61.0 56.0 61.0" stroke-width="5"/></g></svg></div>
+<p class="aviso"><svg class="rosto " width="34" height="34" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M41.0 57.0Q50 68.0 59.0 57.0" stroke-width="5"/></g></svg><span><b>Farmácia São Lucas</b> já conhece Ana.</span></p>
 </div>
 </div>
-<div class="pop" style="animation-delay:1.3s;align-self:flex-start;display:inline-flex;align-items:center;gap:8px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;color:#334155">
-<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D63A18" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
-Aceita · a Carla recebeu a mensagem pronta
+<p class="nota-exemplo meio">Clientes e valores de exemplo.</p>
 </div>
-<div class="cartao pop" style="animation-delay:2.1s;padding:16px 18px;border-color:#A7F3D0;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-<div><div style="font-size:12px;font-weight:700;color:#047857">18 dias depois</div><div style="font-weight:700;font-size:14px;margin-top:2px">Embalagens Meia Ponte voltou a comprar</div></div>
-<b style="font-size:15px;color:#065F46">R$ 31.200/mês</b>
-</div>
-</div>
-</div>
+</section>
 
-</div>
+<section id="reter">
+<div class="wrap meio">
+<div class="fila larga" aria-hidden="true"><svg class="rosto laranja" width="60" height="60" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M41.0 57.0Q50 68.0 59.0 57.0" stroke-width="5"/></g></svg><svg class="rosto laranja" width="52" height="52" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M41.0 57.0Q50 68.0 59.0 57.0" stroke-width="5"/></g></svg><svg class="rosto laranja" width="46" height="46" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M41.0 57.0Q50 68.0 59.0 57.0" stroke-width="5"/></g></svg><svg class="rosto laranja" width="40" height="40" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M41.0 57.0Q50 68.0 59.0 57.0" stroke-width="5"/></g></svg><svg class="rosto " width="46" height="46" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M26.5 49q6.5 5.5 13 0" stroke-width="5"/><path d="M60.5 49q6.5 5.5 13 0" stroke-width="5"/></g><path class="boca" d="M47 62H53" stroke-width="5"/></g></svg><svg class="rosto " width="40" height="40" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M26.5 49q6.5 5.5 13 0" stroke-width="5"/><path d="M60.5 49q6.5 5.5 13 0" stroke-width="5"/></g><path class="boca" d="M47 62H53" stroke-width="5"/></g></svg><svg class="rosto " width="36" height="36" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M26.5 49q6.5 5.5 13 0" stroke-width="5"/><path d="M60.5 49q6.5 5.5 13 0" stroke-width="5"/></g><path class="boca" d="M47 62H53" stroke-width="5"/></g></svg></div>
+<h2 class="numero">R$ 48.900 por mês de volta</h2>
+<p class="lead">De sete clientes que receberam um toque, quatro voltaram a comprar. O Toqqi confere pelas notas fiscais do Bling ou do Omie.</p>
+<p class="nota-exemplo">Dados de exemplo.</p>
+<div class="fatos">
+<div><h3>Nada sai sem você</h3><p>Cada mensagem espera o seu aceite. Se quiser, ele segue sozinho, com os limites que você define.</p></div>
+<div><h3>Aceite de onde estiver</h3><p>O toque também chega por e-mail. Dá para aceitar dali mesmo, sem entrar.</p></div>
+<div id="crescer"><h3>Quem está feliz indica</h3><p>Quem dá nota alta recebe o convite para indicar, e a indicação chega a quem cuida dele.</p></div>
 </div>
 </div>
 </section>
 
-<section id="reter" style="padding:104px 0;background:#FFFFFF;border-top:1px solid #E2E8F0;border-bottom:1px solid #E2E8F0">
-<div class="wrap ret" id="retencao" style="display:flex;flex-direction:column;gap:48px">
-<div style="display:flex;flex-wrap:wrap;gap:24px 56px;align-items:flex-end;justify-content:space-between">
-<div style="flex:1 1 520px;min-width:0;display:flex;flex-direction:column;gap:14px">
-<span class="rot">Resultado em reais</span>
-<h2 class="h2">Quanto está em jogo, quem salvar primeiro e o que voltou</h2>
-</div>
-<p class="lead" style="flex:1 1 360px;min-width:0">O Toqqi cruza a resposta de cada cliente com o que ele compra no seu ERP. O cliente grande e insatisfeito vira a primeira decisão do dia, não o cancelamento do mês que vem.</p>
-</div>
-
-<div style="display:flex;flex-wrap:wrap;gap:20px;align-items:stretch">
-<div style="flex:1 1 340px;min-width:0;background:#0F172A;color:#F1F5F9;border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:18px">
-<div style="font-size:14px;font-weight:600;color:#CBD5E1">Receita em risco</div>
-<div style="display:flex;flex-direction:column;gap:6px">
-<div style="font-size:clamp(34px,4vw,44px);font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums"><span data-risco>R$ 262.400,00</span></div>
-<div style="font-size:14px;color:#CBD5E1">por mês, em 6 empresas insatisfeitas</div>
-</div>
-<div style="display:flex;flex-direction:column;gap:6px">
-<div class="trilho" style="height:12px;background:#1E293B"><span class="enche" style="width:47%;background:#FF7C5C"></span></div>
-<div style="display:flex;justify-content:space-between;font-size:13px;color:#94A3B8"><span><b style="color:#F1F5F9">47%</b> do que a carteira compra</span><span>R$ 557 mil</span></div>
-</div>
-<div style="border-top:1px solid #1F2A3C;padding-top:16px;display:flex;flex-direction:column;gap:12px">
-<div style="font-size:12px;font-weight:700;color:#94A3B8;text-transform:uppercase;letter-spacing:.06em">Por responsável</div>
-<div class="resp"><span>Felipe</span><span class="trilho" style="background:#1E293B"><span class="enche" style="width:100%;background:#FF7C5C;animation-delay:.3s"></span></span><b>R$ 182 mil</b></div>
-<div class="resp"><span>Carla</span><span class="trilho" style="background:#1E293B"><span class="enche" style="width:30%;background:#FF7C5C;animation-delay:.4s"></span></span><b>R$ 54 mil</b></div>
-<div class="resp"><span>Renata</span><span class="trilho" style="background:#1E293B"><span class="enche" style="width:14%;background:#FF7C5C;animation-delay:.5s"></span></span><b>R$ 26 mil</b></div>
-</div>
-<div style="font-size:12px;color:#94A3B8">Dados de exemplo</div>
-</div>
-
-<div class="cartao" style="flex:1 1 340px;min-width:0;padding:28px;display:flex;flex-direction:column;gap:18px">
-<div style="font-size:14px;font-weight:600;color:#475569">Boletim do Toqqi · últimos 30 dias</div>
-<div style="display:flex;flex-direction:column;gap:6px">
-<div style="font-size:clamp(34px,4vw,44px);font-weight:800;letter-spacing:-.03em;line-height:1;color:#047857;font-variant-numeric:tabular-nums">R$ 48.900</div>
-<div style="font-size:14px;color:#475569">por mês de volta: 4 de 7 clientes voltaram a comprar</div>
-</div>
-<div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid #E2E8F0;padding-top:16px;font-size:14px;color:#334155">
-<div style="display:flex;justify-content:space-between;gap:12px"><span>Decisões aceitas</span><b>12</b></div>
-<div style="display:flex;justify-content:space-between;gap:12px"><span>Ajustadas antes de sair</span><b>3</b></div>
-<div style="display:flex;justify-content:space-between;gap:12px"><span>Recusadas, com o porquê</span><b>2</b></div>
-<div style="display:flex;justify-content:space-between;gap:12px"><span>Tempo até decidir</span><b>2 horas</b></div>
-</div>
-<div style="font-size:12px;color:#64748B">Dados de exemplo</div>
-</div>
-</div>
-
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:28px">
-<div style="display:flex;flex-direction:column;gap:10px">
-<h3 style="margin:0;font-size:17px;font-weight:700">Nada sai sem você</h3>
-<p style="margin:0;font-size:15px;line-height:1.6;color:#475569">Cada decisão espera o seu aceite. Quando o Toqqi acerta sempre, ele oferece seguir sozinho, com limites que você define.</p>
-</div>
-<div style="display:flex;flex-direction:column;gap:10px">
-<h3 style="margin:0;font-size:17px;font-weight:700">Aceite de onde estiver</h3>
-<p style="margin:0;font-size:15px;line-height:1.6;color:#475569">As decisões chegam por e-mail. Um toque abre a mensagem inteira, e outro aceita, sem precisar entrar.</p>
-</div>
-<div style="display:flex;flex-direction:column;gap:10px">
-<h3 style="margin:0;font-size:17px;font-weight:700">Você falou, nós fizemos</h3>
-<p style="margin:0;font-size:15px;line-height:1.6;color:#475569">Quando o problema é resolvido, o Toqqi escreve o retorno ao cliente contando o que mudou. Quem vê o resultado volta a responder.</p>
-</div>
-<div style="display:flex;flex-direction:column;gap:10px">
-<h3 style="margin:0;font-size:17px;font-weight:700">Pergunte ao ToqqiAI</h3>
-<p style="margin:0;font-size:15px;line-height:1.6;color:#475569">“Por que caiu em setembro?” O assistente responde com os números da sua conta, sem filtro e sem planilha.</p>
-</div>
-</div>
-
-</div>
-</section>
-
-<section id="crescer" style="padding:96px 0">
-<div class="wrap" style="display:flex;flex-wrap:wrap-reverse;gap:56px;align-items:center">
-<div style="flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:14px">
-<div class="cartao" style="padding:24px;display:flex;flex-direction:column;gap:14px">
-<div style="font-size:13px;font-weight:600;color:#64748B">Tela final da pesquisa · nota 10</div>
-<div style="font-size:20px;font-weight:700;line-height:1.3">Que bom! Conhece alguém que também gostaria de trabalhar com a gente?</div>
-<div style="display:flex;flex-direction:column;gap:8px">
-<div style="border:1px solid #CBD5E1;border-radius:12px;padding:12px 14px;font-size:15px;color:#475569">Nome e empresa de quem você indica</div>
-<div style="border:1px solid #CBD5E1;border-radius:12px;padding:12px 14px;font-size:15px;color:#475569">Telefone ou e-mail</div>
-</div>
-</div>
-<div class="cartao" style="padding:20px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
-<div style="min-width:0"><div style="font-weight:700;font-size:15px">Oferta pronta no WhatsApp</div><div style="font-size:14px;color:#475569">O representante abre a conversa com o texto já escrito.</div></div>
-<span style="flex:none;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#065F46;background:#ECFDF5;border-radius:999px;padding:6px 12px">aceitou · R$ 1.250/mês</span>
-</div>
-</div>
-<div style="flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:20px">
-<span class="rot">Crescimento</span>
-<h2 class="h2">Seus clientes felizes também vendem por você</h2>
-<p class="lead">Quem dá nota alta recebe o convite para indicar, e a indicação chega a quem cuida da conta. O Toqqi também aponta quem está pronto para comprar mais, e nunca oferece nada a quem tem reclamação aberta.</p>
-</div>
-</div>
-</section>
-
-<section id="planos" style="padding:96px 0;background:#FFFFFF;border-top:1px solid #E2E8F0;border-bottom:1px solid #E2E8F0">
+<section id="planos">
 <div class="wrap" style="display:flex;flex-direction:column;gap:40px">
 <div style="display:flex;flex-direction:column;gap:14px;max-width:720px;margin:0 auto;text-align:center;align-items:center">
-<span class="rot">Planos</span>
 <h2 class="h2">Use de graça. Assine quando crescer.</h2>
 <p class="lead">Sem cartão. Os primeiros <span data-p="teste.dias">14</span> dias têm todos os recursos do plano completo; depois, continue no Grátis ou assine: por mês (<span data-p="planos.desconto.pix">3</span>% de desconto no Pix) ou por ano (<span data-p="planos.desconto.anual">10</span>% de desconto). Cancele quando quiser: a conta volta ao Grátis no fim do período pago.</p>
 </div>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:20px;align-items:stretch">
 <div class="cartao" style="padding:32px;display:flex;flex-direction:column;gap:22px;position:relative;">
-<div><h3 style="margin:0;font-size:20px;font-weight:700">Essencial</h3><p style="margin:6px 0 0;font-size:15px;color:#475569">Para começar a medir</p></div>
-<div style="display:flex;align-items:baseline;gap:6px"><span style="font-size:16px;font-weight:600">R$</span><span style="font-size:48px;font-weight:800;letter-spacing:-.03em;line-height:1" data-p="planos.essencial.preco">149</span><span style="font-size:15px;color:#64748B">/mês</span></div>
+<div><h3 style="margin:0;font-size:20px;font-weight:700">Essencial</h3><p style="margin:6px 0 0;font-size:15px;color:#5F5658">Para começar a medir</p></div>
+<div style="display:flex;align-items:baseline;gap:6px"><span style="font-size:16px;font-weight:600">R$</span><span style="font-size:48px;font-weight:800;letter-spacing:-.03em;line-height:1" data-p="planos.essencial.preco">149</span><span style="font-size:15px;color:#716769">/mês</span></div>
 <div style="display:flex;flex-direction:column;flex:1">
-<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:#475569;padding:9px 0;border-bottom:1px dashed #E2E8F0"><span>Contatos ativos</span><b style="color:#0F172A;font-size:15px;white-space:nowrap"><span data-p="planos.essencial.contatos">300</span></b></div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:#475569;padding:9px 0;border-bottom:1px dashed #E2E8F0"><span>WhatsApp automático</span><b style="color:#0F172A;font-size:15px;white-space:nowrap"><span data-p="whatsapp.franquia.essencial" data-p-maiuscula>Sem franquia</span></b></div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:#475569;padding:9px 0;border-bottom:1px dashed #E2E8F0"><span>Perguntas ao ToqqiAI</span><b style="color:#0F172A;font-size:15px;white-space:nowrap"><span data-p="ia.cota.essencial">100</span>/mês</b></div>
-<div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#047857;padding-top:12px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Todos os recursos incluídos</div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:#5F5658;padding:9px 0;border-bottom:1px solid #E4DFDC"><span>Contatos ativos</span><b style="color:#1C1719;font-size:15px;white-space:nowrap"><span data-p="planos.essencial.contatos">300</span></b></div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:#5F5658;padding:9px 0;border-bottom:1px solid #E4DFDC"><span>WhatsApp automático</span><b style="color:#1C1719;font-size:15px;white-space:nowrap"><span data-p="whatsapp.franquia.essencial" data-p-maiuscula>Sem franquia</span></b></div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:#5F5658;padding:9px 0;border-bottom:1px solid #E4DFDC"><span>Perguntas ao ToqqiAI</span><b style="color:#1C1719;font-size:15px;white-space:nowrap"><span data-p="ia.cota.essencial">100</span>/mês</b></div>
+<div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#1C1719;padding-top:12px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Todos os recursos incluídos</div>
 </div>
 <a href="/cadastro" class="btn btn-s"><span>Testar <span data-p="teste.dias">14</span> dias grátis</span></a>
 </div>
-<div class="cartao" style="padding:32px;display:flex;flex-direction:column;gap:22px;position:relative;border:2px solid #D63A18;">
-<span style="position:absolute;top:-14px;left:32px;background:#D63A18;color:#FFFFFF;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px">Recomendado</span>
-<div><h3 style="margin:0;font-size:20px;font-weight:700">Profissional</h3><p style="margin:6px 0 0;font-size:15px;color:#475569">Para a carteira inteira</p></div>
-<div style="display:flex;align-items:baseline;gap:6px"><span style="font-size:16px;font-weight:600">R$</span><span style="font-size:48px;font-weight:800;letter-spacing:-.03em;line-height:1" data-p="planos.profissional.preco">349</span><span style="font-size:15px;color:#64748B">/mês</span></div>
+<div class="cartao" style="padding:32px;display:flex;flex-direction:column;gap:22px;position:relative;" data-recomendado>
+<span style="position:absolute;top:-14px;left:32px;background:#1C1719;color:#FFFFFF;font-size:13px;font-weight:700;padding:5px 12px;border-radius:999px">Recomendado</span>
+<div><h3 style="margin:0;font-size:20px;font-weight:700">Profissional</h3><p style="margin:6px 0 0;font-size:15px;color:#5F5658">Para a carteira inteira</p></div>
+<div style="display:flex;align-items:baseline;gap:6px"><span style="font-size:16px;font-weight:600">R$</span><span style="font-size:48px;font-weight:800;letter-spacing:-.03em;line-height:1" data-p="planos.profissional.preco">349</span><span style="font-size:15px;color:#716769">/mês</span></div>
 <div style="display:flex;flex-direction:column;flex:1">
-<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:#475569;padding:9px 0;border-bottom:1px dashed #E2E8F0"><span>Contatos ativos</span><b style="color:#0F172A;font-size:15px;white-space:nowrap"><span data-p="planos.profissional.contatos">1.500</span></b></div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:#475569;padding:9px 0;border-bottom:1px dashed #E2E8F0"><span>WhatsApp automático</span><b style="color:#0F172A;font-size:15px;white-space:nowrap"><span data-p="whatsapp.franquia.profissional" data-p-maiuscula>Sem franquia</span></b></div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:#475569;padding:9px 0;border-bottom:1px dashed #E2E8F0"><span>Perguntas ao ToqqiAI</span><b style="color:#0F172A;font-size:15px;white-space:nowrap"><span data-p="ia.cota.profissional">500</span>/mês</b></div>
-<div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#047857;padding-top:12px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Todos os recursos incluídos</div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:#5F5658;padding:9px 0;border-bottom:1px solid #E4DFDC"><span>Contatos ativos</span><b style="color:#1C1719;font-size:15px;white-space:nowrap"><span data-p="planos.profissional.contatos">1.500</span></b></div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:#5F5658;padding:9px 0;border-bottom:1px solid #E4DFDC"><span>WhatsApp automático</span><b style="color:#1C1719;font-size:15px;white-space:nowrap"><span data-p="whatsapp.franquia.profissional" data-p-maiuscula>Sem franquia</span></b></div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:#5F5658;padding:9px 0;border-bottom:1px solid #E4DFDC"><span>Perguntas ao ToqqiAI</span><b style="color:#1C1719;font-size:15px;white-space:nowrap"><span data-p="ia.cota.profissional">500</span>/mês</b></div>
+<div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#1C1719;padding-top:12px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Todos os recursos incluídos</div>
 </div>
 <a href="/cadastro" class="btn btn-p"><span>Testar <span data-p="teste.dias">14</span> dias grátis</span></a>
 </div>
 <div class="cartao" style="padding:32px;display:flex;flex-direction:column;gap:22px;position:relative;">
-<div><h3 style="margin:0;font-size:20px;font-weight:700">Empresa</h3><p style="margin:6px 0 0;font-size:15px;color:#475569">Para operações maiores</p></div>
-<div style="display:flex;align-items:baseline;gap:6px"><span style="font-size:16px;font-weight:600">R$</span><span style="font-size:48px;font-weight:800;letter-spacing:-.03em;line-height:1" data-p="planos.empresa.preco">799</span><span style="font-size:15px;color:#64748B">/mês</span></div>
+<div><h3 style="margin:0;font-size:20px;font-weight:700">Empresa</h3><p style="margin:6px 0 0;font-size:15px;color:#5F5658">Para operações maiores</p></div>
+<div style="display:flex;align-items:baseline;gap:6px"><span style="font-size:16px;font-weight:600">R$</span><span style="font-size:48px;font-weight:800;letter-spacing:-.03em;line-height:1" data-p="planos.empresa.preco">799</span><span style="font-size:15px;color:#716769">/mês</span></div>
 <div style="display:flex;flex-direction:column;flex:1">
-<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:#475569;padding:9px 0;border-bottom:1px dashed #E2E8F0"><span>Contatos ativos</span><b style="color:#0F172A;font-size:15px;white-space:nowrap"><span data-p="planos.empresa.contatos">5.000</span></b></div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:#475569;padding:9px 0;border-bottom:1px dashed #E2E8F0"><span>WhatsApp automático</span><b style="color:#0F172A;font-size:15px;white-space:nowrap"><span data-p="whatsapp.franquia.empresa" data-p-maiuscula>Sem franquia</span></b></div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:#475569;padding:9px 0;border-bottom:1px dashed #E2E8F0"><span>Perguntas ao ToqqiAI</span><b style="color:#0F172A;font-size:15px;white-space:nowrap"><span data-p="ia.cota.empresa">2.000</span>/mês</b></div>
-<div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#047857;padding-top:12px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Todos os recursos incluídos</div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:#5F5658;padding:9px 0;border-bottom:1px solid #E4DFDC"><span>Contatos ativos</span><b style="color:#1C1719;font-size:15px;white-space:nowrap"><span data-p="planos.empresa.contatos">5.000</span></b></div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:#5F5658;padding:9px 0;border-bottom:1px solid #E4DFDC"><span>WhatsApp automático</span><b style="color:#1C1719;font-size:15px;white-space:nowrap"><span data-p="whatsapp.franquia.empresa" data-p-maiuscula>Sem franquia</span></b></div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:#5F5658;padding:9px 0;border-bottom:1px solid #E4DFDC"><span>Perguntas ao ToqqiAI</span><b style="color:#1C1719;font-size:15px;white-space:nowrap"><span data-p="ia.cota.empresa">2.000</span>/mês</b></div>
+<div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#1C1719;padding-top:12px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Todos os recursos incluídos</div>
 </div>
 <a href="/cadastro" class="btn btn-s"><span>Testar <span data-p="teste.dias">14</span> dias grátis</span></a>
 </div>
 </div>
 <div class="cartao" data-calc style="padding:28px 32px;display:flex;flex-wrap:wrap;align-items:center;gap:24px 32px">
-<div style="flex:1 1 260px;display:flex;flex-direction:column;gap:6px;min-width:0"><h3 style="margin:0;font-size:20px;font-weight:700">Personalizado</h3><p style="margin:0;font-size:15px;line-height:1.6;color:#475569">Precisa de outro tamanho? Escolha os contatos ativos e as perguntas ao ToqqiAI por mês: quanto mais contatos, mais barato cada 100. Base de R$ <span data-p="planos.personalizado.base">99</span> por mês.</p></div>
+<div style="flex:1 1 260px;display:flex;flex-direction:column;gap:6px;min-width:0"><h3 style="margin:0;font-size:20px;font-weight:700">Personalizado</h3><p style="margin:0;font-size:15px;line-height:1.6;color:#5F5658">Precisa de outro tamanho? Escolha os contatos ativos e as perguntas ao ToqqiAI por mês: quanto mais contatos, mais barato cada 100. Base de R$ <span data-p="planos.personalizado.base">99</span> por mês.</p></div>
 <div style="flex:1 1 300px;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;min-width:0">
-<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:#334155">Contatos ativos<input data-calc-contatos type="number" inputmode="numeric" min="100" max="100000" step="100" value="5000" style="height:44px;border:1px solid #CBD5E1;border-radius:12px;padding:0 12px;font:inherit;font-weight:600;color:#0F172A;background:#FFFFFF;width:100%;box-sizing:border-box"></label>
-<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:#334155">Perguntas ao ToqqiAI<select data-calc-cota style="height:44px;border:1px solid #CBD5E1;border-radius:12px;padding:0 10px;font:inherit;font-weight:600;color:#0F172A;background:#FFFFFF;width:100%;box-sizing:border-box"><option value="100">100 por mês</option><option value="500">500 por mês</option><option value="2000" selected>2.000 por mês</option><option value="5000">5.000 por mês</option></select></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:#3F3639">Contatos ativos<input data-calc-contatos type="number" inputmode="numeric" min="100" max="100000" step="100" value="5000" style="height:44px;border:0;border-radius:14px;padding:0 12px;font:inherit;font-weight:600;color:#1C1719;background:#FFFFFF;width:100%;box-sizing:border-box"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:#3F3639">Perguntas ao ToqqiAI<select data-calc-cota style="height:44px;border:0;border-radius:14px;padding:0 10px;font:inherit;font-weight:600;color:#1C1719;background:#FFFFFF;width:100%;box-sizing:border-box"><option value="100">100 por mês</option><option value="500">500 por mês</option><option value="2000" selected>2.000 por mês</option><option value="5000">5.000 por mês</option></select></label>
 </div>
 <div style="flex:0 1 auto;display:flex;flex-direction:column;align-items:flex-start;gap:10px">
-<div style="display:flex;align-items:baseline;gap:6px" aria-live="polite"><span style="font-size:16px;font-weight:600">R$</span><span data-calc-preco style="font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1">874</span><span style="font-size:15px;color:#64748B">/mês</span></div>
+<div style="display:flex;align-items:baseline;gap:6px" aria-live="polite"><span style="font-size:16px;font-weight:600">R$</span><span data-calc-preco style="font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1">874</span><span style="font-size:15px;color:#716769">/mês</span></div>
 <a href="/cadastro" class="btn btn-s"><span>Testar grátis</span></a>
 </div>
 </div>
 <div class="cartao" data-faixa-gratis style="padding:28px 32px;display:flex;flex-direction:column;gap:18px">
 <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px 40px">
-<div style="flex:1 1 300px;display:flex;flex-direction:column;gap:6px;min-width:0;max-width:640px"><h3 style="margin:0;font-size:20px;font-weight:700">Grátis</h3><p style="margin:0;font-size:15px;line-height:1.6;color:#475569">É onde a conta fica se você não assinar depois do teste. Não tem prazo nem cartão, e nada se perde: você assina quando quiser.</p></div>
+<div style="flex:1 1 300px;display:flex;flex-direction:column;gap:6px;min-width:0;max-width:640px"><h3 style="margin:0;font-size:20px;font-weight:700">Grátis</h3><p style="margin:0;font-size:15px;line-height:1.6;color:#5F5658">É onde a conta fica se você não assinar depois do teste. Não tem prazo nem cartão, e nada se perde: você assina quando quiser.</p></div>
 <div style="flex:0 1 auto;display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px">
-<div style="display:flex;align-items:baseline;gap:6px"><span style="font-size:16px;font-weight:600">R$</span><span style="font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1">0</span><span style="font-size:15px;color:#64748B">/mês</span></div>
-<div style="display:flex;flex-direction:column;align-items:flex-start;gap:6px"><a href="/cadastro" class="btn btn-s"><span>Criar conta grátis</span></a><span style="font-size:13px;line-height:1.5;color:#64748B">Começa pelo teste de <span data-p="teste.dias">14</span> dias, com todos os recursos do plano completo.</span></div>
+<div style="display:flex;align-items:baseline;gap:6px"><span style="font-size:16px;font-weight:600">R$</span><span style="font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1">0</span><span style="font-size:15px;color:#716769">/mês</span></div>
+<div style="display:flex;flex-direction:column;align-items:flex-start;gap:6px"><a href="/cadastro" class="btn btn-s"><span>Criar conta grátis</span></a><span style="font-size:13px;line-height:1.5;color:#716769">Começa pelo teste de <span data-p="teste.dias">14</span> dias, com todos os recursos do plano completo.</span></div>
 </div>
 </div>
 <div class="limites-gratis">
@@ -375,7 +239,7 @@ Aceita · a Carla recebeu a mensagem pronta
 <div class="limite"><span>WhatsApp automático</span><b><span data-p="whatsapp.franquia.gratis" data-p-maiuscula>Sem franquia</span></b></div>
 <div class="limite"><span>Perguntas ao ToqqiAI</span><b><span data-p="ia.cota.gratis">10</span>/mês</b></div>
 </div>
-<div style="display:flex;align-items:flex-start;gap:8px;font-size:14px;line-height:1.45;font-weight:600;color:#64748B"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M6 12h12"></path></svg><span>Sem as integrações (RD Station, Omie, Bling, API e webhooks). O resto do produto vem junto, com os limites acima.</span></div>
+<div style="display:flex;align-items:flex-start;gap:8px;font-size:14px;line-height:1.45;font-weight:600;color:#716769"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M6 12h12"></path></svg><span>Sem as integrações (RD Station, Omie, Bling, API e webhooks). O resto do produto vem junto, com os limites acima.</span></div>
 </div>
 <div style="display:flex;flex-direction:column;align-items:center;gap:24px">
 <button type="button" class="comparar" data-comparar aria-expanded="false" aria-controls="tabela-planos">
@@ -384,7 +248,7 @@ Aceita · a Carla recebeu a mensagem pronta
 <span class="seta" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></span>
 </button>
 <div id="tabela-planos" class="an" hidden style="width:100%;display:flex;flex-direction:column;gap:14px">
-<p class="so-estreito" style="margin:0;font-size:13px;color:#64748B">Arraste a tabela para o lado para ver os quatro planos.</p>
+<p class="so-estreito" style="margin:0;font-size:13px;color:#716769">Arraste a tabela para o lado para ver os quatro planos.</p>
 <div class="cartao" style="overflow-x:auto;padding:0">
 <table class="tplanos">
 <thead><tr><th scope="col" style="text-align:left">Recurso</th><th scope="col">Grátis<span>R$ 0</span></th><th scope="col">Essencial<span>R$ <span data-p="planos.essencial.preco">149</span></span></th><th scope="col" class="tdest">Profissional<span>R$ <span data-p="planos.profissional.preco">349</span></span></th><th scope="col">Empresa<span>R$ <span data-p="planos.empresa.preco">799</span></span></th></tr></thead>
@@ -398,34 +262,34 @@ Aceita · a Carla recebeu a mensagem pronta
 <tr><th scope="row">Perguntas ao ToqqiAI por mês</th><td><span data-p="ia.cota.gratis">10</span></td><td><span data-p="ia.cota.essencial">100</span></td><td class="tdest"><span data-p="ia.cota.profissional">500</span></td><td><span data-p="ia.cota.empresa">2.000</span></td></tr>
 <tr><th scope="row">Comentários lidos pela IA por mês</th><td><span data-p="ia.teto.gratis">100</span></td><td><span data-p="ia.teto.essencial">1.000</span></td><td class="tdest"><span data-p="ia.teto.profissional">5.000</span></td><td><span data-p="ia.teto.empresa">15.000</span></td></tr>
 <tr><th colspan="5" scope="colgroup" class="tgrupo"><span>Pesquisas</span></th></tr>
-<tr><th scope="row">Formulários NPS e CSAT com a sua marca</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
-<tr><th scope="row">Envio por e-mail, manual e automático</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
-<tr><th scope="row">Lembrete para quem não respondeu</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
-<tr><th scope="row">WhatsApp por link com a mensagem pronta</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
-<tr><th scope="row">WhatsApp automático pelo número da sua empresa <span class="topc">opcional</span></th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
-<tr><th scope="row">Descadastro em um clique</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
+<tr><th scope="row">Formulários NPS e CSAT com a sua marca</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
+<tr><th scope="row">Envio por e-mail, manual e automático</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
+<tr><th scope="row">Lembrete para quem não respondeu</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
+<tr><th scope="row">WhatsApp por link com a mensagem pronta</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
+<tr><th scope="row">WhatsApp automático pelo número da sua empresa <span class="topc">opcional</span></th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
+<tr><th scope="row">Descadastro em um clique</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
 <tr><th colspan="5" scope="colgroup" class="tgrupo"><span>Análise</span></th></tr>
-<tr><th scope="row">Temas e sentimento de cada comentário por IA</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
-<tr><th scope="row">Alerta de pico de reclamações</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
-<tr><th scope="row">Painel e relatórios em 7 visões</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
-<tr><th scope="row">Matriz NPS × valor e receita em risco</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
-<tr><th scope="row">Resumo semanal por e-mail</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
+<tr><th scope="row">Temas e sentimento de cada comentário por IA</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
+<tr><th scope="row">Alerta de pico de reclamações</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
+<tr><th scope="row">Painel e relatórios em 7 visões</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
+<tr><th scope="row">Matriz NPS × valor e receita em risco</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
+<tr><th scope="row">Resumo semanal por e-mail</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
 <tr><th colspan="5" scope="colgroup" class="tgrupo"><span>Ação e crescimento</span></th></tr>
-<tr><th scope="row">Planos de ação automáticos com prazo</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
-<tr><th scope="row">Indicações dos promotores</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
-<tr><th scope="row">Oportunidades de oferta pelo WhatsApp</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
+<tr><th scope="row">Planos de ação automáticos com prazo</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
+<tr><th scope="row">Indicações dos promotores</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
+<tr><th scope="row">Oportunidades de oferta pelo WhatsApp</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
 <tr><th colspan="5" scope="colgroup" class="tgrupo"><span>Gestão</span></th></tr>
-<tr><th scope="row">Importação de contatos e do NPS antigo</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
-<tr><th scope="row">Exportação de respostas e relatórios em CSV</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
-<tr><th scope="row">RD Station, Omie e Bling <span class="topc">opcional</span></th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2.6" stroke-linecap="round" role="img" aria-label="Não incluído"><path d="M6 12h12"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
-<tr><th scope="row">API e webhooks para o seu sistema <span class="topc">opcional</span></th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2.6" stroke-linecap="round" role="img" aria-label="Não incluído"><path d="M6 12h12"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
-<tr><th scope="row">Auditoria das ações da equipe</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
-<tr><th scope="row">Ajuda completa e ToqqiAI</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
+<tr><th scope="row">Importação de contatos e do NPS antigo</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
+<tr><th scope="row">Exportação de respostas e relatórios em CSV</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
+<tr><th scope="row">RD Station, Omie e Bling <span class="topc">opcional</span></th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#AEA2A5" stroke-width="2.6" stroke-linecap="round" role="img" aria-label="Não incluído"><path d="M6 12h12"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
+<tr><th scope="row">API e webhooks para o seu sistema <span class="topc">opcional</span></th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#AEA2A5" stroke-width="2.6" stroke-linecap="round" role="img" aria-label="Não incluído"><path d="M6 12h12"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
+<tr><th scope="row">Auditoria das ações da equipe</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
+<tr><th scope="row">Ajuda completa e ToqqiAI</th><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td class="tdest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td><td><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1719" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Incluído"><path d="M20 6 9 17l-5-5"></path></svg></td></tr>
 </tbody>
 </table>
 </div>
-<div style="display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.6;color:#64748B;max-width:860px">
-<p style="margin:0"><b style="color:#475569">Opcional:</b> o WhatsApp automático precisa de uma conta da sua empresa na plataforma oficial da Meta, que cobra cada mensagem direto dessa conta; o Toqqi não cobra nada a mais por mensagem. A API e os webhooks são para quem quer ligar o Toqqi ao próprio sistema.</p>
+<div style="display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.6;color:#716769;max-width:860px">
+<p style="margin:0"><b style="color:#5F5658">Opcional:</b> o WhatsApp automático precisa de uma conta da sua empresa na plataforma oficial da Meta, que cobra cada mensagem direto dessa conta; o Toqqi não cobra nada a mais por mensagem. A API e os webhooks são para quem quer ligar o Toqqi ao próprio sistema.</p>
 <p style="margin:0" data-nota-teste>No teste grátis valem <span data-p="ia.cota.teste">50</span> perguntas ao ToqqiAI e até <span data-p="ia.teto.teste">500</span> comentários lidos pela IA.</p>
 <p style="margin:0" data-nota-gratis>No Grátis, saem até <span data-p="gratis.envios_dia">100</span> e-mails de pesquisa por dia, dentro do limite do mês. O link da pesquisa, o link de cada contato e o WhatsApp não gastam esses e-mails.</p>
 <p style="margin:0" data-nota-ia>No nível “Mais detalhado” da IA, cada pergunta ao ToqqiAI, resumo ou parecer conta como <span data-p="ia.analises.detalhado">3</span>.</p>
@@ -436,86 +300,78 @@ Aceita · a Carla recebeu a mensagem pronta
 </div>
 </section>
 
-<section id="duvidas" style="padding:96px 0">
+<section id="duvidas">
 <div class="wrap" style="display:flex;flex-wrap:wrap;gap:48px">
 <div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:14px">
-<span class="rot">Dúvidas</span>
 <h2 class="h2">Perguntas frequentes</h2>
 <p class="lead">Depois de entrar, a Ajuda e o ToqqiAI respondem o resto.</p>
 </div>
 <div style="flex:2 1 520px;min-width:0;display:flex;flex-direction:column;gap:12px">
 <details class="cartao" style="padding:0">
-<summary style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px;font-weight:600;font-size:17px">O que acontece quando o teste acaba?<span class="mais" style="flex:none;font-size:24px;font-weight:400;color:#64748B;transition:transform .16s">+</span></summary>
-<p style="margin:0;padding:0 24px 22px;font-size:16px;line-height:1.6;color:#475569">A conta passa para o plano Grátis: até <span data-p="gratis.contatos">100</span> contatos, <span data-p="gratis.envios_mes">200</span> envios por e-mail por mês e <span data-p="gratis.usuarios">1</span> usuário, sem as integrações. Contatos, respostas e relatórios continuam lá, e você assina quando quiser. Se você assinar durante o teste, a primeira fatura vence no último dia dele.</p>
+<summary style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px;font-weight:600;font-size:17px">O que acontece quando o teste acaba?<span class="mais" style="flex:none;font-size:24px;font-weight:400;color:#716769;transition:transform .16s">+</span></summary>
+<p style="margin:0;padding:0 24px 22px;font-size:16px;line-height:1.6;color:#5F5658">A conta passa para o plano Grátis: até <span data-p="gratis.contatos">100</span> contatos, <span data-p="gratis.envios_mes">200</span> envios por e-mail por mês e <span data-p="gratis.usuarios">1</span> usuário, sem as integrações. Contatos, respostas e relatórios continuam lá, e você assina quando quiser. Se você assinar durante o teste, a primeira fatura vence no último dia dele.</p>
 </details>
 <details class="cartao" style="padding:0" data-duvida-gratis>
-<summary style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px;font-weight:600;font-size:17px">O plano Grátis tem prazo?<span class="mais" style="flex:none;font-size:24px;font-weight:400;color:#64748B;transition:transform .16s">+</span></summary>
-<p style="margin:0;padding:0 24px 22px;font-size:16px;line-height:1.6;color:#475569">Não. A conta fica no Grátis enquanto for usada, sem cartão e sem cobrança. Se ninguém entrar nela por 180 dias, ela é excluída, com aviso por e-mail 30 dias antes. Quando precisar de mais contatos, usuários ou das integrações, assine um plano: tudo o que já está lá continua.</p>
+<summary style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px;font-weight:600;font-size:17px">O plano Grátis tem prazo?<span class="mais" style="flex:none;font-size:24px;font-weight:400;color:#716769;transition:transform .16s">+</span></summary>
+<p style="margin:0;padding:0 24px 22px;font-size:16px;line-height:1.6;color:#5F5658">Não. A conta fica no Grátis enquanto for usada, sem cartão e sem cobrança. Se ninguém entrar nela por 180 dias, ela é excluída, com aviso por e-mail 30 dias antes. Quando precisar de mais contatos, usuários ou das integrações, assine um plano: tudo o que já está lá continua.</p>
 </details>
 <details class="cartao" style="padding:0">
-<summary style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px;font-weight:600;font-size:17px">O que conta como contato ativo?<span class="mais" style="flex:none;font-size:24px;font-weight:400;color:#64748B;transition:transform .16s">+</span></summary>
-<p style="margin:0;padding:0 24px 22px;font-size:16px;line-height:1.6;color:#475569">É cada pessoa que pode receber a pesquisa. Contatos desativados ficam no histórico e não contam para o limite do plano.</p>
+<summary style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px;font-weight:600;font-size:17px">O que conta como contato ativo?<span class="mais" style="flex:none;font-size:24px;font-weight:400;color:#716769;transition:transform .16s">+</span></summary>
+<p style="margin:0;padding:0 24px 22px;font-size:16px;line-height:1.6;color:#5F5658">É cada pessoa que pode receber a pesquisa. Contatos desativados ficam no histórico e não contam para o limite do plano.</p>
 </details>
 <details class="cartao" style="padding:0">
-<summary style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px;font-weight:600;font-size:17px">Posso trazer o NPS que já medi em outra ferramenta?<span class="mais" style="flex:none;font-size:24px;font-weight:400;color:#64748B;transition:transform .16s">+</span></summary>
-<p style="margin:0;padding:0 24px 22px;font-size:16px;line-height:1.6;color:#475569">Sim. Importe as respostas antigas por planilha. Elas entram nos relatórios e na evolução, sem gerar planos de ação nem e-mails.</p>
+<summary style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px;font-weight:600;font-size:17px">Posso trazer o NPS que já medi em outra ferramenta?<span class="mais" style="flex:none;font-size:24px;font-weight:400;color:#716769;transition:transform .16s">+</span></summary>
+<p style="margin:0;padding:0 24px 22px;font-size:16px;line-height:1.6;color:#5F5658">Sim. Importe as respostas antigas por planilha. Elas entram nos relatórios e na evolução, sem gerar planos de ação nem e-mails.</p>
 </details>
 <details class="cartao" style="padding:0">
-<summary style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px;font-weight:600;font-size:17px">A análise dos comentários gasta as perguntas do ToqqiAI?<span class="mais" style="flex:none;font-size:24px;font-weight:400;color:#64748B;transition:transform .16s">+</span></summary>
-<p style="margin:0;padding:0 24px 22px;font-size:16px;line-height:1.6;color:#475569">Não. Cada comentário é analisado sem custo extra. Só as perguntas feitas ao ToqqiAI contam no limite mensal.</p>
+<summary style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px;font-weight:600;font-size:17px">A análise dos comentários gasta as perguntas do ToqqiAI?<span class="mais" style="flex:none;font-size:24px;font-weight:400;color:#716769;transition:transform .16s">+</span></summary>
+<p style="margin:0;padding:0 24px 22px;font-size:16px;line-height:1.6;color:#5F5658">Não. Cada comentário é analisado sem custo extra. Só as perguntas feitas ao ToqqiAI contam no limite mensal.</p>
 </details>
 <details class="cartao" style="padding:0">
-<summary style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px;font-weight:600;font-size:17px">Como o Toqqi cuida dos dados dos meus clientes?<span class="mais" style="flex:none;font-size:24px;font-weight:400;color:#64748B;transition:transform .16s">+</span></summary>
-<p style="margin:0;padding:0 24px 22px;font-size:16px;line-height:1.6;color:#475569">Todo e-mail tem descadastro em um clique, o site não usa cookies de rastreamento e a IA recebe só o comentário, sem guardá-lo. Os detalhes estão na Política de privacidade.</p>
+<summary style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px;font-weight:600;font-size:17px">Como o Toqqi cuida dos dados dos meus clientes?<span class="mais" style="flex:none;font-size:24px;font-weight:400;color:#716769;transition:transform .16s">+</span></summary>
+<p style="margin:0;padding:0 24px 22px;font-size:16px;line-height:1.6;color:#5F5658">Todo e-mail tem descadastro em um clique, o site não usa cookies de rastreamento e a IA recebe só o comentário, sem guardá-lo. Os detalhes estão na Política de privacidade.</p>
 </details>
 <details class="cartao" style="padding:0" data-duvida-tudo>
-<summary style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px;font-weight:600;font-size:17px">O que vem em todos os planos?<span class="mais" style="flex:none;font-size:24px;font-weight:400;color:#64748B;transition:transform .16s">+</span></summary>
-<p style="margin:0;padding:0 24px 22px;font-size:16px;line-height:1.6;color:#475569">O produto inteiro: as decisões do Toqqi, sua marca nas pesquisas, WhatsApp pela plataforma oficial da Meta, as integrações (Bling, Omie, RD Station, API e webhooks), perfis de acesso com auditoria, os relatórios com exportação para planilha e o ToqqiAI. Os planos mudam só as quantidades: contatos ativos e uso da IA. No Grátis ficam de fora as integrações e a equipe: ele tem <span data-p="gratis.usuarios">1</span> usuário.</p>
+<summary style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px;font-weight:600;font-size:17px">O que vem em todos os planos?<span class="mais" style="flex:none;font-size:24px;font-weight:400;color:#716769;transition:transform .16s">+</span></summary>
+<p style="margin:0;padding:0 24px 22px;font-size:16px;line-height:1.6;color:#5F5658">O produto inteiro: as decisões do Toqqi, sua marca nas pesquisas, WhatsApp pela plataforma oficial da Meta, as integrações (Bling, Omie, RD Station, API e webhooks), perfis de acesso com auditoria, os relatórios com exportação para planilha e o ToqqiAI. Os planos mudam só as quantidades: contatos ativos e uso da IA. No Grátis ficam de fora as integrações e a equipe: ele tem <span data-p="gratis.usuarios">1</span> usuário.</p>
 </details>
 <details class="cartao" style="padding:0">
-<summary style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px;font-weight:600;font-size:17px">Preciso de alguém técnico para começar?<span class="mais" style="flex:none;font-size:24px;font-weight:400;color:#64748B;transition:transform .16s">+</span></summary>
-<p style="margin:0;padding:0 24px 22px;font-size:16px;line-height:1.6;color:#475569">Não. Importe a planilha e envie pela própria tela. A integração com o seu sistema é opcional e vem com passo a passo para o técnico.</p>
+<summary style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px;font-weight:600;font-size:17px">Preciso de alguém técnico para começar?<span class="mais" style="flex:none;font-size:24px;font-weight:400;color:#716769;transition:transform .16s">+</span></summary>
+<p style="margin:0;padding:0 24px 22px;font-size:16px;line-height:1.6;color:#5F5658">Não. Importe a planilha e envie pela própria tela. A integração com o seu sistema é opcional e vem com passo a passo para o técnico.</p>
 </details>
 </div>
 </div>
 </section>
 
-<section id="comecar" style="padding:0 0 96px">
-<div class="wrap">
-<div style="background:#FFF4F1;border:1px solid #FFC9B8;border-radius:24px;padding:clamp(32px,6vw,64px);display:flex;flex-wrap:wrap;gap:32px;align-items:center;justify-content:space-between">
-<div style="flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:12px">
-<h2 class="h2">Deixe o Toqqi cuidar dos seus clientes</h2>
-<p class="lead">Crie a conta, conecte o seu sistema ou traga uma planilha, e receba as primeiras decisões assim que as respostas chegarem.</p>
+<section id="comecar">
+<div class="wrap meio">
+<h2 class="numero">Deixe o Toqqi cuidar dos seus clientes</h2>
+<p class="lead">Conecte o seu sistema ou traga uma planilha. Os primeiros toques aparecem assim que as respostas chegarem.</p>
+<a href="/cadastro" class="btn btn-p"><span>Começar grátis</span></a>
+<p class="nota-exemplo" data-final-gratis>Grátis para usar com até <span data-p="gratis.contatos">100</span> contatos, sem prazo e sem cartão. Os primeiros <span data-p="teste.dias">14</span> dias têm todos os recursos do plano completo.</p>
 </div>
-<div style="display:flex;flex-direction:column;gap:10px;align-items:flex-start">
-<a href="/cadastro" class="btn btn-p" style="min-height:56px;font-size:17px;padding:0 28px"><span>Começar grátis</span></a>
-<span style="font-size:14px;line-height:1.5;color:#64748B;max-width:280px" data-final-gratis>Grátis para usar com até <span data-p="gratis.contatos">100</span> contatos, sem prazo e sem cartão. Os primeiros <span data-p="teste.dias">14</span> dias têm todos os recursos do plano completo.</span>
-</div>
-</div>
-</div>
+<div class="fila turma" aria-hidden="true"><svg class="rosto " width="84" height="84" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M42.5 59.0Q50 64.5 57.5 59.0" stroke-width="5"/></g></svg><svg class="rosto " width="120" height="120" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M41.0 57.0Q50 68.0 59.0 57.0" stroke-width="5"/></g></svg><svg class="rosto " width="92" height="92" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M26.5 49q6.5 5.5 13 0" stroke-width="5"/><path d="M60.5 49q6.5 5.5 13 0" stroke-width="5"/></g><path class="boca" d="M47 62H53" stroke-width="5"/></g></svg><svg class="rosto " width="150" height="150" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M41.0 57.0Q50 68.0 59.0 57.0" stroke-width="5"/></g></svg><svg class="rosto laranja" width="176" height="176" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M60.5 49q6.5 5.5 13 0" stroke-width="5"/></g><path class="boca" d="M41.0 57.0Q50 68.0 59.0 57.0" stroke-width="5"/></g></svg><svg class="rosto " width="136" height="136" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M41.0 57.0Q50 68.0 59.0 57.0" stroke-width="5"/></g></svg><svg class="rosto " width="96" height="96" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M44.0 61.0Q50 61.0 56.0 61.0" stroke-width="5"/></g></svg><svg class="rosto " width="124" height="124" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M41.0 57.0Q50 68.0 59.0 57.0" stroke-width="5"/></g></svg><svg class="rosto " width="88" height="88" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50"/><g class="olhar"><g class="olhos"><path d="M33 49h.01" stroke-width="10.4"/><path d="M67 49h.01" stroke-width="10.4"/></g><path class="boca" d="M42.2 58.6Q50 65.2 57.8 58.6" stroke-width="5"/></g></svg></div>
 </section>
+</main>
 
-<footer style="background:#0B1120;color:#CBD5E1;padding:48px 0">
-<div class="wrap" style="display:flex;flex-wrap:wrap;gap:32px;justify-content:space-between;align-items:flex-start">
-<div style="display:flex;flex-direction:column;gap:12px;max-width:320px">
-<img src="/marca/toqqi-logo-escuro.svg" alt="toqqi" style="height:28px;width:auto;align-self:flex-start">
-<p style="margin:0;font-size:14px;line-height:1.6;color:#94A3B8">O Toqqi cuida dos seus clientes. Você só decide.</p>
-</div>
-<nav aria-label="Guias" style="display:flex;flex-direction:column;gap:12px;font-size:14px">
-<a href="/guias" style="font-weight:700;color:#FFFFFF;text-decoration:none">Guias</a>
-<a href="/reduzir-churn" style="color:#CBD5E1;text-decoration:none">Como reduzir o churn</a>
-<a href="/clientes-insatisfeitos" style="color:#CBD5E1;text-decoration:none">Clientes insatisfeitos e receita em risco</a>
-<a href="/customer-success" style="color:#CBD5E1;text-decoration:none">Software de customer success</a>
+<footer class="pe">
+<div class="wrap">
+<div class="pe-marca"><img src="/marca/toqqi-logo.svg" alt="toqqi" width="66" height="36"><p>O Toqqi cuida dos seus clientes. Você só decide.</p></div>
+<nav aria-label="Guias">
+<a href="/guias"><b>Guias</b></a>
+<a href="/reduzir-churn">Como reduzir o churn</a>
+<a href="/clientes-insatisfeitos">Clientes insatisfeitos e receita em risco</a>
+<a href="/customer-success">Software de customer success</a>
 </nav>
-<nav aria-label="Rodapé" style="display:flex;flex-wrap:wrap;gap:24px;font-size:14px">
-<a href="/termos" style="color:#CBD5E1;text-decoration:none">Termos de uso</a>
-<a href="/privacidade" style="color:#CBD5E1;text-decoration:none">Política de privacidade</a>
-<a href="/sair" style="color:#CBD5E1;text-decoration:none">Sair ou voltar a receber pesquisas</a>
-<a href="mailto:privacidade@toqqi.com" style="color:#CBD5E1;text-decoration:none">privacidade@toqqi.com</a>
-<a href="/entrar" style="color:#CBD5E1;text-decoration:none">Entrar</a>
+<nav aria-label="Rodapé">
+<a href="/entrar"><b>Entrar</b></a>
+<a href="/termos">Termos de uso</a>
+<a href="/privacidade">Política de privacidade</a>
+<a href="/sair">Sair ou voltar a receber pesquisas</a>
+<a href="mailto:privacidade@toqqi.com">privacidade@toqqi.com</a>
 </nav>
+<p class="pe-fim">© 2026 Toqqi</p>
 </div>
-<div class="wrap" style="margin-top:32px;padding-top:24px;border-top:1px solid #1F2A3C;font-size:13px;color:#94A3B8">© 2026 Toqqi</div>
 </footer>
 
 </div>

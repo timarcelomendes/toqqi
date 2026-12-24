@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
-import { Building2, Hourglass } from 'lucide-vue-next'
 import { authApi } from '@/api'
 import { useFormulario } from '@/composables/formulario'
 import { emailValido } from '@/utils/validacao'
@@ -28,7 +27,7 @@ async function enviar() {
 
 <template>
   <template v-if="concluido">
-    <CabecalhoAcesso :icone="Hourglass" tom="sucesso" titulo="Pedido registrado" :descricao="concluido" />
+    <CabecalhoAcesso titulo="Pedido registrado" :descricao="concluido" />
     <Alerta tom="info">
       Se a sua empresa usa o Toqqi e liberou o domínio do seu e-mail, um administrador vai analisar o pedido. Depois
       de aprovado, confirme seu e-mail (se pedirmos) e entre normalmente.
@@ -37,7 +36,7 @@ async function enviar() {
   </template>
   <template v-else>
     <CabecalhoAcesso
-      :icone="Building2"
+     
       titulo="Pedir acesso à minha empresa"
       descricao="Sua empresa já usa o Toqqi? Use seu e-mail corporativo e um administrador aprova seu acesso."
     />
@@ -59,7 +58,7 @@ async function enviar() {
       <CampoSenha v-model="dados.senha" v-model:valida="senhaOk" rotulo="Crie uma senha" autocomplete="new-password" com-regras :erro="locais.senha ?? erros.senha" />
       <Botao tipo="submit" tamanho="lg" bloco :carregando="enviando" class="mt-2">Pedir acesso</Botao>
     </form>
-    <p class="mt-6 border-t border-borda pt-6 text-center text-sm text-texto-suave">
+    <p class="rodape-acesso mt-6 border-t border-borda pt-6 text-center text-sm text-texto-suave">
       Já tem acesso? <RouterLink to="/entrar" class="link">Entrar</RouterLink>
     </p>
   </template>

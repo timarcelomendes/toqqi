@@ -15,7 +15,8 @@ const props = withDefaults(
 )
 const fechado = (x: number) => `M${x - 6.5} 49q6.5 5.5 13 0`
 const dorme = computed(() => props.humor === 'dormindo')
-const pisca = computed(() => dorme.value || props.humor === 'pisca')
+const fecha = computed(() => dorme.value || props.humor === 'cobre')
+const pisca = computed(() => fecha.value || props.humor === 'pisca')
 const espera = computed(() => `-${(((props.semente * 0.618) % 1) * 6).toFixed(2)}s`)
 const riso = computed(() => (dorme.value ? 'M47 62H53' : boca(typeof props.humor === 'number' ? props.humor : 1)))
 </script>
@@ -25,7 +26,7 @@ const riso = computed(() => (dorme.value ? 'M47 62H53' : boca(typeof props.humor
     <circle cx="50" cy="50" r="50" />
     <g class="olhar">
       <g class="olhos" :style="{ animationDelay: espera }">
-        <path :d="dorme ? fechado(33) : 'M33 49h.01'" :stroke-width="dorme ? 5 : 10.4" />
+        <path :d="fecha ? fechado(33) : 'M33 49h.01'" :stroke-width="fecha ? 5 : 10.4" />
         <path :d="pisca ? fechado(67) : 'M67 49h.01'" :stroke-width="pisca ? 5 : 10.4" />
       </g>
       <path :d="riso" stroke-width="5" />

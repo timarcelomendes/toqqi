@@ -47,11 +47,12 @@ As páginas públicas são separadas de propósito: abrem rápido no 4G e não b
 
 **Página do site.** O HTML da página de apresentação do Toqqi está pronto dentro de `index.html` (`<div id="site">`),
 para abrir rápido, aparecer para buscadores e funcionar sem JavaScript. A entrada `src/entrada.ts` olha o endereço: na
-raiz carrega `src/site/site.ts` (animações, tabela de comparação dos planos, "Abrir o Toqqi" para quem já entrou); fora
+raiz carrega `src/site/site.ts` (o toque de exemplo da abertura, tabela de comparação dos planos, "Abrir o Toqqi" para quem já entrou); fora
 dela, apaga o site e carrega o app (`src/main.ts`). Um script no `<head>` esconde o site antes de desenhar quando o
 endereço não é a raiz, então o servidor não muda: tudo que não for arquivo continua indo para `index.html`. O site é só
 claro, usa a fonte servida pelo próprio site e não faz requisição a terceiros. Com "reduzir movimento" ligado no
-sistema, as animações param e a conversa de exemplo aparece completa. Os números da página são de exemplo (os mesmos
+sistema, as animações param. Desde 24/12/2026 ela tem a cara do app (carinhas; docs/cara-a-cara.md): na abertura, a
+pessoa dá três toques de exemplo (`CLIENTES_DO_TOQUE`, em `logica.ts`; nada sai dali). Os números da página são de exemplo (os mesmos
 dos dados fictícios); preços e limites dos planos precisam acompanhar `api/toqqi/core/planos.py`,
 `api/toqqi/modulos/whatsapp/franquia.py`, `api/toqqi/modulos/ia/regras.py` e a cota da etapa 5b (o teste
 `tests/site.test.ts` confere os valores escritos na página).

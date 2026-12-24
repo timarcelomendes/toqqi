@@ -802,7 +802,7 @@ describe('Cadastro: os dias do teste', () => {
   it('os três "N dias" vêm de teste.dias (sem login); sem resposta, 14', async () => {
     const api = apiFalsa({ 'GET /publico/planos': () => ({ planos: [], teste: { dias: 7, plano: 'essencial', whatsapp: 20, ia_teto: 1000 }, ia_analises: {} }) })
     await abrir('/cadastro')
-    expect(t(document.body.textContent)).toContain('Em poucos minutos você começa a ouvir seus clientes. 7 dias grátis, sem cartão.')
+    expect(t(document.body.textContent)).toContain('O Toqqi cuida dos seus clientes desde o primeiro dia. 7 dias grátis, sem cartão.')
     expect(t($$('button[type="submit"]').at(-1)!.textContent)).toBe('Começar 7 dias grátis')
     const pedido = chamadasDe(api, 'GET', '/publico/planos')[0]!
     expect(pedido).toBeDefined()

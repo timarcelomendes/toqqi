@@ -1,20 +1,50 @@
 /** Regras da página do site (rota "/"), sem DOM, para os testes. */
 
-/** 262399.99 → "R$ 262.399,99" (sempre com centavos, como no painel). */
-export function formatarReais(valor: number): string {
-  return 'R$ ' + valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+/** De -1 (triste) a 1 (feliz), como no app (modulos/cara/humor.ts). */
+export type HumorDoSite = number | 'dormindo' | 'pisca'
+
+export interface ClienteDoToque {
+  nome: string
+  humor: HumorDoSite
+  compra: string
+  fala: string
+  quem: string
+  mensagem: string
+  depois: string
+  resultado: string
 }
 
-/** Passo seguinte do "Como funciona" (1 → 2 → 3 → 4 → 1). */
-export function proximoPasso(atual: number, total = 4): number {
-  return (atual % total) + 1
-}
+/** O toque de exemplo da abertura; o primeiro é o que já está no HTML. */
+export const CLIENTES_DO_TOQUE: ClienteDoToque[] = [
+  {
+    nome: 'Embalagens Meia Ponte', humor: -0.8, compra: 'compra R$ 31.200 por mês',
+    fala: '“É a terceira vez que a entrega atrasa.”', quem: 'Marcos, ontem',
+    mensagem: 'Oi, Marcos! Aqui é a Carla, da Aurora. Li o que você contou sobre a entrega e quero resolver ainda hoje. Podemos falar agora?',
+    depois: '18 dias depois', resultado: 'Voltou a comprar: R$ 31.200 por mês.',
+  },
+  {
+    nome: 'Pequi Marista', humor: 'dormindo', compra: 'comprava R$ 9.600 por mês',
+    fala: 'Está há 32 dias sem comprar.', quem: 'Costumava comprar toda semana',
+    mensagem: 'Oi, Lúcia! Aqui é o Felipe, da Aurora. Senti falta do seu pedido. Está tudo certo por aí?',
+    depois: 'Uma semana depois', resultado: 'Acordou: fez um pedido de R$ 4.800.',
+  },
+  {
+    nome: 'Mercado Central', humor: -0.65, compra: 'compra R$ 12.400 por mês',
+    fala: '“O freezer que vocês deixaram parou de gelar.”', quem: 'Joana, pelo ímã, agora há pouco',
+    mensagem: 'Oi, Joana! Aqui é a Ana, da Aurora. Recebi o seu recado e quero resolver isso agora. Posso te ligar?',
+    depois: 'No mesmo dia', resultado: '“Já trocaram. Obrigada pela rapidez!”',
+  },
+]
 
-/** Valor do contador em `k` (0 a 1) com desaceleração no fim; termina exatamente em `fim`. */
-export function valorContador(fim: number, k: number): number {
-  if (k >= 1) return fim
-  if (k <= 0) return 0
-  return Math.round(fim * (1 - Math.pow(1 - k, 3)))
+/** A boca, num rosto de 100 por 100 (o mesmo desenho do app). */
+export function desenhoDoRosto(humor: HumorDoSite): { boca: string } {
+  if (humor === 'dormindo') return { boca: 'M47 62H53' }
+  const m = humor === 'pisca' ? 1 : humor
+  const a = Math.abs(m)
+  const largura = m > 0 ? 6 + 3 * m : 6 + a
+  const y = m > 0 ? 61 - 4 * m : 61 + 3 * a
+  const curva = m > 0 ? 11 * m : 7 * m
+  return { boca: `M${(50 - largura).toFixed(1)} ${y.toFixed(1)}Q50 ${(y + curva).toFixed(1)} ${(50 + largura).toFixed(1)} ${y.toFixed(1)}` }
 }
 
 export interface SessaoGuardada {
