@@ -155,7 +155,7 @@ describe('Entrar com o Google › tela Entrar', () => {
     const w = await abrir('/entrar?voltar=/respostas')
     expect(g.opcoes).toMatchObject({ client_id: CLIENT_ID, scope: ESCOPOS_GOOGLE, prompt: 'select_account' })
     expect(ESCOPOS_GOOGLE).toBe('openid email profile')
-    await w.get('input[type="checkbox"]').setValue(true) // "Lembrar de mim neste aparelho"
+    await w.get('input[type="checkbox"]').setValue(true) // "Lembrar de mim"
     await botao(w).trigger('click')
     expect(g.janelas).toBe(1)
     g.responder({ access_token: 'tok-google', expires_in: 3599, scope: 'email profile openid' })

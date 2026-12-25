@@ -21,9 +21,12 @@ describe('a carinha de quem entra', () => {
     const humor = () => w.getComponent(Cara).props('humor')
     expect(humor()).toBe(1)
     const [email, senha] = w.findAll<HTMLInputElement>('input')
+    // a carinha fica à esquerda e acima do campo: olha para a direita e para baixo
+    vi.spyOn(w.get('[data-carinha]').element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 200))
+    vi.spyOn(email!.element, 'getBoundingClientRect').mockReturnValue(new DOMRect(500, 400, 400, 50))
     email!.element.focus()
     await email!.setValue('ana@empresa.com.br')
-    expect(w.get('[data-carinha]').attributes('style')).toContain('--oy: 8px')
+    expect(w.get('[data-carinha]').attributes('style')).toMatch(/--ox: 9px.*--oy: 8px/)
     senha!.element.focus()
     await flushPromises()
     expect(humor()).toBe('cobre')

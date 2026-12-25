@@ -79,7 +79,7 @@ async function reenviarConfirmacao() {
 <template>
   <CabecalhoAcesso titulo="Que bom ver você" descricao="Os seus clientes estão logo ali." />
 
-  <div class="mb-5 flex flex-col gap-3" aria-live="polite">
+  <div class="flex flex-col gap-3 not-empty:mb-4" aria-live="polite">
     <Alerta v-if="aviso" tom="atencao">{{ aviso }}</Alerta>
 
     <template v-if="erroGeral">
@@ -105,7 +105,7 @@ async function reenviarConfirmacao() {
 
   <BotaoGoogle divisor="ou entre com seu e-mail" :ocupado="entrandoGoogle" @token="entrarGoogle" />
 
-  <form class="flex flex-col gap-4" novalidate @submit.prevent="enviar">
+  <form class="flex flex-col gap-3" novalidate @submit.prevent="enviar">
     <Campo
       v-model="dados.email"
       rotulo="E-mail"
@@ -116,16 +116,16 @@ async function reenviarConfirmacao() {
       obrigatorio
       :erro="errosLocais.email ?? erros.email"
     />
-    <div class="flex flex-col gap-1.5">
-      <CampoSenha v-model="dados.senha" :erro="errosLocais.senha ?? erros.senha" />
-      <RouterLink to="/esqueci-senha" class="link self-end text-sm">Esqueci a senha</RouterLink>
+    <CampoSenha v-model="dados.senha" :erro="errosLocais.senha ?? erros.senha" />
+    <div class="flex items-center justify-between gap-4">
+      <CaixaSelecao v-model="dados.lembrar" rotulo="Lembrar de mim" />
+      <RouterLink to="/esqueci-senha" class="link text-sm">Esqueci a senha</RouterLink>
     </div>
-    <CaixaSelecao v-model="dados.lembrar" rotulo="Lembrar de mim neste aparelho" />
     <Botao tipo="submit" tamanho="lg" bloco :carregando="enviando" class="mt-2">Entrar</Botao>
   </form>
 
   <div class="rodape-acesso mt-8 flex flex-col gap-2 border-t border-borda pt-6 text-center text-sm text-texto-suave">
     <p>Ainda não usa o Toqqi? <RouterLink to="/cadastro" class="link">Criar conta</RouterLink></p>
-    <p>Sua empresa já usa? <RouterLink to="/pedir-acesso" class="link">Pedir acesso à minha empresa</RouterLink></p>
+    <p>Sua empresa já usa? <RouterLink to="/pedir-acesso" class="link">Pedir acesso</RouterLink></p>
   </div>
 </template>

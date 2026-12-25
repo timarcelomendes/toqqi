@@ -168,7 +168,6 @@ async function reenviar() {
         autocomplete="tel-national"
         inputmode="tel"
         placeholder="(11) 91234-5678"
-        dica="Só para te ajudar, se precisar. Não enviamos propaganda."
         :mascara="formatarTelefone"
         :erro="erro('telefone')"
         @update:model-value="(v: string) => (google.telefone = v)"
@@ -192,7 +191,7 @@ async function reenviar() {
     <CabecalhoAcesso titulo="Crie sua conta" :descricao="`O Toqqi cuida dos seus clientes desde o primeiro dia. ${diasTeste} dias grátis, sem cartão.`" />
     <Alerta v-if="erroGeral" tom="erro" class="mb-5">{{ erroGeral }}</Alerta>
     <BotaoGoogle divisor="ou cadastre com seu e-mail" :ocupado="entrandoGoogle" @token="viaGoogle" />
-    <form class="flex flex-col gap-4" novalidate @submit.prevent="enviar">
+    <form class="grid gap-x-3 gap-y-3 sm:grid-cols-2 sm:[&>*:nth-child(n+5)]:col-span-2" novalidate @submit.prevent="enviar">
       <Campo v-model="dados.empresa" rotulo="Nome da empresa" autocomplete="organization" obrigatorio :erro="erro('empresa')" />
       <Campo v-model="dados.nome" rotulo="Seu nome" autocomplete="name" obrigatorio :erro="erro('nome')" />
       <Campo
@@ -213,7 +212,6 @@ async function reenviar() {
         autocomplete="tel-national"
         inputmode="tel"
         placeholder="(11) 91234-5678"
-        dica="Só para te ajudar, se precisar. Não enviamos propaganda."
         :mascara="formatarTelefone"
         :erro="erro('telefone')"
         @update:model-value="(v: string) => (dados.telefone = v)"

@@ -41,6 +41,10 @@ caminho para a Ajuda › Onde fica cada coisa.
 Entrar, criar conta e senha (`layouts/AcessoLayout.vue`) têm a mesma cara, sem cartão. A carinha acompanha o que se escreve, fecha
 os olhos na senha (humor `cobre`), espia com um olho se a senha está à mostra e fica triste quando algo não deu certo.
 
+Nada rola nessas telas (25/12/2026): no computador, a carinha e o título ficam de um lado e o formulário do outro, e ela olha para o campo
+em uso; no celular, ela sobe para a linha do logo. O título de cada tela vai para embaixo da carinha pelo `CabecalhoAcesso`
+(`layouts/recepcao.ts`). Só criar conta, que tem mais campos, rola no celular.
+
 ## 3.1 O que o cliente e o gestor recebem (24/12/2026)
 
 - **A pesquisa** (`src/pesquisa`, usada em `/r`, `/f`, embutida e na prévia do editor): sem cartão, tudo no meio, com a carinha

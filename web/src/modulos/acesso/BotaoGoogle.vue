@@ -76,7 +76,7 @@ function abrir() {
       </span>
     </Botao>
     <p v-if="erro" class="mt-2 text-sm text-erro" role="alert" data-erro-google>{{ erro }}</p>
-    <div class="my-6 flex items-center gap-3 text-sm text-texto-fraco">
+    <div data-divisor class="my-6 flex items-center gap-3 text-sm text-texto-fraco">
       <span class="h-px flex-1 bg-borda" aria-hidden="true" />
       {{ divisor }}
       <span class="h-px flex-1 bg-borda" aria-hidden="true" />
